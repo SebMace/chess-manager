@@ -33,7 +33,8 @@ interprétations et les incertitudes.
   capacités à un client IA, sans être le moteur du raisonnement).
 - Pas d'infrastructure, MCP compris, avant un premier usage utile identifié.
 - Faire de Chess Decision un bounded context distinct reste une proposition, à valider.
-- La première slice de Chess Decision reste à choisir.
+- La première slice de Chess Decision est *Confront the candidate moves of a position* (voir
+  plus bas).
 
 La gestion de club (clubs, personnes, licences, imports FFE) est en pause : son code est gardé tel
 quel, sans suppression ni refonte, et toute nouvelle slice de ce domaine passe d'abord au crible
@@ -108,6 +109,34 @@ fonctionnalité. Tant qu'aucun besoin réel n'est constaté, l'aide à la saisie
 plus de durcissement ni de cas limite, et ses questions ouvertes attendent.
 
 ## Slices à venir
+
+### Confront the candidate moves of a position
+
+- **Statut** : prochaine.
+- **Package** : `chessdecision.confrontcandidatemoves`. Le bounded context `chessdecision`
+  reste une proposition, à valider.
+- **Intention** : le joueur soumet une position et ses coups candidats ; l'outil lui dit, comme un
+  fait vérifié par le moteur, si le meilleur coup de la position manque parmi ses candidats. Par
+  exemple, dans la position `r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4`
+  (coup du berger, les Noirs viennent de jouer 3…Nf6??), avec les candidats Qxe5+ et Nc3, le
+  joueur apprend que Qxf7# mate et ne figure pas parmi ses candidats.
+- **Décisions** :
+  - le retour se limite pour l'instant à « le meilleur coup manque parmi tes candidats » ; aucun
+    seuil ne qualifie encore un candidat d'erreur ;
+  - seuls des faits vérifiés : les thèmes, le plan, les interprétations et les explications d'un
+    LLM viendront dans d'autres slices ;
+  - la slice se livre par un écran Angular ;
+  - les règles des échecs (lecture de la FEN et de la notation, légalité) viennent de `chesslib`
+    (Apache 2.0) ; le meilleur coup vient de Stockfish, derrière un port du domaine, par un
+    adaptateur UCI.
+- **Couches** : acceptation, cas d'usage, adaptateur Stockfish, REST, contrat, écran ; aucune
+  persistance.
+- **Questions ouvertes** :
+  - `chesslib` n'est pas sur Maven Central : il faut ajouter le dépôt JitPack au `pom.xml` ;
+  - Stockfish doit être installé en local et dans la CI ; les tests de l'adaptateur s'appuient
+    sur des positions forcées, comme un mat en un, pour rester déterministes ;
+  - que répondre quand le meilleur coup est parmi les candidats, quand un candidat est illégal ou
+    quand la FEN est invalide.
 
 *Move the registered office of a club* est écartée (YAGNI : un déménagement de siège est un
 geste rare). Les slices sur les joueurs commencent avec *Register a new member*.
