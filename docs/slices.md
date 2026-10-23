@@ -573,6 +573,10 @@ Hypothèses retenues, sauf avis contraire :
   4, le 11 octobre 2026, la rencontre où l'équipe 1 du club « Les Cavaliers de la Loire » reçoit
   l'équipe 1 du club « Pithiviers Roque Club », les deux ayant engagé leur équipe, la ronde 1 de la
   compétition a cette rencontre à cette date.
+- **État** : en cours. Livrés : le scénario d'acceptation (dans la porte de build) et le cas d'usage
+  `ScheduleMatch`, avec l'agrégat `Match` et le port `MatchRepository`, sur le dépôt en mémoire. Le
+  domaine n'a pas de règle propre à ce stade : le premier scénario est nominal. Restent la
+  persistance (migration `V17` à valider) et le jeu d'essais.
 - **Couches** : acceptation, cas d'usage `ScheduleMatch`, domaine (`Match`), persistance (une table
   des rencontres, avec sa migration Flyway à valider) et jeu d'essais. Ni REST, ni contrat, ni
   écran.
