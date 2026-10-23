@@ -5,10 +5,14 @@ import competition.competitionsofseason.rest.CompetitionsOfSeasonController;
 import competition.createcompetition.CreateCompetition;
 import competition.createcompetition.rest.CreateCompetitionController;
 import competition.domain.CompetitionId;
+import competition.domain.MatchId;
 import competition.domain.Season;
 import competition.engageteam.EngageTeam;
 import competition.persistence.JdbcCompetitionRepository;
+import competition.persistence.JdbcMatchRepository;
 import competition.ports.CompetitionRepository;
+import competition.ports.MatchRepository;
+import competition.schedulematch.ScheduleMatch;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -35,6 +39,16 @@ class CompetitionConfiguration {
     @Bean
     EngageTeam engageTeam(CompetitionRepository competitions) {
         return new EngageTeam(competitions);
+    }
+
+    @Bean
+    MatchRepository matchRepository(JdbcClient jdbc) {
+        return new JdbcMatchRepository(jdbc);
+    }
+
+    @Bean
+    ScheduleMatch scheduleMatch(MatchRepository matches) {
+        return new ScheduleMatch(matches, () -> new MatchId(UUID.randomUUID()));
     }
 
     @Bean

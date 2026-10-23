@@ -11,8 +11,10 @@ import competition.createcompetition.CreateCompetition;
 import competition.domain.Competition;
 import competition.domain.CompetitionId;
 import competition.domain.League;
+import competition.domain.MatchId;
 import competition.domain.Team;
 import competition.engageteam.EngageTeam;
+import competition.schedulematch.ScheduleMatch;
 import clubmanagement.domain.club.vo.CommitteeCode;
 import clubmanagement.domain.club.vo.FfeClubId;
 import clubmanagement.domain.club.vo.PostalAddress;
@@ -34,6 +36,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
 import java.time.DayOfWeek;
+import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
 import java.util.Optional;
@@ -62,6 +65,7 @@ class DevelopmentDataTests {
     private final MembersOfClub membersOfClub;
     private final CreateCompetition createCompetition;
     private final EngageTeam engageTeam;
+    private final ScheduleMatch scheduleMatch;
     private final CompetitionsOfSeason competitionsOfSeason;
 
     /** Eight clubs, so that an interclub competition can be played in seven rounds. */
@@ -72,9 +76,11 @@ class DevelopmentDataTests {
                          @Autowired DevelopmentData developmentData, @Autowired JdbcClient jdbc,
                          @Autowired ClubCalendar clubCalendar, @Autowired RegisterNewMember registerNewMember,
                          @Autowired MembersOfClub membersOfClub, @Autowired CreateCompetition createCompetition,
-                         @Autowired EngageTeam engageTeam, @Autowired CompetitionsOfSeason competitionsOfSeason) {
+                         @Autowired EngageTeam engageTeam, @Autowired ScheduleMatch scheduleMatch,
+                         @Autowired CompetitionsOfSeason competitionsOfSeason) {
         this.createCompetition = createCompetition;
         this.engageTeam = engageTeam;
+        this.scheduleMatch = scheduleMatch;
         this.competitionsOfSeason = competitionsOfSeason;
         this.clubs = clubs;
         this.createClub = createClub;
@@ -224,6 +230,20 @@ class DevelopmentDataTests {
 
         assertEquals(0, jdbc.sql("SELECT count(*) FROM competition_team WHERE competition_id = :competition")
                 .param("competition", competition.competitionId()).query(Integer.class).single());
+    }
+
+    @Test
+    void each_start_begins_again_even_when_a_competition_has_matches() {
+        CompetitionId competition = createCompetition.createCompetition("Nationale 4 jouée pendant une démonstration",
+                new League("Centre-Val de Loire"), 6);
+        MatchId match = scheduleMatch.scheduleMatch(competition, 1, LocalDate.of(2026, 10, 11),
+                new Team(new competition.domain.ClubId(UUID.randomUUID()), 1),
+                new Team(new competition.domain.ClubId(UUID.randomUUID()), 1));
+
+        developmentData.run(null);
+
+        assertEquals(0, jdbc.sql("SELECT count(*) FROM competition_match WHERE id = :id")
+                .param("id", match.matchId()).query(Integer.class).single());
     }
 
     @Test
