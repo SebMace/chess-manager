@@ -11,6 +11,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -30,6 +31,11 @@ public class JdbcMatchRepository implements MatchRepository {
                 .param("id", matchId.matchId())
                 .query(JdbcMatchRepository::match)
                 .optional();
+    }
+
+    @Override
+    public List<Match> inCompetition(CompetitionId competition) {
+        throw new UnsupportedOperationException("not implemented yet");
     }
 
     @Override

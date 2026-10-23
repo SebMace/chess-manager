@@ -7,6 +7,7 @@ import competition.domain.Match;
 import competition.domain.MatchId;
 import competition.domain.Team;
 import competition.schedulematch.ScheduleMatch;
+import io.cucumber.java.en.Given;
 import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
 
@@ -27,6 +28,7 @@ public class ScheduleMatchSteps {
         this.matches = matches;
     }
 
+    @Given("a match of the round {int} of the competition {string} is scheduled on {int} {word} {int}, the team {int} of the club {string} receiving the team {int} of the club {string}")
     @When("the administrator schedules, for the round {int} of the competition {string} on {int} {word} {int}, the team {int} of the club {string} to receive the team {int} of the club {string}")
     public void theAdministratorSchedulesAMatch(int round, String competition, int day, String month, int year,
                                                 int homeNumber, String homeClub, int awayNumber, String awayClub) {
