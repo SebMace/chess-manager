@@ -11,9 +11,11 @@ import competition.createcompetition.CreateCompetition;
 import competition.domain.Competition;
 import competition.domain.CompetitionId;
 import competition.domain.League;
+import competition.domain.Match;
 import competition.domain.MatchId;
 import competition.domain.Team;
 import competition.engageteam.EngageTeam;
+import competition.ports.MatchRepository;
 import competition.schedulematch.ScheduleMatch;
 import clubmanagement.domain.club.vo.CommitteeCode;
 import clubmanagement.domain.club.vo.FfeClubId;
@@ -66,6 +68,7 @@ class DevelopmentDataTests {
     private final CreateCompetition createCompetition;
     private final EngageTeam engageTeam;
     private final ScheduleMatch scheduleMatch;
+    private final MatchRepository matches;
     private final CompetitionsOfSeason competitionsOfSeason;
 
     /** Eight clubs, so that an interclub competition can be played in seven rounds. */
@@ -77,10 +80,11 @@ class DevelopmentDataTests {
                          @Autowired ClubCalendar clubCalendar, @Autowired RegisterNewMember registerNewMember,
                          @Autowired MembersOfClub membersOfClub, @Autowired CreateCompetition createCompetition,
                          @Autowired EngageTeam engageTeam, @Autowired ScheduleMatch scheduleMatch,
-                         @Autowired CompetitionsOfSeason competitionsOfSeason) {
+                         @Autowired MatchRepository matches, @Autowired CompetitionsOfSeason competitionsOfSeason) {
         this.createCompetition = createCompetition;
         this.engageTeam = engageTeam;
         this.scheduleMatch = scheduleMatch;
+        this.matches = matches;
         this.competitionsOfSeason = competitionsOfSeason;
         this.clubs = clubs;
         this.createClub = createClub;
@@ -230,6 +234,27 @@ class DevelopmentDataTests {
 
         assertEquals(0, jdbc.sql("SELECT count(*) FROM competition_team WHERE competition_id = :competition")
                 .param("competition", competition.competitionId()).query(Integer.class).single());
+    }
+
+    @Test
+    void in_the_first_round_of_the_nationale_4_orleans_receives_pithiviers_on_11_october_2026() {
+        developmentData.run(null);
+
+        MatchId scheduled = new MatchId(jdbc.sql("SELECT id FROM competition_match").query(UUID.class).single());
+        Match match = matches.find(scheduled).orElseThrow();
+
+        assertEquals(competitionsOfSeason.competitionsOfCurrentSeason().competitions().get(0).id(), match.competition());
+        assertEquals(1, match.round());
+        assertEquals(LocalDate.of(2026, 10, 11), match.date());
+        assertEquals(new Team(clubNamedByFfeId("DEMO01"), 1), match.home());
+        assertEquals(new Team(clubNamedByFfeId("DEMO05"), 1), match.away());
+    }
+
+    private competition.domain.ClubId clubNamedByFfeId(String ffeClubId) {
+        return clubs.inCommittee(new CommitteeCode("45")).stream()
+                .filter(club -> club.ffeClubId().map(FfeClubId::value).equals(Optional.of(ffeClubId)))
+                .map(club -> new competition.domain.ClubId(club.id().clubId()))
+                .findFirst().orElseThrow();
     }
 
     @Test

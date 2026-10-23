@@ -14,13 +14,18 @@ import clubmanagement.registermember.RegisterNewMember;
 import competition.createcompetition.CreateCompetition;
 import competition.domain.CompetitionId;
 import competition.domain.League;
+import competition.domain.Team;
 import competition.engageteam.EngageTeam;
+import competition.schedulematch.ScheduleMatch;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
-import java.util.ArrayList;
+import java.time.LocalDate;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Random;
 
@@ -31,7 +36,8 @@ import java.util.Random;
  * DEMO so that they cannot be mistaken for real ones.
  * <p>
  * Eight clubs of ten players each: an interclub competition between them takes seven rounds. They all engage a
- * team in the Nationale 4 of the Centre-Val de Loire league for the current season.
+ * team in the Nationale 4 of the Centre-Val de Loire league for the current season, whose first round, on
+ * 11 October 2026, is Orléans against Pithiviers.
  */
 class DevelopmentData implements ApplicationRunner {
     private static final CommitteeCode LOIRET = new CommitteeCode("45");
@@ -41,6 +47,7 @@ class DevelopmentData implements ApplicationRunner {
     private static final int RATING_SPREAD = 200;
     private static final int LOWEST_RATING = 1300;
     private static final int HIGHEST_RATING = 2400;
+    private static final LocalDate FIRST_ROUND_DATE = LocalDate.of(2026, 10, 11);
 
     private record DemonstrationClub(String name, String ffeClubId, String commune, PostalAddress registeredOffice,
                                      PostalAddress playingVenue) {
@@ -80,14 +87,16 @@ class DevelopmentData implements ApplicationRunner {
     private final RegisterNewMember registerNewMember;
     private final CreateCompetition createCompetition;
     private final EngageTeam engageTeam;
+    private final ScheduleMatch scheduleMatch;
 
     DevelopmentData(JdbcClient jdbc, CreateClub createClub, RegisterNewMember registerNewMember,
-                    CreateCompetition createCompetition, EngageTeam engageTeam) {
+                    CreateCompetition createCompetition, EngageTeam engageTeam, ScheduleMatch scheduleMatch) {
         this.jdbc = jdbc;
         this.createClub = createClub;
         this.registerNewMember = registerNewMember;
         this.createCompetition = createCompetition;
         this.engageTeam = engageTeam;
+        this.scheduleMatch = scheduleMatch;
     }
 
     @Override
@@ -101,23 +110,30 @@ class DevelopmentData implements ApplicationRunner {
         jdbc.sql("DELETE FROM competition_team").update();
         jdbc.sql("DELETE FROM competition").update();
         Random ratings = new Random(RATING_SEED);
-        List<ClubId> demonstrationClubs = new ArrayList<>();
+        Map<String, ClubId> demonstrationClubs = new LinkedHashMap<>();
         for (int club = 0; club < CLUBS.size(); club++) {
             DemonstrationClub demonstration = CLUBS.get(club);
             ClubId id = createClub.execute(demonstration.name(), LOIRET, new FfeClubId(demonstration.ffeClubId()),
                     new CommuneCode(demonstration.commune()), demonstration.registeredOffice(),
                     demonstration.playingVenue());
             registerPlayers(id, club, ratings);
-            demonstrationClubs.add(id);
+            demonstrationClubs.put(demonstration.ffeClubId(), id);
         }
-        engageInNationale4(demonstrationClubs);
+        playFirstRoundOfNationale4(demonstrationClubs);
     }
 
-    /** The Nationale 4 of the season, in which each demonstration club engages its first team. */
-    private void engageInNationale4(List<ClubId> clubs) {
+    /**
+     * The Nationale 4 of the season, in which each demonstration club engages its first team, and its first
+     * round: Orléans (DEMO01) receives Pithiviers (DEMO05). The date comes from the federal calendar of the
+     * season; only this data knows it, the domain never does.
+     */
+    private void playFirstRoundOfNationale4(Map<String, ClubId> clubs) {
         CompetitionId nationale4 = createCompetition.createCompetition("Nationale 4",
                 new League("Centre-Val de Loire"), 6);
-        clubs.forEach(club -> engageTeam.engageTeam(nationale4, new competition.domain.ClubId(club.clubId())));
+        Map<String, Team> teams = new HashMap<>();
+        clubs.forEach((ffeClubId, club) -> teams.put(ffeClubId,
+                engageTeam.engageTeam(nationale4, new competition.domain.ClubId(club.clubId()))));
+        scheduleMatch.scheduleMatch(nationale4, 1, FIRST_ROUND_DATE, teams.get("DEMO01"), teams.get("DEMO05"));
     }
 
     /**
