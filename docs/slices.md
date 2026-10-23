@@ -357,7 +357,7 @@ l'écriture d'un commentaire et d'un récit : seul leur affichage a un écran.
 | Consult the competitions of the season | `competition.competitionsofseason` | livrée | Create a competition |
 | Engage a team in a competition | `competition.engageteam` | livrée | Create a competition |
 | Schedule a match | `competition.schedulematch` | livrée | Engage a team in a competition |
-| Consult the calendar of a competition | `competition.calendarofcompetition` | à venir | Schedule a match |
+| Consult the calendar of a competition | `competition.calendarofcompetition` | en cours | Schedule a match |
 | Record the results of a match | `competition.recordmatchresults` | à venir | Schedule a match, Register a new member |
 | Consult a match | `competition.matchofcompetition` | à venir | Record the results of a match, Consult the calendar of a competition |
 | Comment a board of a match | `competition.commentboard` | à venir | Record the results of a match |
@@ -588,9 +588,48 @@ Hypothèses retenues, sauf avis contraire :
   rencontre se déplace-t-elle (changement de date) ou s'annule-t-elle ? Les appariements et le choix
   de l'équipe qui reçoit sont ceux du directeur de groupe : l'application ne les contrôle pas.
 
+### Consult the calendar of a competition
+
+- **Intention** : l'administrateur voit les rondes d'une compétition : pour chacune, ses rencontres,
+  avec leur date et les deux équipes, et si la ronde est à jouer ou jouée. Par exemple, pour la
+  Nationale 4 de 2026-2027 : la ronde 1, à jouer, avec la rencontre du 11 octobre 2026 où l'équipe 1
+  du club « Les Cavaliers de la Loire » reçoit l'équipe 1 du club « Pithiviers Roque Club ».
+- **Décisions proposées** :
+  - le calendrier se déduit des rencontres fixées : un cas d'usage de lecture les regroupe par ronde,
+    dans l'ordre des rondes. Il n'y a pas de ronde sans rencontre : le nombre de rondes ne se déclare
+    pas (YAGNI) ;
+  - une ronde est à jouer tant que les résultats de ses rencontres ne sont pas saisis. Aucun
+    résultat ne peut l'être aujourd'hui : toutes les rondes sont à jouer, et *Record the results of a
+    match* fera passer la ronde à « jouée ». Pas d'horloge : une date passée ne suffit pas ;
+  - le calendrier montre les équipes par le nom de leur club et leur numéro. Compétition ne connaît
+    un club que par son identifiant : un port de Compétition, `ClubNames`, donne le nom d'un club, et
+    un adaptateur anticorruption le traduit depuis Club Management (ADR 0027). C'est le premier
+    adaptateur de cette sorte : la règle d'architecture passe de « `competition` ne dépend pas de
+    `clubmanagement` » à « seul cet adaptateur en dépend », et la règle ArchUnit change avec elle ;
+  - la lecture passe par le port `MatchRepository` (une requête par compétition, sans migration) :
+    elle ne joint aucun autre agrégat, ce que vise l'ADR 0024 pour un port de lecture ;
+  - la liste des compétitions reçoit l'identifiant de chaque compétition, que *Consult the
+    competitions of the season* avait écarté faute d'usage : l'écran de la liste y lie le calendrier ;
+    le contrat Pact de la liste change avec lui ;
+  - la date est celle de chaque rencontre : la date d'une ronde du calendrier fédéral est la même
+    pour toutes ses rencontres, sans que l'application le vérifie.
+- **Premier test**, en langage métier : quand l'administrateur consulte le calendrier de la
+  Nationale 4, après que les clubs « Les Cavaliers de la Loire » et « Pithiviers Roque Club » ont
+  engagé leur équipe et que la rencontre de la ronde 1 a été fixée le 11 octobre 2026, il voit la
+  ronde 1, à jouer, avec cette rencontre. Un second scénario viendra avec les résultats : la ronde
+  jouée.
+- **Couches** : acceptation, cas d'usage `CalendarOfCompetition`, port `ClubNames` et son adaptateur
+  anticorruption, persistance (requête par compétition, sans migration), REST
+  (`GET /api/competitions/<id>/calendar`), contrat Pact et écran (`/competitions/<id>/calendar`, lien
+  depuis la liste des compétitions).
+- **Questions ouvertes** : une ronde dont une partie seulement des résultats est saisie est-elle
+  jouée ? Comment ordonner les rencontres d'une même ronde ? Quel nom afficher pour un club que Club
+  Management ne connaît plus ?
+
 ### Les slices suivantes
 
 Détaillées quand on les démarrera ; ce qui suit garde les questions déjà constatées.
+
 - *Compose a team for a match*, le cœur : le capitaine place des joueurs de son club aux
   échiquiers de son équipe. Trois cycles : le cas nominal (membres du club, un seul échiquier par
   joueur, sans trou, couleurs dérivées), puis la licence A seule (les données de développement ont
@@ -615,14 +654,9 @@ Détaillées quand on les démarrera ; ce qui suit garde les questions déjà co
   match*, pour les rondes à venir. Le procès-verbal officiel est saisi sur le site fédéral par le
   club responsable de la rencontre, le club recevant sauf décision contraire (2.5, 3.11.a) : la
   slice garde la mémoire du club et accepte la double saisie. Ni REST ni écran de saisie. Les
-  joueurs viennent des membres du club : c'est le premier usage du port et de l'adaptateur
-  anticorruption de l'ADR 0027, qui change la règle d'architecture « `competition` ne dépend pas de
-  `clubmanagement` » en « seul cet adaptateur en dépend ». Questions : le nom et l'Elo sont-ils
-  figés au moment de la saisie ? Une saisie se corrige-t-elle ?
-- *Consult the calendar of a competition* : les rondes de la saison avec leur date et leurs
-  rencontres, la ronde jouée distinguée de celle qui reste à jouer. Pas d'horloge : une ronde est
-  jouée quand les résultats de ses rencontres sont saisis. REST, contrat et écran. Question : une
-  ronde dont une partie seulement est saisie est-elle jouée ?
+  joueurs viennent des membres du club : c'est un second usage de l'adaptateur anticorruption de
+  l'ADR 0027, après les noms de club du calendrier. Questions : le nom et l'Elo sont-ils figés au
+  moment de la saisie ? Une saisie se corrige-t-elle ?
 - *Consult a match* : l'écran d'une rencontre, atteint depuis le calendrier : les deux équipes, la
   ronde et la date, puis, pour chaque échiquier, les joueurs (nom, Elo, couleur) et le résultat.
   REST, contrat et écran. Il s'enrichit des commentaires et des récits.
