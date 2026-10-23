@@ -32,7 +32,8 @@ interprétations et les incertitudes.
   explications à partir des éléments disponibles) et un éventuel serveur MCP (exposer ces
   capacités à un client IA, sans être le moteur du raisonnement).
 - Pas d'infrastructure, MCP compris, avant un premier usage utile identifié.
-- Faire de Chess Decision un bounded context distinct reste une proposition, à valider.
+- Chess Decision est un bounded context distinct, `chessdecision`, qui ne connaît que des
+  positions ; la transcription des parties lui reste extérieure (ADR 0026).
 - La première slice de Chess Decision est *Confront the candidate moves of a position* (voir
   plus bas).
 
@@ -199,8 +200,8 @@ plus de durcissement ni de cas limite, et ses questions ouvertes attendent.
 ### Confront the candidate moves of a position
 
 - **Statut** : prochaine.
-- **Package** : `chessdecision.confrontcandidatemoves`. Le bounded context `chessdecision`
-  reste une proposition, à valider.
+- **Package** : `chessdecision.confrontcandidatemoves`, dans le bounded context `chessdecision`
+  (ADR 0026).
 - **Intention** : le joueur soumet une position et ses coups candidats ; l'outil lui dit, comme un
   fait vérifié par le moteur, si le meilleur coup de la position manque parmi ses candidats. Par
   exemple, dans la position `r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4`
@@ -303,7 +304,9 @@ demandé.
   dirigeants (président, secrétaire, trésorier), visiteurs.
 - **Droits et autorisations** : authentification, accès des visiteurs et des joueurs externes.
 - **Compétitions** : tournois, rondes, appariements, résultats, compétitions par équipes.
-- **Parties** : enregistrer, importer, rejouer et analyser des parties ; PGN et FEN.
+- **Parties** : enregistrer, importer, rejouer et analyser des parties ; PGN et FEN. Bounded
+  context distinct de Chess Decision (ADR 0026), créé avec sa première slice : par exemple saisir
+  les coups d'une partie d'interclub depuis sa feuille de partie.
 - **Intégrations** : Lichess, chess.com, retransmission en direct, moteur Stockfish.
 - **Entraînement** : tactique, stratégie, finales, ouvertures, jeu depuis une position.
 - **Notifications** des utilisateurs intéressés.

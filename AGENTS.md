@@ -451,7 +451,8 @@ Since 2026-10-02, Chess Manager is first a personal chess-improvement tool. Its 
 moves, and plan; the tool confronts that reasoning with the concrete resources of the position
 and gives pedagogical feedback that separates verified facts, interpretations, and uncertainties.
 
-- Propose Chess Decision slices first; the first one is still to be chosen in `docs/slices.md`.
+- Propose Chess Decision slices first; the first one, *Confront the candidate moves of a
+  position*, is described in `docs/slices.md`.
 - Treat themes as hypotheses or learning goals, never as truths. Silman's imbalances may inspire
   the feedback but are never a mandatory grid; never invent Silman content.
 - Keep four responsibilities distinct: the domain (positions, proposals, themes, feedback), the
@@ -459,8 +460,9 @@ and gives pedagogical feedback that separates verified facts, interpretations, a
   available elements), and an MCP server (exposing capabilities to an AI client, never the
   reasoning engine itself).
 - Build no infrastructure, MCP included, before a first useful usage has been identified.
-- Whether Chess Decision is a distinct bounded context remains a proposal until the user
-  validates it.
+- Chess Decision is a distinct bounded context, `chessdecision`, that knows only positions and
+  a player's reasoning about them. Transcribing a game from its score sheet belongs to a future
+  Games context, never to Chess Decision (ADR 0026).
 
 Club management (clubs, people, licenses, FFE imports) is no longer on hold since 2026-10-23: it
 resumes with registering the players linked to a club. Challenge each new club-management slice
