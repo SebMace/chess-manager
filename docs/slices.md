@@ -356,7 +356,7 @@ l'écriture d'un commentaire et d'un récit : seul leur affichage a un écran.
 | Create a competition | `competition.createcompetition` | livrée | — |
 | Consult the competitions of the season | `competition.competitionsofseason` | livrée | Create a competition |
 | Engage a team in a competition | `competition.engageteam` | livrée | Create a competition |
-| Schedule a match | `competition.schedulematch` | à venir | Engage a team in a competition |
+| Schedule a match | `competition.schedulematch` | en cours | Engage a team in a competition |
 | Consult the calendar of a competition | `competition.calendarofcompetition` | à venir | Schedule a match |
 | Record the results of a match | `competition.recordmatchresults` | à venir | Schedule a match, Register a new member |
 | Consult a match | `competition.matchofcompetition` | à venir | Record the results of a match, Consult the calendar of a competition |
@@ -546,17 +546,44 @@ Hypothèses retenues, sauf avis contraire :
   ne se conserve pas à la relecture (la table ne porte pas de rang) : la règle métier est le numéro
   par club.
 
+### Schedule a match
+
+- **Intention** : l'administrateur fixe une rencontre d'une compétition : sa ronde, sa date, l'équipe
+  qui reçoit et l'équipe visiteuse. Par exemple, à la ronde 1 de la Nationale 4, le 11 octobre 2026,
+  l'équipe 1 du club « Les Cavaliers de la Loire » reçoit l'équipe 1 du club « Pithiviers Roque
+  Club ».
+- **Décisions proposées** :
+  - `Match` est un agrégat à part (ADR 0027), qui référence la compétition par son identifiant et
+    chaque équipe par son club et son numéro : deux capitaines écriront des rencontres différentes
+    sans se gêner ;
+  - la ronde est un numéro et la date un jour. L'heure de début (14h15, sauf contrordre) n'est pas
+    modélisée tant qu'une règle ne l'exige pas, comme le délai de remise des compositions ;
+  - l'équipe première nommée reçoit : elle a les blancs aux échiquiers impairs (3.2), ce que les
+    slices qui ont des échiquiers dériveront ;
+  - la date ne vit que chez l'appelant, jamais dans le domaine : le jeu d'essais la prend du
+    calendrier fédéral (ADR 0029 à écrire, voir plus haut) ;
+  - le premier scénario est nominal. Les refus viendront un par un, quand un appelant en a besoin
+    (YAGNI) : une équipe non engagée dans la compétition, une équipe contre elle-même, une équipe déjà
+    engagée dans une rencontre de la même ronde (une équipe ne joue qu'une rencontre par ronde), une
+    ronde qui n'est pas un numéro positif ;
+  - ni REST ni écran (23 octobre 2026) : le jeu d'essais fixe la rencontre Orléans–Pithiviers de la
+    ronde 1. Les 28 rencontres des huit équipes ne sont pas fixées (YAGNI : la démonstration n'en
+    demande qu'une).
+- **Premier test**, en langage métier : quand l'administrateur fixe, pour la ronde 1 de la Nationale
+  4, le 11 octobre 2026, la rencontre où l'équipe 1 du club « Les Cavaliers de la Loire » reçoit
+  l'équipe 1 du club « Pithiviers Roque Club », les deux ayant engagé leur équipe, la ronde 1 de la
+  compétition a cette rencontre à cette date.
+- **Couches** : acceptation, cas d'usage `ScheduleMatch`, domaine (`Match`), persistance (une table
+  des rencontres, avec sa migration Flyway à valider) et jeu d'essais. Ni REST, ni contrat, ni
+  écran.
+- **Questions ouvertes** : saisir à la main les 28 rencontres, ou générer le calendrier, ce qui n'est
+  pas demandé ? L'heure de début compte-t-elle pour le délai de remise des compositions ? Une
+  rencontre se déplace-t-elle (changement de date) ou s'annule-t-elle ? Les appariements et le choix
+  de l'équipe qui reçoit sont ceux du directeur de groupe : l'application ne les contrôle pas.
+
 ### Les slices suivantes
 
 Détaillées quand on les démarrera ; ce qui suit garde les questions déjà constatées.
-
-- *Schedule a match* : l'administrateur fixe une rencontre (ronde, date, équipe qui reçoit, équipe
-  visiteuse). Deux équipes engagées et distinctes ; une équipe ne joue qu'une rencontre par ronde.
-  Les dates viennent du calendrier fédéral et les appariements du directeur de groupe. Ni REST ni
-  écran ; pour la démonstration, une seule rencontre : la ronde 1, le 11 octobre 2026, Orléans reçoit
-  Pithiviers. Questions : saisir à la main les 28 rencontres (huit équipes, sept rondes, quatre
-  rencontres par ronde), ou générer le calendrier, ce qui n'est pas demandé ? L'heure de début,
-  14h15 par défaut, compte-t-elle pour le délai de remise des compositions ?
 - *Compose a team for a match*, le cœur : le capitaine place des joueurs de son club aux
   échiquiers de son équipe. Trois cycles : le cas nominal (membres du club, un seul échiquier par
   joueur, sans trou, couleurs dérivées), puis la licence A seule (les données de développement ont
