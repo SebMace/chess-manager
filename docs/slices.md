@@ -356,7 +356,7 @@ l'écriture d'un commentaire et d'un récit : seul leur affichage a un écran.
 | Create a competition | `competition.createcompetition` | livrée | — |
 | Consult the competitions of the season | `competition.competitionsofseason` | livrée | Create a competition |
 | Engage a team in a competition | `competition.engageteam` | livrée | Create a competition |
-| Schedule a match | `competition.schedulematch` | en cours | Engage a team in a competition |
+| Schedule a match | `competition.schedulematch` | livrée | Engage a team in a competition |
 | Consult the calendar of a competition | `competition.calendarofcompetition` | à venir | Schedule a match |
 | Record the results of a match | `competition.recordmatchresults` | à venir | Schedule a match, Register a new member |
 | Consult a match | `competition.matchofcompetition` | à venir | Record the results of a match, Consult the calendar of a competition |
@@ -573,10 +573,13 @@ Hypothèses retenues, sauf avis contraire :
   4, le 11 octobre 2026, la rencontre où l'équipe 1 du club « Les Cavaliers de la Loire » reçoit
   l'équipe 1 du club « Pithiviers Roque Club », les deux ayant engagé leur équipe, la ronde 1 de la
   compétition a cette rencontre à cette date.
-- **État** : en cours. Livrés : le scénario d'acceptation (dans la porte de build) et le cas d'usage
-  `ScheduleMatch`, avec l'agrégat `Match` et le port `MatchRepository`, sur le dépôt en mémoire. Le
-  domaine n'a pas de règle propre à ce stade : le premier scénario est nominal. Restent la
-  persistance (migration `V17` à valider) et le jeu d'essais.
+- **État** : livrée, sans REST ni écran (23 octobre 2026). Le scénario d'acceptation (dans la porte
+  de build), le cas d'usage `ScheduleMatch`, l'agrégat `Match` et le port `MatchRepository`, et la
+  persistance : migration `V17` (table `competition_match`, clé vers la compétition, aucune clé vers
+  les tables de club ni vers les équipes engagées, parce que `save` d'une compétition remplace ses
+  équipes). Le jeu d'essais fixe la ronde 1 de la Nationale 4, le 11 octobre 2026 : Orléans (DEMO01)
+  reçoit Pithiviers (DEMO05). Le domaine n'a pas de règle propre à ce stade : le premier scénario est
+  nominal, et `MatchRepository` ne sait qu'insérer et relire une rencontre par son identifiant.
 - **Couches** : acceptation, cas d'usage `ScheduleMatch`, domaine (`Match`), persistance (une table
   des rencontres, avec sa migration Flyway à valider) et jeu d'essais. Ni REST, ni contrat, ni
   écran.
