@@ -1,10 +1,10 @@
-# Specified before it is implemented: the scenarios join the build gate (@acceptance) once they pass.
-@competition @to_implement
+@competition
 Feature: Schedule a match
   As an administrator of Chess Manager
   I want to schedule a match of a round of a competition
   So that the teams know when and against whom they play
 
+  @acceptance
   Scenario: The administrator schedules a match of a round
     Given the competition "Nationale 4", organized by the league "Centre-Val de Loire" and played on 6 boards, has been created for the season 2026-2027
     And the club "Les Cavaliers de la Loire" has engaged a team in the competition "Nationale 4"
