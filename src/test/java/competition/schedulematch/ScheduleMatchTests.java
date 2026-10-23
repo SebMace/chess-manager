@@ -2,6 +2,7 @@ package competition.schedulematch;
 
 import competition.domain.ClubId;
 import competition.domain.CompetitionId;
+import competition.domain.Match;
 import competition.domain.MatchId;
 import competition.domain.Team;
 import competition.ports.InMemoryMatchRepository;
@@ -28,5 +29,18 @@ class ScheduleMatchTests {
 
         assertEquals(newId, scheduled);
         assertTrue(matches.find(scheduled).isPresent());
+    }
+
+    @Test
+    void should_keep_the_round_the_date_and_which_team_receives() {
+        MatchId scheduled = scheduleMatch.scheduleMatch(NATIONALE_4, 3, FIRST_ROUND, CAVALIERS, PITHIVIERS);
+
+        Match match = matches.find(scheduled).orElseThrow();
+
+        assertEquals(NATIONALE_4, match.competition());
+        assertEquals(3, match.round());
+        assertEquals(FIRST_ROUND, match.date());
+        assertEquals(CAVALIERS, match.home());
+        assertEquals(PITHIVIERS, match.away());
     }
 }
