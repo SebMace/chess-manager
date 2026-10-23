@@ -5,6 +5,7 @@ import acceptance.support.CreatedCompetitions;
 import competition.domain.Competition;
 import competition.domain.Team;
 import competition.engageteam.EngageTeam;
+import io.cucumber.java.en.Given;
 import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
 
@@ -19,6 +20,7 @@ public class EngageTeamSteps {
         this.clubs = clubs;
     }
 
+    @Given("the club {string} has engaged a team in the competition {string}")
     @When("the administrator engages a team of the club {string} in the competition {string}")
     public void theAdministratorEngagesATeam(String club, String competition) {
         new EngageTeam(created.repository()).engageTeam(created.idOf(competition), clubs.idOf(club));
