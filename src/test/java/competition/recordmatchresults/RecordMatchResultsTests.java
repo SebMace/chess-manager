@@ -15,6 +15,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -33,7 +34,15 @@ class RecordMatchResultsTests {
             CAVALIERS, List.of(DURAND, FOURNIER),
             PITHIVIERS, List.of(MOREAU, MOREL));
     private static final MatchId MATCH = new MatchId(new UUID(2, 1));
-    private final InMemoryMatchRepository matches = new InMemoryMatchRepository();
+    /** The results of the match each time it is saved: the fake keeps one instance, which would hide a missing save. */
+    private final List<List<BoardResult>> resultsAtEachSave = new ArrayList<>();
+    private final InMemoryMatchRepository matches = new InMemoryMatchRepository() {
+        @Override
+        public void save(Match match) {
+            super.save(match);
+            resultsAtEachSave.add(match.results());
+        }
+    };
     private final ClubPlayers players = (club, ffeId) -> MEMBERS.get(club).stream()
             .filter(player -> player.ffeId().equals(ffeId)).findFirst();
     private final RecordMatchResults recordMatchResults = new RecordMatchResults(matches, players);
@@ -51,5 +60,13 @@ class RecordMatchResultsTests {
 
         assertEquals(List.of(new BoardResult(1, DURAND, MOREAU, GameResult.BLACK_WINS)),
                 matches.find(MATCH).orElseThrow().results());
+    }
+
+    @Test
+    void should_save_the_match_with_its_results() {
+        recordMatchResults.recordMatchResults(MATCH,
+                List.of(new PlayedBoard(2, DURAND.ffeId(), MOREAU.ffeId(), GameResult.DRAW)));
+
+        assertEquals(List.of(new BoardResult(2, MOREAU, DURAND, GameResult.DRAW)), resultsAtEachSave.getLast());
     }
 }

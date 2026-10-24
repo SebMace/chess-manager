@@ -24,5 +24,6 @@ public class RecordMatchResults {
                     players.playerOfClub(match.away().club(), board.awayPlayer()).orElseThrow(),
                     board.result());
         }
+        matches.save(match);
     }
 }
