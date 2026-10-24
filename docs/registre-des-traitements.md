@@ -18,8 +18,10 @@ Ce choix dépend du mode de distribution de l'application et sera fait avant la 
 
 La gestion de club a repris le 23 octobre 2026 (voir `docs/slices.md`) avec l'enregistrement des
 membres d'un club : le traitement 2 stocke désormais des données, pour ces membres seulement.
-Le contexte Compétition (ADR 0027, proposé) ajoutera son propre traitement dès qu'une slice
-stockera des compositions d'équipe : prénom, nom, identifiant FFE et Elo des joueurs alignés.
+Le contexte Compétition (ADR 0027, proposé) a son propre traitement, le traitement 3, depuis que
+*Record the results of a match* stocke, pour chaque échiquier d'une rencontre, le nom, l'identifiant
+FFE et l'Elo des deux joueurs. Les récits de parties (*Tell the story of a game*) y ajouteront des
+textes libres.
 Chess Decision, qui n'est plus le produit phare (ADR 0028), n'en ajoutera un que s'il reprend.
 
 ## Traitement 1 — Annuaire des clubs
@@ -60,6 +62,25 @@ pas, la démonstration et le profil `dev` n'utilisent que des joueurs fictifs, e
 vide ces tables à chaque démarrage. Aucune donnée réelle ne doit y être saisie avant les décisions
 des questions 1, 3, 4 et 5 ci-dessous.
 
+## Traitement 3 — Résultats des rencontres par équipes
+
+| Rubrique | Contenu |
+|---|---|
+| Finalité | Garder la mémoire sportive d'un club : qui a joué chaque échiquier d'une rencontre par équipes, avec quelle couleur, et comment la partie s'est terminée. Elle ne remplace pas le procès-verbal officiel, saisi sur le site de la FFE. |
+| Slices | *Record the results of a match*. À venir : *Consult a match* (affichage), *Tell the story of a game* (récit, PGN et FEN facultatifs, d'un joueur), *Write the report of a match* (récit d'un club) : ces deux dernières stockeront des textes libres et compléteront ce traitement. |
+| Personnes concernées | Les joueurs alignés dans une rencontre : des membres licenciés d'un club, probablement des mineurs pour une partie d'entre eux. |
+| Données | Pour chaque échiquier d'une rencontre : l'identifiant FFE, le nom (prénom puis nom) et l'Elo, s'il y en a un, de chacun des deux joueurs, tels qu'ils étaient le jour de la saisie, et le résultat de la partie. Les équipes, les rencontres, les rondes et les dates ne portent que des identifiants de club : ce ne sont pas des données personnelles. |
+| Stockage | PostgreSQL : table `competition_match_board`, copie (instantané) de ce que Gestion de club donne au moment de la saisie. Aucune clé vers `person` : le nom et l'Elo stockés ne suivent pas les changements de la fiche du membre. Les tables `competition`, `competition_team` et `competition_match` ne contiennent aucune donnée personnelle. |
+| Destinataires | Aucune consultation n'existe encore : le calendrier d'une compétition ne montre que des noms de club. *Consult a match* montrera le nom et l'Elo des joueurs à toute personne qui peut joindre l'API, sans authentification. À décider avec le bounded context des droits et autorisations. |
+| Base légale | À décider. Hypothèse : intérêt légitime du club à garder la mémoire de ses rencontres. |
+| Durée de conservation | À décider : tant que le club existe ? Jusqu'à la sortie du joueur du club ? |
+| Transferts hors UE | Aucun. |
+
+**Point de vigilance.** Le nom et l'Elo sont figés dans une copie : une demande de rectification ou
+d'effacement faite auprès de Gestion de club ne les atteint pas (question 7 ci-dessous). Comme pour le
+traitement 2, le profil `dev` n'utilise que des joueurs fictifs et vide ces tables à chaque
+démarrage ; aucune donnée réelle ne doit y être saisie avant les décisions des questions 1, 3, 4, 5 et 7.
+
 ## Données qui ne sont pas des traitements de données personnelles
 
 - **Référentiel des communes (INSEE)** et **base officielle des codes postaux (La Poste)** :
@@ -87,6 +108,9 @@ accès. Ces mesures relèvent du bounded context des droits et autorisations et 
 5. Comment une personne exerce-t-elle ses droits (accès, rectification, effacement, opposition) ?
 6. Les données de référence issues du site de la FFE ne peuvent pas être reprises sans son
    autorisation écrite (droit des bases de données, distinct du RGPD).
+7. Que deviennent le nom et l'Elo figés dans les résultats d'une rencontre quand un joueur demande
+   la rectification ou l'effacement de ses données ? Garder une copie à l'identique, la rectifier ou
+   l'anonymiser change ce que la slice doit faire.
 
 ## Références
 
