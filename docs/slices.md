@@ -618,6 +618,12 @@ Hypothèses retenues, sauf avis contraire :
   engagé leur équipe et que la rencontre de la ronde 1 a été fixée le 11 octobre 2026, il voit la
   ronde 1, à jouer, avec cette rencontre. Un second scénario viendra avec les résultats : la ronde
   jouée.
+- **État** : en cours. Livrés : le scénario d'acceptation (dans la porte de build) et le cas d'usage
+  `CalendarOfCompetition`, avec le port `ClubNames` et la lecture `MatchRepository.inCompetition`,
+  sur les dépôts en mémoire : le calendrier regroupe les rencontres par ronde, dans l'ordre des
+  numéros, toutes les rondes étant à jouer. Restent l'adaptateur anticorruption et sa règle ArchUnit
+  (à valider), la requête par compétition de l'adaptateur JDBC, le REST, le contrat Pact et
+  l'écran. L'ordre des rencontres d'une même ronde n'est pas spécifié : question ouverte.
 - **Couches** : acceptation, cas d'usage `CalendarOfCompetition`, port `ClubNames` et son adaptateur
   anticorruption, persistance (requête par compétition, sans migration), REST
   (`GET /api/competitions/<id>/calendar`), contrat Pact et écran (`/competitions/<id>/calendar`, lien
