@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { provideRouter } from '@angular/router';
 import { CompetitionsOfSeason } from './competitions-of-season';
 import { Competitions } from '../ports/competitions';
 import { HttpCompetitions } from '../http/http-competitions';
@@ -8,7 +9,7 @@ import { HttpCompetitions } from '../http/http-competitions';
 const COMPETITIONS = '/api/competitions';
 const CURRENT_SEASON = { yearBegin: 2026, yearEnd: 2027 };
 
-const NATIONALE_4 = { name: 'Nationale 4', organizingLeague: 'Centre-Val de Loire', boards: 6 };
+const NATIONALE_4 = { id: 'competition-1', name: 'Nationale 4', organizingLeague: 'Centre-Val de Loire', boards: 6 };
 
 describe('CompetitionsOfSeason', () => {
   let fixture: ComponentFixture<CompetitionsOfSeason>;
@@ -19,6 +20,7 @@ describe('CompetitionsOfSeason', () => {
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
+        provideRouter([]),
         { provide: Competitions, useClass: HttpCompetitions },
       ],
     });
@@ -34,12 +36,23 @@ describe('CompetitionsOfSeason', () => {
     await openCompetitions([NATIONALE_4]);
 
     expect(page.querySelector('h2')?.textContent).toBe('Compétitions de la saison 2026-2027');
-    expect(shownCompetitions(page)).toEqual([['Nationale 4', 'Centre-Val de Loire', '6']]);
+    expect(shownCompetitions(page)).toEqual([
+      ['Nationale 4', 'Centre-Val de Loire', '6', 'Voir le calendrier'],
+    ]);
+  });
+
+  it('links each competition to its calendar', async () => {
+    await openCompetitions([NATIONALE_4]);
+
+    const link = page.querySelector('tbody a') as HTMLAnchorElement;
+
+    expect(link.textContent?.trim()).toBe('Voir le calendrier');
+    expect(link.getAttribute('href')).toBe('/competitions/competition-1/calendar');
   });
 
   it('shows the competitions in the order the back-end gives them, without sorting them again', async () => {
     await openCompetitions([
-      { name: 'Régionale 1', organizingLeague: 'Centre-Val de Loire', boards: 4 },
+      { id: 'competition-2', name: 'Régionale 1', organizingLeague: 'Centre-Val de Loire', boards: 4 },
       NATIONALE_4,
     ]);
 

@@ -1,8 +1,10 @@
 import { Component, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { Competitions, SeasonCompetitions } from '../ports/competitions';
 
 @Component({
   selector: 'app-competitions-of-season',
+  imports: [RouterLink],
   styleUrl: './competitions-of-season.css',
   template: `
     @if (shown(); as seen) {
@@ -20,6 +22,7 @@ import { Competitions, SeasonCompetitions } from '../ports/competitions';
                   <th scope="col">Compétition</th>
                   <th scope="col">Ligue organisatrice</th>
                   <th scope="col" class="numeric">Échiquiers</th>
+                  <th scope="col">Calendrier</th>
                 </tr>
               </thead>
               <tbody>
@@ -28,6 +31,7 @@ import { Competitions, SeasonCompetitions } from '../ports/competitions';
                     <th scope="row">{{ competition.name }}</th>
                     <td>{{ competition.organizingLeague }}</td>
                     <td class="numeric">{{ competition.boards }}</td>
+                    <td><a [routerLink]="['/competitions', competition.id, 'calendar']">Voir le calendrier</a></td>
                   </tr>
                 }
               </tbody>
