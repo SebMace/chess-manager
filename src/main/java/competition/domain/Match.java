@@ -2,6 +2,7 @@ package competition.domain;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 
 public class Match {
@@ -38,6 +39,6 @@ public class Match {
     }
 
     public List<BoardResult> results() {
-        return List.copyOf(results);
+        return results.stream().sorted(Comparator.comparingInt(BoardResult::board)).toList();
     }
 }

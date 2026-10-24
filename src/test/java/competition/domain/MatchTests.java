@@ -30,4 +30,12 @@ class MatchTests {
 
         assertEquals(List.of(new BoardResult(2, MOREAU, DURAND, GameResult.DRAW)), match.results());
     }
+
+    @Test
+    void should_show_the_results_in_the_order_of_the_boards() {
+        match.recordResult(3, DURAND, MOREAU, GameResult.WHITE_WINS);
+        match.recordResult(1, MOREAU, DURAND, GameResult.DRAW);
+
+        assertEquals(List.of(1, 3), match.results().stream().map(BoardResult::board).toList());
+    }
 }
