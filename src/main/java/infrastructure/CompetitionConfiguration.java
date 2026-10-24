@@ -1,9 +1,11 @@
 package infrastructure;
 
+import clubmanagement.ports.ClubMembers;
 import clubmanagement.ports.ClubRepository;
 import competition.calendarofcompetition.CalendarOfCompetition;
 import competition.calendarofcompetition.rest.CalendarOfCompetitionController;
 import competition.clubmanagement.ClubNamesFromClubManagement;
+import competition.clubmanagement.ClubPlayersFromClubManagement;
 import competition.competitionsofseason.CompetitionsOfSeason;
 import competition.competitionsofseason.rest.CompetitionsOfSeasonController;
 import competition.createcompetition.CreateCompetition;
@@ -15,8 +17,10 @@ import competition.engageteam.EngageTeam;
 import competition.persistence.JdbcCompetitionRepository;
 import competition.persistence.JdbcMatchRepository;
 import competition.ports.ClubNames;
+import competition.ports.ClubPlayers;
 import competition.ports.CompetitionRepository;
 import competition.ports.MatchRepository;
+import competition.recordmatchresults.RecordMatchResults;
 import competition.schedulematch.ScheduleMatch;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -59,6 +63,16 @@ class CompetitionConfiguration {
     @Bean
     ClubNames clubNames(ClubRepository clubs) {
         return new ClubNamesFromClubManagement(clubs);
+    }
+
+    @Bean
+    ClubPlayers clubPlayers(ClubMembers clubMembers) {
+        return new ClubPlayersFromClubManagement(clubMembers, ClubConfiguration.CURRENT_SEASON);
+    }
+
+    @Bean
+    RecordMatchResults recordMatchResults(MatchRepository matches, ClubPlayers players) {
+        return new RecordMatchResults(matches, players);
     }
 
     @Bean

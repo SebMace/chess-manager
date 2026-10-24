@@ -10,12 +10,15 @@ import competition.competitionsofseason.CompetitionsOfSeason;
 import competition.createcompetition.CreateCompetition;
 import competition.domain.Competition;
 import competition.domain.CompetitionId;
+import competition.domain.GameResult;
 import competition.domain.League;
 import competition.domain.Match;
 import competition.domain.MatchId;
 import competition.domain.Team;
 import competition.engageteam.EngageTeam;
 import competition.ports.MatchRepository;
+import competition.recordmatchresults.PlayedBoard;
+import competition.recordmatchresults.RecordMatchResults;
 import competition.schedulematch.ScheduleMatch;
 import clubmanagement.domain.club.vo.CommitteeCode;
 import clubmanagement.domain.club.vo.FfeClubId;
@@ -68,6 +71,7 @@ class DevelopmentDataTests {
     private final CreateCompetition createCompetition;
     private final EngageTeam engageTeam;
     private final ScheduleMatch scheduleMatch;
+    private final RecordMatchResults recordMatchResults;
     private final MatchRepository matches;
     private final CompetitionsOfSeason competitionsOfSeason;
 
@@ -80,10 +84,12 @@ class DevelopmentDataTests {
                          @Autowired ClubCalendar clubCalendar, @Autowired RegisterNewMember registerNewMember,
                          @Autowired MembersOfClub membersOfClub, @Autowired CreateCompetition createCompetition,
                          @Autowired EngageTeam engageTeam, @Autowired ScheduleMatch scheduleMatch,
-                         @Autowired MatchRepository matches, @Autowired CompetitionsOfSeason competitionsOfSeason) {
+                         @Autowired RecordMatchResults recordMatchResults, @Autowired MatchRepository matches,
+                         @Autowired CompetitionsOfSeason competitionsOfSeason) {
         this.createCompetition = createCompetition;
         this.engageTeam = engageTeam;
         this.scheduleMatch = scheduleMatch;
+        this.recordMatchResults = recordMatchResults;
         this.matches = matches;
         this.competitionsOfSeason = competitionsOfSeason;
         this.clubs = clubs;
@@ -255,6 +261,31 @@ class DevelopmentDataTests {
                 .filter(club -> club.ffeClubId().map(FfeClubId::value).equals(Optional.of(ffeClubId)))
                 .map(club -> new competition.domain.ClubId(club.id().clubId()))
                 .findFirst().orElseThrow();
+    }
+
+    @Test
+    void each_start_begins_again_even_when_a_match_has_results() {
+        PostalAddress montargis = new PostalAddress("1 rue du Marché", "45200", "Montargis");
+        ClubId first = createClub.execute("Premier club d'une démonstration", new CommitteeCode("45"),
+                new FfeClubId("G45996"), new CommuneCode("45208"), montargis, montargis);
+        ClubId second = createClub.execute("Second club d'une démonstration", new CommitteeCode("45"),
+                new FfeClubId("G45995"), new CommuneCode("45208"), montargis, montargis);
+        registerNewMember.registerNewMember(first, "Camille", "Martin", new FfeId("K58213"), FfeLicenseType.A,
+                Optional.empty(), Optional.empty());
+        registerNewMember.registerNewMember(second, "Alex", "Durand", new FfeId("K61477"), FfeLicenseType.A,
+                Optional.empty(), Optional.empty());
+        CompetitionId competition = createCompetition.createCompetition("Nationale 4 jouée pendant une démonstration",
+                new League("Centre-Val de Loire"), 6);
+        Team home = engageTeam.engageTeam(competition, new competition.domain.ClubId(first.clubId()));
+        Team away = engageTeam.engageTeam(competition, new competition.domain.ClubId(second.clubId()));
+        MatchId match = scheduleMatch.scheduleMatch(competition, 1, LocalDate.of(2026, 10, 11), home, away);
+        recordMatchResults.recordMatchResults(match, List.of(new PlayedBoard(1,
+                new competition.domain.FfeId("K58213"), new competition.domain.FfeId("K61477"), GameResult.DRAW)));
+
+        developmentData.run(null);
+
+        assertEquals(0, jdbc.sql("SELECT count(*) FROM competition_match_board WHERE match_id = :match")
+                .param("match", match.matchId()).query(Integer.class).single());
     }
 
     @Test
