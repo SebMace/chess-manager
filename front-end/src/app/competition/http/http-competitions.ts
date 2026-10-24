@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { Competitions, NewCompetition, SeasonCompetitions } from '../ports/competitions';
+import { Calendar, Competitions, NewCompetition, SeasonCompetitions } from '../ports/competitions';
 
 @Injectable()
 export class HttpCompetitions implements Competitions {
@@ -17,5 +17,9 @@ export class HttpCompetitions implements Competitions {
 
   ofCurrentSeason(): Observable<SeasonCompetitions> {
     return this.http.get<SeasonCompetitions>('/api/competitions');
+  }
+
+  calendarOf(competitionId: string): Observable<Calendar> {
+    return this.http.get<Calendar>(`/api/competitions/${competitionId}/calendar`);
   }
 }
