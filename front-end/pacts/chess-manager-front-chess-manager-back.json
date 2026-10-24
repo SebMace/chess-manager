@@ -4,6 +4,148 @@
   },
   "interactions": [
     {
+      "description": "a request for the calendar of a competition",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "the competition Nationale 4 has its round 1 scheduled between Les Cavaliers de la Loire and Pithiviers Roque Club"
+        }
+      ],
+      "request": {
+        "generators": {
+          "path": {
+            "expression": "/api/competitions/${competitionId}/calendar",
+            "type": "ProviderState"
+          }
+        },
+        "matchingRules": {
+          "path": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type"
+              }
+            ]
+          }
+        },
+        "method": "GET",
+        "path": "/api/competitions/5b1f6a0e-7c3d-4e9a-8d12-3a4b5c6d7e8f/calendar"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "rounds": [
+              {
+                "matches": [
+                  {
+                    "away": {
+                      "clubName": "Pithiviers Roque Club",
+                      "number": 1
+                    },
+                    "date": "2026-10-11",
+                    "home": {
+                      "clubName": "Les Cavaliers de la Loire",
+                      "number": 1
+                    }
+                  }
+                ],
+                "number": 1,
+                "played": false
+              }
+            ]
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.rounds": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "min": 1
+                }
+              ]
+            },
+            "$.rounds[*].matches": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "min": 1
+                }
+              ]
+            },
+            "$.rounds[*].matches[*].away.clubName": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.rounds[*].matches[*].away.number": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "integer"
+                }
+              ]
+            },
+            "$.rounds[*].matches[*].date": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "format": "yyyy-MM-dd",
+                  "match": "date"
+                }
+              ]
+            },
+            "$.rounds[*].matches[*].home.clubName": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.rounds[*].matches[*].home.number": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "integer"
+                }
+              ]
+            },
+            "$.rounds[*].number": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "integer"
+                }
+              ]
+            },
+            "$.rounds[*].played": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
       "description": "a request for the clubs of a committee",
       "pending": false,
       "providerStates": [
@@ -127,6 +269,7 @@
             "competitions": [
               {
                 "boards": 6,
+                "id": "5b1f6a0e-7c3d-4e9a-8d12-3a4b5c6d7e8f",
                 "name": "Nationale 4",
                 "organizingLeague": "Centre-Val de Loire"
               }
@@ -160,6 +303,15 @@
               "matchers": [
                 {
                   "match": "integer"
+                }
+              ]
+            },
+            "$.competitions[*].id": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
                 }
               ]
             },

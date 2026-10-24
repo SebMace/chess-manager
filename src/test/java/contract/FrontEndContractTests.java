@@ -18,7 +18,11 @@ import clubmanagement.domain.member.vo.FfeLicenseType;
 import clubmanagement.domain.member.vo.FideTitle;
 import clubmanagement.registermember.RegisterNewMember;
 import competition.createcompetition.CreateCompetition;
+import competition.domain.CompetitionId;
 import competition.domain.League;
+import competition.domain.Team;
+import competition.engageteam.EngageTeam;
+import competition.schedulematch.ScheduleMatch;
 import infrastructure.ChessManagerApplication;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.TestTemplate;
@@ -31,6 +35,7 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
+import java.time.LocalDate;
 import java.util.Map;
 import java.util.Optional;
 
@@ -49,12 +54,17 @@ class FrontEndContractTests {
     private final CreateClub createClub;
     private final RegisterNewMember registerNewMember;
     private final CreateCompetition createCompetition;
+    private final EngageTeam engageTeam;
+    private final ScheduleMatch scheduleMatch;
 
     FrontEndContractTests(@Autowired CreateClub createClub, @Autowired RegisterNewMember registerNewMember,
-                          @Autowired CreateCompetition createCompetition) {
+                          @Autowired CreateCompetition createCompetition, @Autowired EngageTeam engageTeam,
+                          @Autowired ScheduleMatch scheduleMatch) {
         this.createClub = createClub;
         this.registerNewMember = registerNewMember;
         this.createCompetition = createCompetition;
+        this.engageTeam = engageTeam;
+        this.scheduleMatch = scheduleMatch;
     }
 
     @BeforeEach
@@ -100,6 +110,21 @@ class FrontEndContractTests {
     @State("the competition Nationale 4 of the Centre-Val de Loire league is created for the current season")
     void theCompetitionNationale4OfTheCentreValDeLoireLeagueIsCreatedForTheCurrentSeason() {
         createCompetition.createCompetition("Nationale 4", new League("Centre-Val de Loire"), 6);
+    }
+
+    /** Returns the identifier of the competition, which Pact injects into the path of the interaction. */
+    @State("the competition Nationale 4 has its round 1 scheduled between Les Cavaliers de la Loire and Pithiviers Roque Club")
+    Map<String, Object> theCompetitionNationale4HasItsRound1Scheduled() {
+        CompetitionId nationale4 = createCompetition.createCompetition("Nationale 4", new League("Centre-Val de Loire"), 6);
+        Team cavaliers = engageTeam.engageTeam(nationale4, aClubOfCompetition("Les Cavaliers de la Loire", "G45400"));
+        Team pithiviers = engageTeam.engageTeam(nationale4, aClubOfCompetition("Pithiviers Roque Club", "G45401"));
+        scheduleMatch.scheduleMatch(nationale4, 1, LocalDate.of(2026, 10, 11), cavaliers, pithiviers);
+        return Map.of("competitionId", nationale4.competitionId().toString());
+    }
+
+    /** A club of Club Management, known to Competition by its identifier only. */
+    private competition.domain.ClubId aClubOfCompetition(String name, String ffeClubId) {
+        return new competition.domain.ClubId(aClubOfTheCommittee45(name, ffeClubId).clubId());
     }
 
     /** The states share one database: each creates its club under an FFE identifier of its own. */
