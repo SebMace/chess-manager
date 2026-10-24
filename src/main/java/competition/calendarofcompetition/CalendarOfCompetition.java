@@ -4,11 +4,13 @@ import competition.domain.CompetitionId;
 import competition.ports.ClubNames;
 import competition.ports.MatchRepository;
 
+import java.util.List;
+
 public class CalendarOfCompetition {
     public CalendarOfCompetition(MatchRepository matches, ClubNames clubs) {
     }
 
     public Calendar calendarOfCompetition(CompetitionId competition) {
-        throw new UnsupportedOperationException("not implemented yet");
+        return new Calendar(List.of());
     }
 }
