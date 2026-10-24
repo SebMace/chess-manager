@@ -1,10 +1,10 @@
-# Specified before it is implemented: the scenarios join the build gate (@acceptance) once they pass.
-@competition @to_implement
+@competition
 Feature: Consult the calendar of a competition
   As an administrator of Chess Manager
   I want to see the rounds of a competition with their matches
   So that I know when and against whom each team plays
 
+  @acceptance
   Scenario: The administrator sees a round to be played with its match
     Given the competition "Nationale 4", organized by the league "Centre-Val de Loire" and played on 6 boards, has been created for the season 2026-2027
     And the club "Les Cavaliers de la Loire" has engaged a team in the competition "Nationale 4"
