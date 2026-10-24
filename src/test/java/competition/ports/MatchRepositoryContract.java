@@ -13,9 +13,11 @@ import org.junit.jupiter.api.Test;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
@@ -98,6 +100,29 @@ public abstract class MatchRepositoryContract {
         assertEquals(List.of(
                 new BoardResult(1, DURAND, MOREAU, GameResult.BLACK_WINS),
                 new BoardResult(2, MOREL, UNRATED, GameResult.DRAW)), matches.find(id).orElseThrow().results());
+    }
+
+    @Test
+    void should_find_the_results_of_the_matches_of_a_competition() {
+        MatchRepository matches = matches();
+        CompetitionId competition = new CompetitionId(new UUID(0, 43));
+        theCompetitionExists(competition);
+        Team cavaliers = new Team(new ClubId(new UUID(1, 1)), 1);
+        Team pithiviers = new Team(new ClubId(new UUID(1, 5)), 1);
+        MatchId inRound1 = new MatchId(new UUID(2, 8));
+        MatchId inRound2 = new MatchId(new UUID(2, 9));
+        Match first = new Match(inRound1, competition, 1, LocalDate.of(2026, 10, 11), cavaliers, pithiviers);
+        first.recordResult(1, DURAND, MOREAU, GameResult.BLACK_WINS);
+        Match second = new Match(inRound2, competition, 2, LocalDate.of(2026, 11, 8), pithiviers, cavaliers);
+        second.recordResult(2, MOREL, UNRATED, GameResult.DRAW);
+        second.recordResult(3, MOREAU, DURAND, GameResult.WHITE_WINS);
+        matches.save(first);
+        matches.save(second);
+
+        Map<MatchId, List<BoardResult>> results = matches.inCompetition(competition).stream()
+                .collect(Collectors.toMap(Match::id, Match::results));
+
+        assertEquals(Map.of(inRound1, first.results(), inRound2, second.results()), results);
     }
 
     @Test

@@ -16,8 +16,10 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 public class JdbcMatchRepository implements MatchRepository {
     private static final String SELECT_MATCHES = """
@@ -41,11 +43,12 @@ public class JdbcMatchRepository implements MatchRepository {
 
     @Override
     public List<Match> inCompetition(CompetitionId competition) {
+        Map<MatchId, List<BoardResult>> results = resultsInCompetition(competition);
         return jdbc.sql(SELECT_MATCHES + " WHERE competition_id = :competition")
                 .param("competition", competition.competitionId())
                 .query(JdbcMatchRepository::row)
                 .list().stream()
-                .map(row -> row.match(List.of()))
+                .map(row -> row.match(results.getOrDefault(row.id(), List.of())))
                 .toList();
     }
 
@@ -97,6 +100,21 @@ public class JdbcMatchRepository implements MatchRepository {
                 .param("match", match.matchId())
                 .query(JdbcMatchRepository::boardResult)
                 .list();
+    }
+
+    /** The results of every match of the competition in one query, rather than one query per match. */
+    private Map<MatchId, List<BoardResult>> resultsInCompetition(CompetitionId competition) {
+        return jdbc.sql("""
+                        SELECT board.match_id, board.board, board.white_ffe_id, board.white_name, board.white_rating,
+                               board.black_ffe_id, board.black_name, board.black_rating, board.result
+                        FROM competition_match_board board JOIN competition_match match ON match.id = board.match_id
+                        WHERE match.competition_id = :competition ORDER BY board.board""")
+                .param("competition", competition.competitionId())
+                .query((row, rowNumber) -> Map.entry(new MatchId(row.getObject("match_id", UUID.class)),
+                        boardResult(row, rowNumber)))
+                .list().stream()
+                .collect(Collectors.groupingBy(Map.Entry::getKey,
+                        Collectors.mapping(Map.Entry::getValue, Collectors.toList())));
     }
 
     /** What the match table holds; the results of the boards live in a table of their own. */
