@@ -24,9 +24,27 @@ class CalendarOfCompetitionTests {
             PITHIVIERS, "Pithiviers Roque Club");
     private final InMemoryMatchRepository matches = new InMemoryMatchRepository();
     private final CalendarOfCompetition calendar = new CalendarOfCompetition(matches, NAMES::get);
+    private int scheduled;
 
     @Test
     void should_show_no_round_for_a_competition_without_match() {
         assertEquals(new Calendar(List.of()), calendar.calendarOfCompetition(NATIONALE_4));
+    }
+
+    @Test
+    void should_show_a_scheduled_match_as_a_round_to_be_played_with_the_names_of_the_clubs() {
+        schedule(NATIONALE_4, 1, LocalDate.of(2026, 10, 11), CAVALIERS, PITHIVIERS);
+
+        Calendar shown = calendar.calendarOfCompetition(NATIONALE_4);
+
+        assertEquals(new Calendar(List.of(new CalendarRound(1, false, List.of(new CalendarMatch(
+                LocalDate.of(2026, 10, 11),
+                new CalendarTeam("Les Cavaliers de la Loire", 1),
+                new CalendarTeam("Pithiviers Roque Club", 1)))))), shown);
+    }
+
+    private void schedule(CompetitionId competition, int round, LocalDate date, ClubId home, ClubId away) {
+        matches.save(new Match(new MatchId(new UUID(2, ++scheduled)), competition, round, date,
+                new Team(home, 1), new Team(away, 1)));
     }
 }
