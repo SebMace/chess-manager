@@ -1,10 +1,10 @@
-# Specified before it is implemented: the scenarios join the build gate (@acceptance) once they pass.
-@competition @to_implement
+@competition
 Feature: Record the results of a match
   As an administrator of Chess Manager
   I want to record the results of a match board by board
   So that the club keeps the memory of who played whom and how each game ended
 
+  @acceptance
   Scenario: The administrator records the six boards of a match
     Given the competition "Nationale 4", organized by the league "Centre-Val de Loire" and played on 6 boards, has been created for the season 2026-2027
     And the club "Les Cavaliers de la Loire" has engaged a team in the competition "Nationale 4"
