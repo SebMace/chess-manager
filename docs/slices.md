@@ -358,7 +358,7 @@ l'écriture d'un commentaire et d'un récit : seul leur affichage a un écran.
 | Engage a team in a competition | `competition.engageteam` | livrée | Create a competition |
 | Schedule a match | `competition.schedulematch` | livrée | Engage a team in a competition |
 | Consult the calendar of a competition | `competition.calendarofcompetition` | livrée | Schedule a match |
-| Record the results of a match | `competition.recordmatchresults` | à venir | Schedule a match, Register a new member |
+| Record the results of a match | `competition.recordmatchresults` | en cours | Schedule a match, Register a new member |
 | Consult a match | `competition.matchofcompetition` | à venir | Record the results of a match, Consult the calendar of a competition |
 | Comment a board of a match | `competition.commentboard` | à venir | Record the results of a match |
 | Write the report of a match | `competition.writematchreport` | à venir | Record the results of a match |
@@ -640,6 +640,53 @@ Hypothèses retenues, sauf avis contraire :
   jouée ? Comment ordonner les rencontres d'une même ronde ? Quel nom afficher pour un club que Club
   Management ne connaît plus ?
 
+### Record the results of a match
+
+- **Intention** : l'administrateur enregistre, échiquier par échiquier, qui a joué et comment la
+  partie s'est terminée. Par exemple, pour la rencontre de la ronde 1 de la Nationale 4 où l'équipe 1
+  du club « Les Cavaliers de la Loire » a reçu l'équipe 1 du club « Pithiviers Roque Club » : à
+  l'échiquier 1, Bastien Durand a perdu contre Hugo Moreau ; à l'échiquier 2, Fabien Fournier a fait
+  nulle contre Élodie Morel, et ainsi de suite jusqu'au sixième.
+- **Décisions proposées** :
+  - `Match` porte ses résultats (ADR 0027) : l'enregistrement passe par l'agrégat, qui reçoit, pour
+    chaque échiquier, le joueur de l'équipe qui reçoit, celui de l'équipe visiteuse et le résultat ;
+  - les couleurs découlent de l'échiquier : l'équipe qui reçoit a les blancs aux échiquiers impairs
+    et les noirs aux échiquiers pairs (3.2). Le résultat se note du point de vue des Blancs : 1-0,
+    ½-½ ou 0-1, comme sur la feuille de match. Le score de la rencontre n'est pas calculé ici : il
+    viendra avec le classement (une nulle ne compte pas dans le score d'une partie, 4.1) ;
+  - un joueur est identifié par son identifiant FFE (ADR 0015) et se lit parmi les membres de son
+    club : un second port de Compétition, `ClubPlayers`, que l'adaptateur anticorruption de
+    `competition.clubmanagement` implémente à partir de `ClubMembers`. Compétition garde son propre
+    joueur, avec son nom, son identifiant FFE et son Elo, s'il en a un (ADR 0027) ;
+  - le nom et l'Elo du joueur sont figés au moment de la saisie : la feuille de match garde ce qui
+    était vrai le jour de la rencontre, et l'écran de la rencontre n'a pas à interroger Club
+    Management (à confirmer : question ouverte) ;
+  - aucune composition préalable, et aucun contrôle de la licence A ni de l'écart d'Elo : ces règles
+    sont celles de *Compose a team for a match*, pour les rondes à venir. Le jeu d'essais les
+    respecte ;
+  - le premier scénario est nominal : les six échiquiers de la rencontre. Les refus viendront un par
+    un, quand un appelant en a besoin (YAGNI) : un échiquier que la compétition n'a pas, un joueur
+    qui n'est pas membre de son club, un joueur sur deux échiquiers, des résultats déjà enregistrés,
+    une rencontre inconnue ;
+  - ni REST ni écran de saisie (23 octobre 2026) : le jeu d'essais enregistre les six échiquiers de la
+    rencontre Orléans–Pithiviers. L'affichage est celui de *Consult a match*. Le calendrier, lui,
+    passe la ronde à « jouée » quand toutes ses rencontres ont leurs résultats : c'est le second
+    scénario de *Consult the calendar of a competition*.
+- **Premier test**, en langage métier : quand l'administrateur enregistre les résultats de la
+  rencontre de la ronde 1 de la Nationale 4, échiquier par échiquier (les six joueurs de chaque club
+  étant membres de leur club), la rencontre garde, pour chaque échiquier, le joueur qui avait les
+  blancs, celui qui avait les noirs et le résultat. Le canevas est celui de la démonstration de la
+  ronde 1.
+- **Couches** : acceptation, cas d'usage `RecordMatchResults`, domaine (`Match`, résultat d'un
+  échiquier), port `ClubPlayers` et son adaptateur anticorruption, persistance (une table des
+  résultats par échiquier, avec sa migration Flyway à valider) et jeu d'essais. Ni REST, ni contrat,
+  ni écran. Les noms, identifiants FFE et Elo des joueurs sont des données personnelles : la
+  persistance ajoute un traitement au registre des traitements.
+- **Questions ouvertes** : une saisie se corrige-t-elle, et jusqu'à quand ? Faut-il saisir un
+  forfait, qui n'a pas de joueur ? Une équipe incomplète est-elle permise (le A02 n'interdit que les
+  trous, 3.6.a) ? Que devient l'Elo d'un joueur non classé ? Le nom et l'Elo se figent-ils bien à la
+  saisie ?
+
 ### Les slices suivantes
 
 Détaillées quand on les démarrera ; ce qui suit garde les questions déjà constatées.
@@ -661,16 +708,6 @@ Détaillées quand on les démarrera ; ce qui suit garde les questions déjà co
   l'ordre, les couleurs, le nom, l'identifiant FFE et l'Elo des joueurs des deux équipes, et la
   place des résultats et des signatures. Lecture seule, impression par le navigateur. Question :
   elle ne remplace pas le document officiel exigé par le A02 (3.6.a) ; à quoi sert-elle alors ?
-- *Record the results of a match* : pour chaque échiquier, les deux joueurs, identifiés par leur
-  identifiant FFE, leur couleur, qui découle de l'échiquier, et le résultat ; le score de la
-  rencontre en découle selon le barème retenu plus haut. Aucune composition préalable, et aucun
-  contrôle de la licence A ni de l'écart d'Elo : ces règles sont celles de *Compose a team for a
-  match*, pour les rondes à venir. Le procès-verbal officiel est saisi sur le site fédéral par le
-  club responsable de la rencontre, le club recevant sauf décision contraire (2.5, 3.11.a) : la
-  slice garde la mémoire du club et accepte la double saisie. Ni REST ni écran de saisie. Les
-  joueurs viennent des membres du club : c'est un second usage de l'adaptateur anticorruption de
-  l'ADR 0027, après les noms de club du calendrier. Questions : le nom et l'Elo sont-ils figés au
-  moment de la saisie ? Une saisie se corrige-t-elle ?
 - *Consult a match* : l'écran d'une rencontre, atteint depuis le calendrier : les deux équipes, la
   ronde et la date, puis, pour chaque échiquier, les joueurs (nom, Elo, couleur) et le résultat.
   REST, contrat et écran. Il s'enrichit des commentaires et des récits.
