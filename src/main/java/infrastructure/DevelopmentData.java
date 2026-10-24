@@ -10,24 +10,32 @@ import clubmanagement.domain.member.vo.EloRating;
 import clubmanagement.domain.member.vo.FfeId;
 import clubmanagement.domain.member.vo.FfeLicenseType;
 import clubmanagement.domain.member.vo.FideTitle;
+import clubmanagement.membersofclub.MembersOfClub;
+import clubmanagement.ports.ClubMember;
 import clubmanagement.registermember.RegisterNewMember;
 import competition.createcompetition.CreateCompetition;
 import competition.domain.CompetitionId;
+import competition.domain.GameResult;
 import competition.domain.League;
+import competition.domain.MatchId;
 import competition.domain.Team;
 import competition.engageteam.EngageTeam;
+import competition.recordmatchresults.PlayedBoard;
+import competition.recordmatchresults.RecordMatchResults;
 import competition.schedulematch.ScheduleMatch;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
 import java.time.LocalDate;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Random;
+import java.util.stream.IntStream;
 
 /**
  * Fictitious clubs and players for local development, created through the use cases so that they follow
@@ -37,7 +45,7 @@ import java.util.Random;
  * <p>
  * Eight clubs of ten players each: an interclub competition between them takes seven rounds. They all engage a
  * team in the Nationale 4 of the Centre-Val de Loire league for the current season, whose first round, on
- * 11 October 2026, is Orléans against Pithiviers.
+ * 11 October 2026, Orléans played against Pithiviers: its six boards are recorded.
  */
 class DevelopmentData implements ApplicationRunner {
     private static final CommitteeCode LOIRET = new CommitteeCode("45");
@@ -48,6 +56,13 @@ class DevelopmentData implements ApplicationRunner {
     private static final int LOWEST_RATING = 1300;
     private static final int HIGHEST_RATING = 2400;
     private static final LocalDate FIRST_ROUND_DATE = LocalDate.of(2026, 10, 11);
+    private static final int BOARDS = 6;
+    /**
+     * The result of each board of the first round, from the point of view of White. Orléans receives, so it has
+     * White on the odd boards: it loses the board 1 and wins the boards 3 and 4, the three others are draws.
+     */
+    private static final List<GameResult> FIRST_ROUND_RESULTS = List.of(GameResult.BLACK_WINS, GameResult.DRAW,
+            GameResult.WHITE_WINS, GameResult.BLACK_WINS, GameResult.DRAW, GameResult.DRAW);
 
     private record DemonstrationClub(String name, String ffeClubId, String commune, PostalAddress registeredOffice,
                                      PostalAddress playingVenue) {
@@ -88,15 +103,20 @@ class DevelopmentData implements ApplicationRunner {
     private final CreateCompetition createCompetition;
     private final EngageTeam engageTeam;
     private final ScheduleMatch scheduleMatch;
+    private final RecordMatchResults recordMatchResults;
+    private final MembersOfClub membersOfClub;
 
     DevelopmentData(JdbcClient jdbc, CreateClub createClub, RegisterNewMember registerNewMember,
-                    CreateCompetition createCompetition, EngageTeam engageTeam, ScheduleMatch scheduleMatch) {
+                    CreateCompetition createCompetition, EngageTeam engageTeam, ScheduleMatch scheduleMatch,
+                    RecordMatchResults recordMatchResults, MembersOfClub membersOfClub) {
         this.jdbc = jdbc;
         this.createClub = createClub;
         this.registerNewMember = registerNewMember;
         this.createCompetition = createCompetition;
         this.engageTeam = engageTeam;
         this.scheduleMatch = scheduleMatch;
+        this.recordMatchResults = recordMatchResults;
+        this.membersOfClub = membersOfClub;
     }
 
     @Override
@@ -125,16 +145,40 @@ class DevelopmentData implements ApplicationRunner {
 
     /**
      * The Nationale 4 of the season, in which each demonstration club engages its first team, and its first
-     * round: Orléans (DEMO01) receives Pithiviers (DEMO05). The date comes from the federal calendar of the
-     * season; only this data knows it, the domain never does.
+     * round, already played: Orléans (DEMO01) received Pithiviers (DEMO05). The date comes from the federal
+     * calendar of the season; only this data knows it, the domain never does.
      */
     private void playFirstRoundOfNationale4(Map<String, ClubId> clubs) {
         CompetitionId nationale4 = createCompetition.createCompetition("Nationale 4",
-                new League("Centre-Val de Loire"), 6);
+                new League("Centre-Val de Loire"), BOARDS);
         Map<String, Team> teams = new HashMap<>();
         clubs.forEach((ffeClubId, club) -> teams.put(ffeClubId,
                 engageTeam.engageTeam(nationale4, new competition.domain.ClubId(club.clubId()))));
-        scheduleMatch.scheduleMatch(nationale4, 1, FIRST_ROUND_DATE, teams.get("DEMO01"), teams.get("DEMO05"));
+        MatchId firstMatch = scheduleMatch.scheduleMatch(nationale4, 1, FIRST_ROUND_DATE, teams.get("DEMO01"),
+                teams.get("DEMO05"));
+        recordMatchResults.recordMatchResults(firstMatch,
+                firstRoundBoards(strongestLicensedPlayers(clubs.get("DEMO01")),
+                        strongestLicensedPlayers(clubs.get("DEMO05"))));
+    }
+
+    /** One board per pair: the strongest players of each club play on the first boards. */
+    private static List<PlayedBoard> firstRoundBoards(List<competition.domain.FfeId> orleans,
+                                                      List<competition.domain.FfeId> pithiviers) {
+        return IntStream.range(0, BOARDS)
+                .mapToObj(board -> new PlayedBoard(board + 1, orleans.get(board), pithiviers.get(board),
+                        FIRST_ROUND_RESULTS.get(board)))
+                .toList();
+    }
+
+    /** The players of the boards are those with an A license, the best rated first: only they may play. */
+    private List<competition.domain.FfeId> strongestLicensedPlayers(ClubId club) {
+        return membersOfClub.membersOf(club).stream()
+                .filter(member -> member.licenseType() == FfeLicenseType.A)
+                .sorted(Comparator.comparingInt((ClubMember member) -> member.rating().map(EloRating::rating).orElse(0))
+                        .reversed())
+                .limit(BOARDS)
+                .map(member -> new competition.domain.FfeId(member.ffeId().value()))
+                .toList();
     }
 
     /**

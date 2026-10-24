@@ -256,6 +256,34 @@ class DevelopmentDataTests {
         assertEquals(new Team(clubNamedByFfeId("DEMO05"), 1), match.away());
     }
 
+    /**
+     * The demonstration of the first round, which the stories to come are written on: the strongest licensed
+     * players of each club on the first boards, White to Orléans on the odd boards. If the players of the
+     * development data change, this test fails and the stories must be read again.
+     */
+    @Test
+    void the_first_round_has_the_six_boards_of_the_demonstration_with_the_strongest_players_first() {
+        developmentData.run(null);
+
+        Match match = matches.find(new MatchId(jdbc.sql("SELECT id FROM competition_match").query(UUID.class).single()))
+                .orElseThrow();
+
+        assertEquals(List.of(
+                new BoardLine(1, "Bastien Durand", "Hugo Moreau", GameResult.BLACK_WINS),
+                new BoardLine(2, "Élodie Morel", "Fabien Fournier", GameResult.DRAW),
+                new BoardLine(3, "Antoine Robert", "Damien Roux", GameResult.WHITE_WINS),
+                new BoardLine(4, "Antoine Leroy", "Inès Leroy", GameResult.BLACK_WINS),
+                new BoardLine(5, "Alice Bernard", "Inès Lefebvre", GameResult.DRAW),
+                new BoardLine(6, "Bastien Laurent", "Damien Michel", GameResult.DRAW)),
+                match.results().stream()
+                        .map(board -> new BoardLine(board.board(), board.white().name(), board.black().name(),
+                                board.result()))
+                        .toList());
+    }
+
+    private record BoardLine(int board, String white, String black, GameResult result) {
+    }
+
     private competition.domain.ClubId clubNamedByFfeId(String ffeClubId) {
         return clubs.inCommittee(new CommitteeCode("45")).stream()
                 .filter(club -> club.ffeClubId().map(FfeClubId::value).equals(Optional.of(ffeClubId)))
