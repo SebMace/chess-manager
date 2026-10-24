@@ -66,6 +66,19 @@ describe('App', () => {
     expect(page.querySelector('h2')?.textContent).toBe('Compétitions de la saison 2026-2027');
   });
 
+  it('lets the administrator open the calendar of a competition', async () => {
+    const fixture = TestBed.createComponent(App);
+    await TestBed.inject(Router).navigateByUrl('/competitions/competition-1/calendar');
+    await fixture.whenStable();
+    TestBed.inject(HttpTestingController)
+      .expectOne({ method: 'GET', url: '/api/competitions/competition-1/calendar' })
+      .flush({ rounds: [] });
+    await fixture.whenStable();
+    const page = fixture.nativeElement as HTMLElement;
+
+    expect(page.querySelector('h2')?.textContent).toBe('Calendrier de la compétition');
+  });
+
   it('lets the administrator come back to the clubs of their committee', async () => {
     const fixture = await openApplication();
     const page = fixture.nativeElement as HTMLElement;
