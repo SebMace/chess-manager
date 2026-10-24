@@ -16,6 +16,10 @@ import java.util.Optional;
 import java.util.UUID;
 
 public class JdbcMatchRepository implements MatchRepository {
+    private static final String SELECT_MATCHES = """
+            SELECT id, competition_id, round_number, match_date, home_club_id, home_team_number,
+                   away_club_id, away_team_number
+            FROM competition_match""";
     private final JdbcClient jdbc;
 
     public JdbcMatchRepository(JdbcClient jdbc) {
@@ -24,10 +28,7 @@ public class JdbcMatchRepository implements MatchRepository {
 
     @Override
     public Optional<Match> find(MatchId matchId) {
-        return jdbc.sql("""
-                        SELECT id, competition_id, round_number, match_date, home_club_id, home_team_number,
-                               away_club_id, away_team_number
-                        FROM competition_match WHERE id = :id""")
+        return jdbc.sql(SELECT_MATCHES + " WHERE id = :id")
                 .param("id", matchId.matchId())
                 .query(JdbcMatchRepository::match)
                 .optional();
@@ -35,10 +36,7 @@ public class JdbcMatchRepository implements MatchRepository {
 
     @Override
     public List<Match> inCompetition(CompetitionId competition) {
-        return jdbc.sql("""
-                        SELECT id, competition_id, round_number, match_date, home_club_id, home_team_number,
-                               away_club_id, away_team_number
-                        FROM competition_match WHERE competition_id = :competition""")
+        return jdbc.sql(SELECT_MATCHES + " WHERE competition_id = :competition")
                 .param("competition", competition.competitionId())
                 .query(JdbcMatchRepository::match)
                 .list();
