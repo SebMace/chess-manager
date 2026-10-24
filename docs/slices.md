@@ -677,6 +677,15 @@ Hypothèses retenues, sauf avis contraire :
   étant membres de leur club), la rencontre garde, pour chaque échiquier, le joueur qui avait les
   blancs, celui qui avait les noirs et le résultat. Le canevas est celui de la démonstration de la
   ronde 1.
+- **État** : en cours. Livrés : le scénario d'acceptation (dans la porte de build), le domaine
+  (`Match.recordResult` : les couleurs découlent de la parité de l'échiquier, les résultats se lisent
+  dans l'ordre des échiquiers) et le cas d'usage `RecordMatchResults`, qui lit les joueurs par le
+  port `ClubPlayers`, enregistre et sauvegarde, sur les dépôts en mémoire. Restent l'adaptateur
+  anticorruption de `ClubPlayers` (à valider : il lit `ClubMembers`, qui demande la saison du
+  club), la persistance (migration `V18` à valider ; le `save` JDBC de `MatchRepository` ne sait
+  qu'insérer une rencontre, sans ses résultats), le traitement du registre et le jeu d'essais. Un
+  joueur absent de son club, ou une rencontre inconnue, donne aujourd'hui un `NoSuchElementException`
+  brut : un refus métier viendra avec le premier appelant qui en a besoin.
 - **Couches** : acceptation, cas d'usage `RecordMatchResults`, domaine (`Match`, résultat d'un
   échiquier), port `ClubPlayers` et son adaptateur anticorruption, persistance (une table des
   résultats par échiquier, avec sa migration Flyway à valider) et jeu d'essais. Ni REST, ni contrat,
