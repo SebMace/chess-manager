@@ -4,13 +4,13 @@ import competition.domain.CompetitionId;
 import competition.domain.Match;
 import competition.domain.MatchId;
 
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
 public class InMemoryMatchRepository implements MatchRepository {
-    private final Map<MatchId, Match> matches = new HashMap<>();
+    private final Map<MatchId, Match> matches = new LinkedHashMap<>();
 
     public Optional<Match> find(MatchId id) { return Optional.ofNullable(matches.get(id)); }
 

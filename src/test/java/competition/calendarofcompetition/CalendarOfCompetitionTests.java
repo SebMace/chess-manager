@@ -65,6 +65,17 @@ class CalendarOfCompetitionTests {
         assertEquals(2, rounds.get(0).matches().size());
     }
 
+    @Test
+    void should_show_the_rounds_in_the_order_of_their_numbers() {
+        schedule(NATIONALE_4, 3, LocalDate.of(2026, 11, 29), CAVALIERS, PITHIVIERS);
+        schedule(NATIONALE_4, 1, LocalDate.of(2026, 10, 11), ECHIQUIER_DU_VAL, TOUR_DE_LOURY);
+        schedule(NATIONALE_4, 2, LocalDate.of(2026, 11, 8), PITHIVIERS, TOUR_DE_LOURY);
+
+        List<CalendarRound> rounds = calendar.calendarOfCompetition(NATIONALE_4).rounds();
+
+        assertEquals(List.of(1, 2, 3), rounds.stream().map(CalendarRound::number).toList());
+    }
+
     private void schedule(CompetitionId competition, int round, LocalDate date, ClubId home, ClubId away) {
         matches.save(new Match(new MatchId(new UUID(2, ++scheduled)), competition, round, date,
                 new Team(home, 1), new Team(away, 1)));
