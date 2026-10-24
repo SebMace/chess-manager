@@ -1,6 +1,7 @@
 package competition.domain;
 
 import java.time.LocalDate;
+import java.util.List;
 
 public class Match {
     private final MatchId id;
@@ -25,4 +26,8 @@ public class Match {
     public LocalDate date() { return date; }
     public Team home() { return home; }
     public Team away() { return away; }
+
+    public List<BoardResult> results() {
+        throw new UnsupportedOperationException("not implemented yet");
+    }
 }
