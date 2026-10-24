@@ -35,7 +35,13 @@ public class JdbcMatchRepository implements MatchRepository {
 
     @Override
     public List<Match> inCompetition(CompetitionId competition) {
-        throw new UnsupportedOperationException("not implemented yet");
+        return jdbc.sql("""
+                        SELECT id, competition_id, round_number, match_date, home_club_id, home_team_number,
+                               away_club_id, away_team_number
+                        FROM competition_match WHERE competition_id = :competition""")
+                .param("competition", competition.competitionId())
+                .query(JdbcMatchRepository::match)
+                .list();
     }
 
     @Override

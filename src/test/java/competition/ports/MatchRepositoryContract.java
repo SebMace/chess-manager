@@ -8,7 +8,9 @@ import competition.domain.Team;
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -27,6 +29,28 @@ public abstract class MatchRepositoryContract {
         MatchRepository matches = matches();
 
         assertEquals(Optional.empty(), matches.find(new MatchId(new UUID(2, 1))));
+    }
+
+    @Test
+    void should_find_only_the_saved_matches_of_the_given_competition() {
+        MatchRepository matches = matches();
+        CompetitionId nationale4 = new CompetitionId(new UUID(0, 31));
+        CompetitionId regionale1 = new CompetitionId(new UUID(0, 32));
+        theCompetitionExists(nationale4);
+        theCompetitionExists(regionale1);
+        MatchId inRound1 = new MatchId(new UUID(2, 3));
+        MatchId inRound2 = new MatchId(new UUID(2, 4));
+        MatchId elsewhere = new MatchId(new UUID(2, 5));
+        Team home = new Team(new ClubId(new UUID(1, 1)), 1);
+        Team away = new Team(new ClubId(new UUID(1, 5)), 1);
+        matches.save(new Match(inRound1, nationale4, 1, LocalDate.of(2026, 10, 11), home, away));
+        matches.save(new Match(inRound2, nationale4, 2, LocalDate.of(2026, 11, 8), away, home));
+        matches.save(new Match(elsewhere, regionale1, 1, LocalDate.of(2026, 10, 11), home, away));
+
+        List<MatchId> found = matches.inCompetition(nationale4).stream().map(Match::id).toList();
+
+        assertEquals(Set.of(inRound1, inRound2), Set.copyOf(found));
+        assertEquals(2, found.size());
     }
 
     @Test
