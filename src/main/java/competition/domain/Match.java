@@ -1,6 +1,7 @@
 package competition.domain;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 
 public class Match {
@@ -10,6 +11,7 @@ public class Match {
     private final LocalDate date;
     private final Team home;
     private final Team away;
+    private final List<BoardResult> results = new ArrayList<>();
 
     public Match(MatchId id, CompetitionId competition, int round, LocalDate date, Team home, Team away) {
         this.id = id;
@@ -27,7 +29,11 @@ public class Match {
     public Team home() { return home; }
     public Team away() { return away; }
 
+    public void recordResult(int board, Player homePlayer, Player awayPlayer, GameResult result) {
+        results.add(new BoardResult(board, homePlayer, awayPlayer, result));
+    }
+
     public List<BoardResult> results() {
-        throw new UnsupportedOperationException("not implemented yet");
+        return List.copyOf(results);
     }
 }
