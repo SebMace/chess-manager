@@ -8,6 +8,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
+import java.util.UUID;
 
 @RestController
 public class CompetitionsOfSeasonController {
@@ -36,10 +37,10 @@ public class CompetitionsOfSeasonController {
         }
     }
 
-    public record CompetitionResponse(String name, String organizingLeague, int boards) {
+    public record CompetitionResponse(UUID id, String name, String organizingLeague, int boards) {
         static CompetitionResponse of(Competition competition) {
-            return new CompetitionResponse(competition.name(), competition.organizingLeague().name(),
-                    competition.boards());
+            return new CompetitionResponse(competition.id().competitionId(), competition.name(),
+                    competition.organizingLeague().name(), competition.boards());
         }
     }
 }

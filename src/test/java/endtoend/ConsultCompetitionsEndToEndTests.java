@@ -44,9 +44,9 @@ class ConsultCompetitionsEndToEndTests {
     void an_administrator_consults_the_competitions_of_the_current_season() throws Exception {
         competitions.save(new Competition(new CompetitionId(UUID.randomUUID()), "Nationale 4",
                 new League("Centre-Val de Loire"), new Season(2025, 2026), 6));
-        createCompetition("""
+        String regionale1 = createCompetition("""
                 {"name": "Régionale 1", "organizingLeague": "Centre-Val de Loire", "boards": 4}""");
-        createCompetition("""
+        String nationale4 = createCompetition("""
                 {"name": "Nationale 4", "organizingLeague": "Centre-Val de Loire", "boards": 6}""");
 
         HttpResponse<String> response = get("/api/competitions");
@@ -54,11 +54,13 @@ class ConsultCompetitionsEndToEndTests {
         assertEquals(200, response.statusCode());
         assertEquals("""
                 {"season":{"yearBegin":2026,"yearEnd":2027},"competitions":[\
-                {"name":"Nationale 4","organizingLeague":"Centre-Val de Loire","boards":6},\
-                {"name":"Régionale 1","organizingLeague":"Centre-Val de Loire","boards":4}]}""", response.body());
+                {"id":"%s","name":"Nationale 4","organizingLeague":"Centre-Val de Loire","boards":6},\
+                {"id":"%s","name":"Régionale 1","organizingLeague":"Centre-Val de Loire","boards":4}]}"""
+                .formatted(nationale4, regionale1), response.body());
     }
 
-    private void createCompetition(String json) throws Exception {
+    /** Creates the competition and gives its identifier, the last segment of the Location of the answer. */
+    private String createCompetition(String json) throws Exception {
         HttpRequest request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/api/competitions"))
                 .header("Content-Type", "application/json")
                 .POST(HttpRequest.BodyPublishers.ofString(json))
@@ -66,6 +68,8 @@ class ConsultCompetitionsEndToEndTests {
         HttpResponse<Void> response = HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.discarding());
 
         assertEquals(201, response.statusCode());
+        String location = response.headers().firstValue("Location").orElseThrow();
+        return location.substring(location.lastIndexOf('/') + 1);
     }
 
     private HttpResponse<String> get(String path) throws Exception {
