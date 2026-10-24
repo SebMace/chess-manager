@@ -4,7 +4,9 @@ Date : 2026-10-23
 
 ## Statut
 
-Proposée
+Acceptée le 2026-10-24, après la livraison de sa première slice, *Create a competition*. Ce qui est
+déjà implémenté, ce qui est décidé sans l'être encore et ce qui reste une hypothèse sont distingués
+dans « État de la mise en œuvre », plus bas.
 
 ## Contexte
 
@@ -100,10 +102,16 @@ clubs. Sa première compétition est la Nationale 4 de la Ligue du Centre-Val de
 
 ## Conséquences
 
-- `architecture.ArchitectureTests` n'importe aujourd'hui que `clubmanagement`. La première slice du
-  contexte étend les règles hexagonales et l'indépendance des slices à `competition`, et ajoute
-  deux règles : `clubmanagement` ne dépend pas de `competition`, et dans `competition` seul
-  l'adaptateur anticorruption dépend de `clubmanagement`.
+- `architecture.ArchitectureTests` applique à `competition` les règles hexagonales et
+  l'indépendance des slices de `clubmanagement`, et ajoute deux règles : `clubmanagement` ne
+  dépend pas de `competition`, et `competition` ne dépend pas de `clubmanagement`. Cette dernière
+  est plus stricte que la décision, qui réserve la dépendance à l'adaptateur anticorruption : tant
+  qu'il n'existe pas, aucune classe de `competition` ne dépend de `clubmanagement`, et la règle
+  devra laisser passer cet adaptateur, et lui seul, le jour où il sera écrit.
+- PIT analyse aussi `competition`, hors de ses adaptateurs `rest` et `persistence` et avec les
+  mêmes exclusions de tests que pour `clubmanagement`. Cela étend le périmètre que
+  [0012](0012-couverture-et-mutation-sans-seuil.md) donne à PIT sans en changer le principe :
+  aucun seuil n'est imposé.
 - `ClubMembers` et `ClubMember` deviennent de fait une interface publiée : les faire évoluer touche
   l'adaptateur de Compétition.
 - Compétition a son propre joueur (nom, identifiant FFE, Elo, licence) : cette duplication est
@@ -123,6 +131,46 @@ clubs. Sa première compétition est la Nationale 4 de la Ligue du Centre-Val de
   naissance, que l'application ne stocke pas.
 - Le bounded context des parties (transcription des coups) n'est pas créé : une rencontre ne
   connaît que le résultat de chaque échiquier.
+
+## État de la mise en œuvre
+
+Au 2026-10-24, après la livraison de *Create a competition* (le détail est dans `docs/slices.md`).
+
+**Implémenté**
+
+- le package `competition`, à côté de `clubmanagement` : `domain`, `ports`, `persistence` (adaptateur
+  PostgreSQL partagé) et un package par slice, `createcompetition`, avec son adaptateur `rest` ;
+- l'agrégat `Competition` : un identifiant, un nom, une saison, une Ligue organisatrice
+  (`organizingLeague`) et un nombre d'échiquiers strictement positif. Il n'a ni équipes engagées ni
+  rencontres ;
+- la Ligue comme seul organisateur modélisé ;
+- des tables propres au contexte (migrations `V14` et `V15`), sans clé étrangère vers celles de
+  `clubmanagement` ;
+- les règles ArchUnit et la mesure PIT décrites dans les conséquences.
+
+**Décidé, pas encore implémenté**
+
+- l'adaptateur anticorruption vers Club Management, avec son port des joueurs qui peuvent être
+  alignés pour un club et une saison. Aucune classe de `competition` ne dépend encore de
+  `clubmanagement` ;
+- le joueur propre à Compétition ;
+- les équipes engagées, les rencontres, les compositions et leurs résultats, donc les règles qu'ils
+  portent : licence A seule, ordre des Elo, couleurs par échiquier ;
+- la slice préalable *Find the league of a committee*, qui calcule la Ligue d'un club depuis son
+  comité ;
+- le traitement des compositions dans `docs/registre-des-traitements.md`, avec la slice qui les
+  stocke.
+
+**Hypothèses à confirmer**
+
+- l'équivalence entre les Ligues de la FFE et les régions de l'INSEE, qui fera l'objet d'un ADR ;
+- le modèle des équipes engagées (identifiées par leur club et leur numéro) et de `Match`, donné
+  plus haut comme hypothèse à éprouver par les exemples ;
+- ce que le contexte ignore (voir plus haut) : le règlement de la Ligue du Centre-Val de Loire, la
+  participation d'un club d'une autre Ligue, et qui saisit les résultats dans l'application ;
+- les questions que `docs/slices.md` garde ouvertes : l'unicité d'une compétition par nom, Ligue et
+  saison, une compétition par Ligue ou par groupe, le nombre d'équipes déclaré ou déduit des
+  engagements, et la numérotation des équipes engagées. Le code livré n'y répond pas.
 
 ## Options écartées
 

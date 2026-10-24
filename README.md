@@ -75,20 +75,29 @@ The model separates three aggregate roots:
 and `PARTNER` describe relationships, not types of people. There are no separate
 bounded contexts or microservices for these aggregates.
 
-## Proposed bounded context: Competition
+## Current bounded context: Competition
 
 Competition handles team competitions between clubs, starting with the Nationale 4 of the Loiret.
-The federal rules (A02, season 2025-2026) let each league choose six boards per team instead of
-eight, so the number of boards is a datum of each competition. Its language (team engaged in a
+It is a bounded context of its own, distinct from Club Management (ADR 0027): the `competition`
+package sits beside `clubmanagement`, with its own domain model, ports, tables and slices. The
+federal rules (A02, season 2026-2027) let each league choose six boards per team instead of eight,
+so the number of boards is a datum of each competition. Its language (team engaged in a
 competition, match, round, board, team composition, match sheet) differs from that of Club
-Management, which speaks of clubs, people and licenses. It is downstream of Club Management: an
-anticorruption layer translates the members of a club (name, FFE identifier, license, rating)
-into the players a captain may field, and the rules of the competition (only A licenses, a player
-rated more than 100 points above a teammate plays ahead of them, the colors of each board) live in
-its own domain.
+Management, which speaks of clubs, people and licenses.
 
-**Status.** This is a proposed architectural direction (ADR 0027, awaiting validation), not
-existing code yet.
+**Status.** Only the first vertical slice, *Create a competition*, is delivered, from the
+acceptance scenario to the screen (see [Competitions](#competitions) and `docs/slices.md`). A
+`Competition` has a name, an organizing Ligue, a season and a number of boards. Nothing else of the
+context exists yet: no team is engaged in a competition, no match is scheduled, no team is
+composed (*Engage a team in a competition*, *Schedule a match* and *Compose a team for a match*
+are not built).
+
+The direction below is decided (ADR 0027) but not implemented. Competition is downstream of Club
+Management: an anticorruption layer will translate the members of a club (name, FFE identifier,
+license, rating) into the players a captain may field, and the rules of the competition (only A
+licenses, a player rated more than 100 points above a teammate plays ahead of them, the colors of
+each board) will live in its own domain. That layer does not exist: for now `competition` depends on
+no class of `clubmanagement`, and ArchUnit enforces it.
 
 ## Planned bounded context: Craft Calendar
 
@@ -414,8 +423,8 @@ an administrator.
 
 ## Competitions
 
-*Create a competition* is the first slice of the proposed Competition context (ADR 0027). So far
-the application can only create a competition, through a screen of the front-end: there is no read
+*Create a competition* is the only slice of the Competition context (ADR 0027) delivered so far.
+The application can only create a competition, through a screen of the front-end: there is no read
 endpoint yet.
 
 - A competition has a name, the Ligue that organizes it and a number of boards per team. Its
@@ -561,8 +570,9 @@ license and affiliation behavior now belongs to club relationships.
 
 ## Code organization: vertical slices
 
-The back-end is organized by vertical slice inside the Club Management bounded context.
-A slice is one use case, named after it, with its refusals and its inbound adapter:
+The back-end is organized by vertical slice inside each bounded context, Club Management and
+Competition. A slice is one use case, named after it, with its refusals and its inbound adapter.
+Club Management:
 
 ```
 clubmanagement/
@@ -584,6 +594,16 @@ clubmanagement/
   persistence/             JdbcClubRepository, JdbcClubCalendar, JdbcPersonRepository, JdbcClubRelationshipRepository and JdbcClubMembers, shared: the clubs, their opening hours, the people, their relationships and the members
   insee/                   InseeCommunes, shared: the INSEE communes reference
 infrastructure/            Spring Boot application, explicit wiring, transactions, development data
+```
+
+Competition, which has one slice so far:
+
+```
+competition/
+  domain/                  shared model: Competition, CompetitionId, League, Season, CompetitionNeedsAtLeastOneBoard
+  ports/                   shared port: CompetitionRepository
+  createcompetition/       CreateCompetition, rest/CreateCompetitionController
+  persistence/             JdbcCompetitionRepository, shared: the competitions
 ```
 
 The domain model and the ports stay shared: an aggregate has one model, never one per
@@ -731,11 +751,11 @@ and [Java coverage documentation](https://docs.sonarsource.com/sonarqube-cloud/e
 
 PIT 1.25.9, with its JUnit 5 plugin 1.2.3, checks whether tests detect small
 changes to production bytecode. Source files are not rewritten. It mutates every
-class in `clubmanagement` except the adapters (`rest`, `persistence`, `insee`) and runs
-every JUnit `*Tests` class against them, excluding `acceptance` (Cucumber repeats the
-use-case tests more slowly), `architecture` (ArchUnit checks dependencies, not behavior),
-and the adapter and `endtoend` tests (they start PostgreSQL, too slowly to run for each
-mutation).
+class in `clubmanagement` and `competition` except their adapters (`rest`, `persistence` and, in
+`clubmanagement`, `insee`) and runs every JUnit `*Tests` class against them, excluding
+`acceptance` (Cucumber repeats the use-case tests more slowly), `architecture` (ArchUnit checks
+dependencies, not behavior), and the adapter and `endtoend` tests (they start PostgreSQL, too
+slowly to run for each mutation).
 
 With Maven running on Java 26:
 
@@ -773,8 +793,8 @@ and the [JUnit 5 plugin](https://github.com/pitest/pitest-junit5-plugin).
 ## Architecture tests with ArchUnit
 
 ArchUnit 1.4.2 runs through JUnit Jupiter as a test-only dependency.
-`architecture.ArchitectureTests` holds three rules over the production classes of
-`clubmanagement` (the `..` pattern includes subpackages):
+`architecture.ArchitectureTests` holds rules over the production classes of each bounded
+context (the `..` pattern includes subpackages). Over `clubmanagement`, three rules:
 
 - `clubmanagement.domain..` depends on no other part of the context (slices, ports,
   adapters) nor on `infrastructure..`;
@@ -784,6 +804,14 @@ ArchUnit 1.4.2 runs through JUnit Jupiter as a test-only dependency.
   and of the adapters around it;
 - the slices (`clubmanagement.(*)..`) do not depend on each other; they may all depend
   on the shared `clubmanagement.domain` and `clubmanagement.ports`.
+
+The same three rules apply to `competition`, with its own adapters (`..rest..` and
+`competition.persistence..`), and two more keep the contexts apart (ADR 0027):
+
+- `competition` depends on no class of `clubmanagement`: the anticorruption layer toward Club
+  Management is not written yet, and the rule will have to let that adapter through, and only it,
+  when it is;
+- `clubmanagement` depends on no class of `competition`: Club Management is upstream.
 
 The rules import compiled production classes, excluding test classes, and check
 dependencies such as field types, method signatures, annotations and calls.

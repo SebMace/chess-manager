@@ -4,7 +4,8 @@ Date : 2026-09-20 (consignée le 2026-10-05)
 
 ## Statut
 
-Acceptée
+Acceptée. Le périmètre de PIT s'étend aussi à `competition` depuis
+[0027](0027-competition-contexte-distinct.md) ; le principe, aucun seuil, demeure.
 
 ## Contexte
 

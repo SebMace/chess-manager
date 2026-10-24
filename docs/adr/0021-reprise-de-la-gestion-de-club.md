@@ -5,7 +5,8 @@ Date : 2026-10-23
 ## Statut
 
 Acceptée. Lève la pause de la gestion de club décidée par
-[0020](0020-priorite-a-chess-decision.md) ; le reste de 0020 demeure.
+[0020](0020-priorite-a-chess-decision.md) ; le reste de 0020 demeure, sauf sa priorité, remplacée
+par [0028](0028-retour-a-la-vie-du-club.md).
 
 ## Contexte
 

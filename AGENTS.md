@@ -452,8 +452,8 @@ competitions, starting with the Nationale 4 of the Loiret.
 
 - Propose slices from these two domains; the next one is chosen in `docs/slices.md`.
 - Challenge each new slice with the YAGNI checkpoint (§4.1).
-- Whether Competition is a distinct bounded context remains a proposal until the user validates
-  it (ADR 0027).
+- Competition is a bounded context of its own, distinct from club management (ADR 0027); only its
+  first slice, *Create a competition*, is delivered.
 
 **Chess Decision**, a personal chess-improvement tool in which the player submits a position,
 themes, an analysis, candidate moves, and a plan to be confronted with the concrete resources of

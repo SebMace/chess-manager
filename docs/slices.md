@@ -264,7 +264,7 @@ haut.
 ## Compétition : la Nationale 4 de la Ligue du Centre-Val de Loire
 
 Depuis le 23 octobre 2026, le thème *Compétitions* est découpé pour un premier besoin : un
-bounded context `competition` à part (ADR 0027, proposé), des slices nommées d'après leur cas
+bounded context `competition` à part (ADR 0027, accepté), des slices nommées d'après leur cas
 d'usage, chacune passée au crible YAGNI.
 
 **Le besoin.** Les clubs créés dans l'application engagent chacun une équipe dans le championnat
@@ -341,24 +341,31 @@ officiel, et la saisie des résultats ferait double emploi avec celle du site f�
 *Create a competition*, *Engage a team in a competition* et *Schedule a match* sont des gestes
 d'une fois par saison, faits par un administrateur : à se demander s'ils justifient un écran, ou
 si les cas d'usage seuls suffisent, alimentés en développement comme les clubs de démonstration
-(voir la leçon YAGNI plus haut).
+(voir la leçon YAGNI plus haut). *Create a competition* a reçu son écran, voulu pour poser le
+squelette du contexte : la question reste entière pour les deux autres.
 
 | Slice | Package | Statut | Dépend de |
 |---|---|---|---|
 | Find the league of a committee | `clubmanagement.leagueofcommittee` | à venir | — |
-| Create a competition | `competition.createcompetition` | prochaine de ce contexte | — |
+| Create a competition | `competition.createcompetition` | livrée | — |
 | Engage a team in a competition | `competition.engageteam` | à venir | Create a competition, Create a club, Find the league of a committee |
 | Schedule a match | `competition.schedulematch` | à venir | Engage a team in a competition |
 | Compose a team for a match | `competition.composeteam` | à venir | Schedule a match, Register a new member |
 | Print the match sheet | `competition.printmatchsheet` | à venir | Compose a team for a match |
 | Record the results of a match | `competition.recordmatchresults` | à venir | Compose a team for a match |
 
+**Aucune prochaine slice de ce contexte n'est décidée.** *Engage a team in a competition* est la
+suite naturelle du backlog, mais elle n'est pas désignée : sa dépendance *Find the league of a
+committee* n'est pas construite, et ses questions (numérotation des équipes, équivalence entre les
+Ligues et les régions de l'INSEE, club non géré) restent ouvertes. Seule *Create a competition*
+est livrée ; les autres slices du tableau restent à venir.
+
 ### Create a competition
 
 - **Intention** : l'administrateur crée la compétition d'une saison, avec son nom, la Ligue qui
   l'organise et le nombre d'échiquiers de ses équipes. Par exemple « Nationale 4 », organisée par
   la Ligue du Centre-Val de Loire, six échiquiers, pour la saison 2026-2027.
-- **Décisions proposées** :
+- **Décisions** :
   - le formulaire demande le nom, la Ligue organisatrice et le nombre d'échiquiers : la saison est
     la saison courante (ADR 0025), et la division reste dans le nom. La Ligue n'est plus dans le
     nom, parce qu'elle est le lien avec la localisation des clubs (ADR 0027) ;
@@ -376,17 +383,29 @@ si les cas d'usage seuls suffisent, alimentés en développement comme les clubs
   organisée par la Ligue du Centre-Val de Loire et jouée sur six échiquiers, il est informé que la
   compétition « Nationale 4 » a été créée pour la saison 2026-2027, organisée par cette Ligue et
   jouée sur six échiquiers. Un second scénario décrit le refus d'une compétition sans échiquier.
-- **État** : acceptation, cas d'usage, persistance, REST, contrat Pact et écran livrés
-  (`POST /api/competitions`, avec le vidage de la table au démarrage du profil dev, et l'écran
-  `/competitions/new`). Restent les règles ArchUnit du contexte et l'extension de PIT.
+- **État** : livrée, de l'acceptation à l'écran.
+  - acceptation : deux scénarios `@acceptance` (`create_competition.feature`) ;
+  - domaine et cas d'usage : l'agrégat `Competition` et son invariant, `CreateCompetition` ;
+  - persistance : le port `CompetitionRepository`, spécifié une fois (`CompetitionRepositoryContract`)
+    et joué contre un fake en mémoire et contre PostgreSQL (`JdbcCompetitionRepository`, migrations
+    `V14` et `V15`), avec le vidage de la table au démarrage du profil dev ;
+  - REST : `POST /api/competitions` (201 avec `Location`, 400), couvert par un test de bout en bout ;
+  - contrat Pact : l'interaction énoncée par le front-end, vérifiée par `FrontEndContractTests` ;
+  - écran : `/competitions/new` ;
+  - garde-fous du contexte : les règles ArchUnit de `competition` (hexagone, slices indépendantes,
+    pas de dépendance entre `competition` et `clubmanagement`) et la mesure de `competition` par
+    PIT, hors adaptateurs.
 - **Couches** : acceptation, cas d'usage, persistance, REST, contrat et écran. L'écran est voulu
   pour cette première slice, qui pose aussi le squelette du contexte (package, migration, REST,
-  contrat, règles ArchUnit) : le geste ne se fait qu'une fois par saison, donc le formulaire reste
-  minimal.
+  contrat, règles ArchUnit, mesure PIT) : le geste ne se fait qu'une fois par saison, donc le
+  formulaire reste minimal.
 - **Questions ouvertes** : deux compétitions de même nom, de même Ligue et de même saison ?
   L'effectif du groupe (8 ou 10 équipes) se déclare-t-il à la création, ou se constate-t-il aux
   engagements ? Une Ligue qui a plusieurs groupes de Nationale 4 : une compétition par groupe, ou
-  une compétition par Ligue qui contient des groupes ?
+  une compétition par Ligue qui contient des groupes ? Le code livré n'y répond pas : rien
+  n'empêche aujourd'hui deux compétitions identiques, et la compétition ne porte aucun effectif ni
+  aucun groupe. L'équivalence entre les Ligues et les régions de l'INSEE et la numérotation des
+  équipes engagées sont posées plus bas, avec *Engage a team in a competition*.
 
 ### Les slices suivantes
 
@@ -446,7 +465,8 @@ demandé.
 - **Joueurs et relations avec les clubs** : prospects, licences, partenariats, club quitté,
   dirigeants (président, secrétaire, trésorier), visiteurs.
 - **Droits et autorisations** : authentification, accès des visiteurs et des joueurs externes.
-- **Compétitions** : tournois, rondes, appariements, résultats, compétitions par équipes.
+- **Compétitions** : tournois, rondes, appariements, résultats. Les compétitions par équipes de
+  clubs sont découpées plus haut, dans le bounded context `competition`.
 - **Parties** : enregistrer, importer, rejouer et analyser des parties ; PGN et FEN.
 - **Intégrations** : Lichess, chess.com, retransmission en direct, moteur Stockfish.
 - **Entraînement** : tactique, stratégie, finales, ouvertures, jeu depuis une position.
