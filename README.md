@@ -378,10 +378,12 @@ an administrator.
 
 ## Competitions
 
-*Create a competition* and *Consult the competitions of the season* are the first two slices of the
-proposed Competition context (ADR 0027). So far the application creates a competition and lists the
-competitions of the current season, through two screens of the front-end. A competition cannot be
-opened on its own yet.
+*Create a competition*, *Consult the competitions of the season*, *Engage a team in a competition*,
+*Schedule a match* and *Consult the calendar of a competition* are the first slices of the proposed
+Competition context (ADR 0027). So far the application creates a competition, lists the competitions
+of the current season and shows the calendar of a competition, through three screens of the front-end.
+A club engages a team in a competition and a match is scheduled by use cases only: they have neither
+REST nor screen, and the development data calls them.
 
 - A competition has a name, the Ligue that organizes it and a number of boards per team. Its
   season is the current season of the application (ADR 0025).
@@ -393,10 +395,18 @@ opened on its own yet.
   Ligue is not refused yet.
 - The list shows the current season (ADR 0025) and, under it, the competitions of that season only,
   sorted by name then by Ligue, ignoring accents and capitals. A season without any competition is
-  still shown, with an empty list. A competition has no identifier in the list yet: no screen needs
-  it.
-- The `competition` table has no foreign key to the club tables, and the `dev` profile empties it at
-  each start.
+  still shown, with an empty list. Each competition comes with its identifier, which opens its
+  calendar.
+- A club engages a team in a competition; the teams of a club are numbered from 1 in the order they
+  are engaged, in each competition. A match belongs to a round of a competition, has a date, and names
+  the team that receives and the team that visits, each by its club and its number.
+- The calendar of a competition shows its rounds in the order of their numbers, each with its matches.
+  A round exists only through its matches. Every round is to be played, since no result can be recorded
+  yet. Competition knows a club by its identifier only: the names shown in the calendar are read in Club
+  Management by a single anticorruption adapter, `competition.clubmanagement`, which is the only place
+  where `competition` depends on `clubmanagement`.
+- The tables of the context (`competition`, `competition_team`, `competition_match`) have no foreign
+  key to the club tables, and the `dev` profile empties them at each start.
 
 ```
 POST /api/competitions   {"name": "Nationale 4", "organizingLeague": "Centre-Val de Loire",
@@ -406,17 +416,29 @@ POST /api/competitions   {"name": "Nationale 4", "organizingLeague": "Centre-Val
 
 ```
 GET /api/competitions    →  200 {"season": {"yearBegin": 2026, "yearEnd": 2027},
-                                 "competitions": [{"name": "Nationale 4",
+                                 "competitions": [{"id": "<id>", "name": "Nationale 4",
                                                    "organizingLeague": "Centre-Val de Loire",
                                                    "boards": 6}]}
 ```
 
-No endpoint serves that `Location` yet. The Pact contract records both interactions, stated by
+```
+GET /api/competitions/<id>/calendar
+                         →  200 {"rounds": [{"number": 1, "played": false, "matches": [
+                                   {"date": "2026-10-11",
+                                    "home": {"clubName": "Les Cavaliers de la Loire", "number": 1},
+                                    "away": {"clubName": "Pithiviers Roque Club", "number": 1}}]}]}
+```
+
+No endpoint serves that `Location` yet. The calendar of a competition that has no match, or that does
+not exist, is `{"rounds": []}`. The Pact contract records the three interactions, stated by
 `front-end/src/app/competition/http/http-competitions.spec.ts`: for the creation the front-end
 relies on the 201 only, and treats any other answer as a failure; for the list it relies on the
-season and, for each competition, its name, its organizing Ligue and its boards, after the provider
-state "the competition Nationale 4 of the Centre-Val de Loire league is created for the current
-season". As everywhere, nothing checks yet that the caller is an administrator.
+season and, for each competition, its identifier, its name, its organizing Ligue and its boards, after
+the provider state "the competition Nationale 4 of the Centre-Val de Loire league is created for the
+current season"; for the calendar it relies on the rounds, their matches and the teams, after the
+provider state "the competition Nationale 4 has its round 1 scheduled between Les Cavaliers de la
+Loire and Pithiviers Roque Club". As everywhere, nothing checks yet that the caller is an
+administrator.
 
 ## Front-end (Angular)
 
@@ -435,7 +457,10 @@ its number of boards, at `/competitions/new`: it asks for a missing name or Ligu
 number of boards of at least 1, then tells the administrator whether the competition has been
 created. The link "Compétitions" leads to the competitions of the current season, at
 `/competitions`: the season in the heading, then each competition with its Ligue and its number of
-boards, or a notice when the season has none. It needs Node.js 22.22, 24.15 or 26 and npm.
+boards, or a notice when the season has none. Each competition of that list leads to its calendar, at
+`/competitions/<id>/calendar`: each round, to be played or played, with the date of its matches and
+the team that receives and the team that visits, or a notice when no match is scheduled. It needs
+Node.js 22.22, 24.15 or 26 and npm.
 
 | File | Role |
 |---|---|
@@ -454,9 +479,10 @@ boards, or a notice when the season has none. It needs Node.js 22.22, 24.15 or 2
 | `src/app/club-management/http/http-communes.ts` | `HttpCommunes` adapter: implements `Communes` over the REST API. |
 | `src/app/competition/create-competition/create-competition.ts` | `CreateCompetition` component: the form and the creation outcome. |
 | `src/app/competition/competitions-of-season/competitions-of-season.ts` | `CompetitionsOfSeason` component: the season and its competitions. |
+| `src/app/competition/calendar-of-competition/calendar-of-competition.ts` | `CalendarOfCompetition` component: the rounds of a competition and their matches. |
 | `src/app/competition/ports/competitions.ts` | `Competitions` port: what the competition screens need, with no HTTP detail. |
 | `src/app/competition/http/http-competitions.ts` | `HttpCompetitions` adapter: implements `Competitions` over the REST API. |
-| `src/app/app.routes.ts` | The clubs of a committee at `/`, the creation of a club at `/clubs/new`, the opening hours of a club at `/clubs/<id>/opening-hours`, the members of a club at `/clubs/<id>/members`, the competitions of the season at `/competitions`, the creation of a competition at `/competitions/new`. |
+| `src/app/app.routes.ts` | The clubs of a committee at `/`, the creation of a club at `/clubs/new`, the opening hours of a club at `/clubs/<id>/opening-hours`, the members of a club at `/clubs/<id>/members`, the competitions of the season at `/competitions`, the creation of a competition at `/competitions/new`, the calendar of a competition at `/competitions/<id>/calendar`. |
 | `src/app/app.config.ts` | Provides the router and wires `Clubs`, `Communes`, `Competitions`, `Members` and `OpeningHours` to their HTTP adapters. |
 
 As in the back-end, each slice has its own folder named after its use case (`create-club`);

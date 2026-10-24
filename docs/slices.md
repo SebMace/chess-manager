@@ -357,7 +357,7 @@ l'écriture d'un commentaire et d'un récit : seul leur affichage a un écran.
 | Consult the competitions of the season | `competition.competitionsofseason` | livrée | Create a competition |
 | Engage a team in a competition | `competition.engageteam` | livrée | Create a competition |
 | Schedule a match | `competition.schedulematch` | livrée | Engage a team in a competition |
-| Consult the calendar of a competition | `competition.calendarofcompetition` | en cours | Schedule a match |
+| Consult the calendar of a competition | `competition.calendarofcompetition` | livrée | Schedule a match |
 | Record the results of a match | `competition.recordmatchresults` | à venir | Schedule a match, Register a new member |
 | Consult a match | `competition.matchofcompetition` | à venir | Record the results of a match, Consult the calendar of a competition |
 | Comment a board of a match | `competition.commentboard` | à venir | Record the results of a match |
@@ -618,12 +618,20 @@ Hypothèses retenues, sauf avis contraire :
   engagé leur équipe et que la rencontre de la ronde 1 a été fixée le 11 octobre 2026, il voit la
   ronde 1, à jouer, avec cette rencontre. Un second scénario viendra avec les résultats : la ronde
   jouée.
-- **État** : en cours. Livrés : le scénario d'acceptation (dans la porte de build) et le cas d'usage
-  `CalendarOfCompetition`, avec le port `ClubNames` et la lecture `MatchRepository.inCompetition`,
-  sur les dépôts en mémoire : le calendrier regroupe les rencontres par ronde, dans l'ordre des
-  numéros, toutes les rondes étant à jouer. Restent l'adaptateur anticorruption et sa règle ArchUnit
-  (à valider), la requête par compétition de l'adaptateur JDBC, le REST, le contrat Pact et
-  l'écran. L'ordre des rencontres d'une même ronde n'est pas spécifié : question ouverte.
+- **État** : livrée. Le scénario d'acceptation (dans la porte de build), le cas d'usage
+  `CalendarOfCompetition` (les rencontres regroupées par ronde, dans l'ordre des numéros, toutes les
+  rondes étant à jouer), le port `ClubNames` et son premier adaptateur anticorruption,
+  `competition.clubmanagement.ClubNamesFromClubManagement`, qui lit `ClubRepository` et refuse un
+  club inconnu par `UnknownClub`. La règle ArchUnit est devenue « seul `competition.clubmanagement..`
+  dépend de `clubmanagement..` », et ce paquet reste soumis à la règle du cœur (ni Spring, ni
+  infrastructure). La requête `MatchRepository.inCompetition` en PostgreSQL (sans migration), le REST
+  (`GET /api/competitions/<id>/calendar`, avec l'identifiant ajouté à la liste des compétitions), le
+  contrat Pact (l'interaction du calendrier et son état fournisseur, l'identifiant dans la liste) et
+  l'écran (`/competitions/<id>/calendar`, lien « Voir le calendrier » dans la liste). Limites
+  assumées : l'ordre des rencontres d'une même ronde n'est pas spécifié (PostgreSQL les rend sans
+  tri), un club inconnu de Club Management donnerait aujourd'hui une erreur 500, une compétition
+  inconnue un calendrier vide, et l'écran ne porte pas le nom de la compétition (la réponse ne le
+  contient pas).
 - **Couches** : acceptation, cas d'usage `CalendarOfCompetition`, port `ClubNames` et son adaptateur
   anticorruption, persistance (requête par compétition, sans migration), REST
   (`GET /api/competitions/<id>/calendar`), contrat Pact et écran (`/competitions/<id>/calendar`, lien
