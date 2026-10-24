@@ -15,6 +15,7 @@ export interface Season {
 
 /** A competition as the list of a season shows it. */
 export interface CompetitionOfSeason {
+  id: string;
   name: string;
   organizingLeague: string;
   boards: number;

@@ -5,6 +5,12 @@ import { CompetitionOfSeason, NewCompetition, Season } from '../ports/competitio
 import { HttpCompetitions } from './http-competitions';
 
 const NATIONALE_4: NewCompetition = { name: 'Nationale 4', organizingLeague: 'Centre-Val de Loire', boards: 6 };
+const NATIONALE_4_OF_THE_SEASON: CompetitionOfSeason = {
+  id: '5b1f6a0e-7c3d-4e9a-8d12-3a4b5c6d7e8f',
+  name: 'Nationale 4',
+  organizingLeague: 'Centre-Val de Loire',
+  boards: 6,
+};
 const CURRENT_SEASON: Season = { yearBegin: 2026, yearEnd: 2027 };
 
 describe('HttpCompetitions', () => {
@@ -31,13 +37,13 @@ describe('HttpCompetitions', () => {
             yearBegin: MatchersV3.integer(CURRENT_SEASON.yearBegin),
             yearEnd: MatchersV3.integer(CURRENT_SEASON.yearEnd),
           },
-          competitions: MatchersV3.eachLike(responseBodyOf(NATIONALE_4)),
+          competitions: MatchersV3.eachLike(responseBodyOf(NATIONALE_4_OF_THE_SEASON)),
         }),
       )
       .executeTest(async (mockServer) => {
         const seen = await firstValueFrom(adapterAgainst(HttpCompetitions, mockServer.url).ofCurrentSeason());
 
-        expect(seen).toEqual({ season: CURRENT_SEASON, competitions: [NATIONALE_4] });
+        expect(seen).toEqual({ season: CURRENT_SEASON, competitions: [NATIONALE_4_OF_THE_SEASON] });
       }));
 });
 
@@ -53,6 +59,7 @@ function requestBodyOf(competition: NewCompetition) {
 /** The competition as the back-end answers it, written out independently of the adapter under test. */
 function responseBodyOf(competition: CompetitionOfSeason) {
   return {
+    id: MatchersV3.uuid(competition.id),
     name: MatchersV3.string(competition.name),
     organizingLeague: MatchersV3.string(competition.organizingLeague),
     boards: MatchersV3.integer(competition.boards),
