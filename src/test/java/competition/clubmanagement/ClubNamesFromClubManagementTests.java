@@ -7,11 +7,13 @@ import clubmanagement.domain.club.vo.PostalAddress;
 import clubmanagement.domain.commune.CommuneCode;
 import clubmanagement.ports.InMemoryClubRepository;
 import competition.domain.ClubId;
+import competition.ports.UnknownClub;
 import org.junit.jupiter.api.Test;
 
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class ClubNamesFromClubManagementTests {
     private static final PostalAddress ADDRESS = new PostalAddress("12 rue des Échecs", "45000", "Orléans");
@@ -25,5 +27,14 @@ class ClubNamesFromClubManagementTests {
                 new CommitteeCode("45"), new FfeClubId("DEMO01"), new CommuneCode("45234"), ADDRESS, ADDRESS));
 
         assertEquals("Les Cavaliers de la Loire", names.nameOf(new ClubId(id)));
+    }
+
+    @Test
+    void should_refuse_to_name_a_club_that_club_management_does_not_keep() {
+        ClubId unknown = new ClubId(new UUID(1, 9));
+
+        UnknownClub refusal = assertThrows(UnknownClub.class, () -> names.nameOf(unknown));
+
+        assertEquals(unknown, refusal.club());
     }
 }
