@@ -339,8 +339,8 @@ document officiel.
 
 *Record the results of a match* ferait double emploi avec la saisie du site fédéral. Le 23 octobre
 2026, le porteur du projet a donné la raison qui manquait : l'application garde la mémoire du club,
-ce que le site ne fait pas. Pour chaque échiquier, le résultat et un commentaire du capitaine ou du
-joueur, puis le récit de la ronde écrit par le webmaster ou le capitaine. La slice passe donc avant
+ce que le site ne fait pas. Pour chaque échiquier, le résultat et le récit de la partie par le joueur qui
+l'a jouée, puis le récit de la ronde écrit par le webmaster ou le capitaine. La slice passe donc avant
 *Compose a team for a match* et accepte la double saisie.
 
 *Create a competition*, *Engage a team in a competition* et *Schedule a match* sont des gestes
@@ -348,7 +348,7 @@ d'une fois par saison, faits par un administrateur. Le porteur du projet a tranc
 2026 : ni écran ni REST pour *Engage a team in a competition* et *Schedule a match* (YAGNI). Les
 cas d'usage seuls suffisent, alimentés en développement comme les clubs de démonstration (voir la
 leçon YAGNI plus haut) ; un écran viendra quand un administrateur le demandera. Même choix pour
-l'écriture d'un commentaire et d'un récit : seul leur affichage a un écran.
+l'écriture d'un récit de partie et d'un récit de rencontre : seul leur affichage a un écran.
 
 | Slice | Package | Statut | Dépend de |
 |---|---|---|---|
@@ -360,7 +360,7 @@ l'écriture d'un commentaire et d'un récit : seul leur affichage a un écran.
 | Consult the calendar of a competition | `competition.calendarofcompetition` | livrée | Schedule a match |
 | Record the results of a match | `competition.recordmatchresults` | en cours | Schedule a match, Register a new member |
 | Consult a match | `competition.matchofcompetition` | à venir | Record the results of a match, Consult the calendar of a competition |
-| Comment a board of a match | `competition.commentboard` | à venir | Record the results of a match |
+| Tell the story of a game | `competition.tellgamestory` | à venir | Record the results of a match |
 | Write the report of a match | `competition.writematchreport` | à venir | Record the results of a match |
 | Compose a team for a match | `competition.composeteam` | à venir | Schedule a match, Register a new member |
 | Print the match sheet | `competition.printmatchsheet` | à venir | Compose a team for a match |
@@ -379,7 +379,7 @@ Le 23 octobre 2026, le porteur du projet demande de voir la compétition vivre d
 il est capitaine d'une équipe d'Orléans (« Les Cavaliers de la Loire », DEMO01, club de
 démonstration) engagée en Nationale 4 pour la saison 2026-2027. La première ronde, jouée le 11
 octobre 2026 contre Pithiviers (« Pithiviers Roque Club », DEMO05), doit montrer, échiquier par
-échiquier, le résultat et un commentaire, puis le récit de la ronde. Le jeu d'essais de
+échiquier, le résultat et le récit de la partie par son joueur, puis le récit de la ronde. Le jeu d'essais de
 développement (`DevelopmentData`) la crée par les cas d'usage, comme les clubs : il vide les tables
 et rejoue la démonstration à chaque démarrage.
 
@@ -390,7 +390,7 @@ Ordre des slices, choisi pour que l'écran s'enrichisse à chaque pas :
 3. *Consult the calendar of a competition* : REST, contrat et écran, la ronde 1 « à jouer » ;
 4. *Record the results of a match* : cas d'usage et persistance, la ronde devient « jouée » ;
 5. *Consult a match* : REST, contrat et écran, les échiquiers, les joueurs et les résultats ;
-6. *Comment a board of a match* : cas d'usage et persistance, les commentaires sur l'écran de la
+6. *Tell the story of a game* : cas d'usage et persistance, les récits de parties sur l'écran de la
    rencontre ;
 7. *Write the report of a match* : idem, le récit.
 
@@ -408,18 +408,20 @@ de développement, dont le tirage est fixe.
 | 6 | Bastien Laurent (Pithiviers, 1773) | Damien Michel (Orléans, 1839) | ½-½ |
 
 Orléans l'emporte de justesse, avec deux victoires contre une. Les deux licenciées B d'Orléans
-(Gaëlle Dubois et Chloé Simon) restent sur le banc. Les commentaires et le récit, entièrement
-imaginaires, sont rédigés quand leurs slices existent, et montrés au porteur du projet avant d'être
+(Gaëlle Dubois et Chloé Simon) restent sur le banc. Les récits de parties et le récit de la ronde,
+entièrement imaginaires, sont rédigés quand leurs slices existent, et montrés au porteur du projet avant d'être
 écrits dans le jeu d'essais.
 
 Hypothèses retenues, sauf avis contraire :
 
-- l'auteur d'un commentaire ou d'un récit est un membre de l'un des deux clubs, sans rôle de
-  capitaine ni de webmaster (hors backlog ; l'authentification est différée, ADR 0019) ;
-- un commentaire par échiquier, ajouté après la saisie du résultat ; un récit par club et par
-  rencontre ; ni l'un ni l'autre ne se modifie (YAGNI) ;
-- ni écran de saisie, ni REST d'écriture, pour l'engagement, la rencontre, le commentaire et le
-  récit : le jeu d'essais appelle les cas d'usage, et seules les consultations ont un écran ;
+- l'auteur d'un récit de partie est l'un des deux joueurs de l'échiquier, celui d'un récit de
+  rencontre un membre de l'un des deux clubs, sans rôle de capitaine ni de webmaster (hors backlog ;
+  l'authentification est différée, ADR 0019) ;
+- un récit de partie par joueur et par échiquier, écrit après la saisie du résultat ; un récit de
+  rencontre par club et par rencontre ; aucun ne se modifie (YAGNI). Le récit de partie remplace le
+  commentaire d'échiquier de la première version du backlog ;
+- ni écran de saisie, ni REST d'écriture, pour l'engagement, la rencontre, le récit de partie et le
+  récit de rencontre : le jeu d'essais appelle les cas d'usage, et seules les consultations ont un écran ;
 - la saisie des résultats ne contrôle ni la licence A ni l'écart d'Elo : ces règles sont celles de
   *Compose a team for a match*, pour les rondes à venir. Le jeu d'essais les respecte ;
 - pas de « club par défaut » : Orléans est DEMO01. La notion viendra avec un écran « ma rencontre » ;
@@ -430,7 +432,7 @@ Hypothèses retenues, sauf avis contraire :
   dans le domaine (ADR 0029 à écrire : l'ADR 0018 vise les données de référence, pas sept dates
   d'événement ; la lecture juridique est au porteur du projet) ;
 - chaque slice qui stocke des données a sa migration Flyway, validée par le porteur du projet, et
-  les textes libres (commentaires, récits) ajoutent un traitement au registre des traitements.
+  les textes libres (récits) ajoutent un traitement au registre des traitements.
 
 ### Create a competition
 
@@ -719,17 +721,30 @@ Détaillées quand on les démarrera ; ce qui suit garde les questions déjà co
   elle ne remplace pas le document officiel exigé par le A02 (3.6.a) ; à quoi sert-elle alors ?
 - *Consult a match* : l'écran d'une rencontre, atteint depuis le calendrier : les deux équipes, la
   ronde et la date, puis, pour chaque échiquier, les joueurs (nom, Elo, couleur) et le résultat.
-  REST, contrat et écran. Il s'enrichit des commentaires et des récits.
-- *Comment a board of a match* : un membre de l'un des deux clubs laisse un commentaire sur un
-  échiquier dont le résultat est saisi. Un commentaire par échiquier, sans modification (YAGNI),
-  affiché sur l'écran de la rencontre ; ni écran ni REST d'écriture. L'auteur est un membre du club,
-  sans rôle. Questions : un joueur peut-il commenter la partie de l'adversaire ? Un commentaire se
-  supprime-t-il ? Le texte libre ajoute un traitement au registre des traitements.
+  REST, contrat et écran. Il s'enrichit des récits de parties et du récit de rencontre.
+- *Tell the story of a game* : l'un des deux joueurs d'un échiquier dont le résultat est saisi
+  raconte sa partie : un récit, un PGN facultatif et de zéro à trois FEN facultatifs, les positions
+  marquantes de la partie. Il remplace *Comment a board of a match*. Décisions proposées :
+  - un récit par joueur et par échiquier, donc au plus deux ; l'auteur est vérifié par son
+    identifiant FFE, que l'échiquier garde pour les deux joueurs ; sans modification (YAGNI) ;
+  - un fait à part du résultat : un autre événement (le joueur raconte, après coup), un autre auteur,
+    et le `save` de `Match` remplace les lignes d'échiquiers. Le récit a donc sa propre table, `V19`,
+    sans clé vers la table des échiquiers : `competition_game_story` (rencontre, échiquier, FFE de
+    l'auteur, récit, PGN) et `competition_game_story_position` (numéro de 1 à 3, FEN). Un quatrième
+    FEN est refusé par le domaine ;
+  - le PGN est gardé comme un texte, sans être lu ni validé, et les FEN aussi : aucune validation
+    avant qu'un écran ou le thème Parties en ait besoin. Garder un PGN s'écarte de la lettre de l'ADR
+    0027 (« une rencontre ne connaît que le résultat de chaque échiquier ») : l'amender d'une ligne
+    est à décider par le porteur du projet ;
+  - affiché sur l'écran de la rencontre ; ni écran ni REST d'écriture. Le texte libre, le PGN et les
+    FEN ajoutent un traitement au registre des traitements.
+  Questions : un capitaine qui n'a pas joué peut-il raconter une partie de son équipe ? Un récit se
+  supprime-t-il ? Quelle limite de taille pour le récit et le PGN ?
 - *Write the report of a match* : le récit de la rencontre (`MatchReport`), écrit par un membre
   d'un des deux clubs, qui le raconte à sa façon : un récit par club et par rencontre, sans
   modification, affiché sous les échiquiers ; ni écran ni REST d'écriture, pas d'éditeur de texte
   riche (YAGNI). Questions : les deux clubs écrivent-ils chacun le leur ? Le récit d'un club est-il
-  visible de l'autre ? Même traitement au registre que les commentaires.
+  visible de l'autre ? Même traitement au registre que les récits de parties.
 - *Consult the standings of a competition* : le classement, au total des points de match (3, 2, 1),
   puis au résultat entre les équipes à égalité, au différentiel et aux points « pour » (A02 4.4),
   une nulle ne comptant pas dans le score d'une partie. Il n'est calculé que sur les rencontres
@@ -737,7 +752,7 @@ Détaillées quand on les démarrera ; ce qui suit garde les questions déjà co
 
 Hors backlog, tant qu'aucun cas d'usage ne le demande (YAGNI) : la génération du calendrier, les
 forfaits et pénalités, le capitaine comme concept, les coups des parties, les autres divisions et
-les écrans de saisie de l'engagement, de la rencontre, du commentaire et du récit.
+les écrans de saisie de l'engagement, de la rencontre, du récit de partie et du récit de rencontre.
 
 ## Thèmes, à découper le moment venu
 
