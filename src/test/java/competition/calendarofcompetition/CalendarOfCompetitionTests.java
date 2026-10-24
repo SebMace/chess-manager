@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Test;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -18,9 +19,13 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 class CalendarOfCompetitionTests {
     private static final CompetitionId NATIONALE_4 = new CompetitionId(new UUID(0, 1));
     private static final ClubId CAVALIERS = new ClubId(new UUID(1, 1));
+    private static final ClubId ECHIQUIER_DU_VAL = new ClubId(new UUID(1, 2));
+    private static final ClubId TOUR_DE_LOURY = new ClubId(new UUID(1, 3));
     private static final ClubId PITHIVIERS = new ClubId(new UUID(1, 5));
     private static final Map<ClubId, String> NAMES = Map.of(
             CAVALIERS, "Les Cavaliers de la Loire",
+            ECHIQUIER_DU_VAL, "Échiquier du Val",
+            TOUR_DE_LOURY, "Tour de Loury",
             PITHIVIERS, "Pithiviers Roque Club");
     private final InMemoryMatchRepository matches = new InMemoryMatchRepository();
     private final CalendarOfCompetition calendar = new CalendarOfCompetition(matches, NAMES::get);
@@ -41,6 +46,23 @@ class CalendarOfCompetitionTests {
                 LocalDate.of(2026, 10, 11),
                 new CalendarTeam("Les Cavaliers de la Loire", 1),
                 new CalendarTeam("Pithiviers Roque Club", 1)))))), shown);
+    }
+
+    @Test
+    void should_gather_the_matches_of_a_round_in_that_round() {
+        schedule(NATIONALE_4, 1, LocalDate.of(2026, 10, 11), CAVALIERS, PITHIVIERS);
+        schedule(NATIONALE_4, 1, LocalDate.of(2026, 10, 11), ECHIQUIER_DU_VAL, TOUR_DE_LOURY);
+
+        List<CalendarRound> rounds = calendar.calendarOfCompetition(NATIONALE_4).rounds();
+
+        assertEquals(1, rounds.size());
+        assertEquals(1, rounds.get(0).number());
+        assertEquals(Set.of(
+                new CalendarMatch(LocalDate.of(2026, 10, 11), new CalendarTeam("Les Cavaliers de la Loire", 1),
+                        new CalendarTeam("Pithiviers Roque Club", 1)),
+                new CalendarMatch(LocalDate.of(2026, 10, 11), new CalendarTeam("Échiquier du Val", 1),
+                        new CalendarTeam("Tour de Loury", 1))), Set.copyOf(rounds.get(0).matches()));
+        assertEquals(2, rounds.get(0).matches().size());
     }
 
     private void schedule(CompetitionId competition, int round, LocalDate date, ClubId home, ClubId away) {

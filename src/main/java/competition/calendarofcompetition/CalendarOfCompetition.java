@@ -6,7 +6,10 @@ import competition.domain.Team;
 import competition.ports.ClubNames;
 import competition.ports.MatchRepository;
 
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 public class CalendarOfCompetition {
     private final MatchRepository matches;
@@ -18,8 +21,11 @@ public class CalendarOfCompetition {
     }
 
     public Calendar calendarOfCompetition(CompetitionId competition) {
-        return new Calendar(matches.inCompetition(competition).stream()
-                .map(match -> new CalendarRound(match.round(), false, List.of(calendarMatch(match))))
+        Map<Integer, List<CalendarMatch>> matchesByRound = matches.inCompetition(competition).stream()
+                .collect(Collectors.groupingBy(Match::round, LinkedHashMap::new,
+                        Collectors.mapping(this::calendarMatch, Collectors.toList())));
+        return new Calendar(matchesByRound.entrySet().stream()
+                .map(round -> new CalendarRound(round.getKey(), false, round.getValue()))
                 .toList());
     }
 
