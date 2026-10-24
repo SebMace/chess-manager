@@ -313,8 +313,9 @@ eight clubs, `DEMO01` to `DEMO08`, each with ten fictitious players (FFE identif
 rated from 1300 to 2400, many of them around 1800, with the same ratings at every start. The
 strongest hold a FIDE title, from the FIDE rating floor of each (CM 2200, MF 2300, MI 2400). The eight clubs
 also engage a team (number 1) in the Nationale 4 of the Centre-Val de Loire league for the current season,
-created by the same data, whose first round is scheduled on 11 October 2026: Orléans (`DEMO01`) receives
-Pithiviers (`DEMO05`). Anything created during a session, players included, is therefore lost at the
+created by the same data, whose first round, on 11 October 2026, Orléans (`DEMO01`) played against
+Pithiviers (`DEMO05`): its six boards are recorded, with the strongest licensed players of each club on the
+first boards. Anything created during a session, players included, is therefore lost at the
 next start. Real club names, FFE
 identifiers and people are personal or FFE data and must not be committed. No other profile
 creates or deletes data.
@@ -379,11 +380,11 @@ an administrator.
 ## Competitions
 
 *Create a competition*, *Consult the competitions of the season*, *Engage a team in a competition*,
-*Schedule a match* and *Consult the calendar of a competition* are the first slices of the proposed
-Competition context (ADR 0027). So far the application creates a competition, lists the competitions
+*Schedule a match*, *Consult the calendar of a competition* and *Record the results of a match* are the
+first slices of the proposed Competition context (ADR 0027). So far the application creates a competition, lists the competitions
 of the current season and shows the calendar of a competition, through three screens of the front-end.
-A club engages a team in a competition and a match is scheduled by use cases only: they have neither
-REST nor screen, and the development data calls them.
+A club engages a team in a competition, a match is scheduled and its results are recorded by use cases
+only: they have neither REST nor screen, and the development data calls them.
 
 - A competition has a name, the Ligue that organizes it and a number of boards per team. Its
   season is the current season of the application (ADR 0025).
@@ -400,13 +401,21 @@ REST nor screen, and the development data calls them.
 - A club engages a team in a competition; the teams of a club are numbered from 1 in the order they
   are engaged, in each competition. A match belongs to a round of a competition, has a date, and names
   the team that receives and the team that visits, each by its club and its number.
+- The results of a match are recorded board by board: for each board, the player of each team, read among
+  the members of their club, and the result written from the point of view of White (1-0, ½-½, 0-1). The
+  colours are not written: the team that receives has White on the odd boards. The match keeps the name
+  and the rating of the players as they were on the day of the entry (a snapshot, without key to the
+  person table). Nothing checks the A license nor the rating gap of the players yet: that belongs to the
+  composition of the teams, to come. The names, FFE identifiers and ratings are personal data (treatment 3
+  of `docs/registre-des-traitements.md`).
 - The calendar of a competition shows its rounds in the order of their numbers, each with its matches.
-  A round exists only through its matches. Every round is to be played, since no result can be recorded
-  yet. Competition knows a club by its identifier only: the names shown in the calendar are read in Club
-  Management by a single anticorruption adapter, `competition.clubmanagement`, which is the only place
-  where `competition` depends on `clubmanagement`.
-- The tables of the context (`competition`, `competition_team`, `competition_match`) have no foreign
-  key to the club tables, and the `dev` profile empties them at each start.
+  A round exists only through its matches. Every round is still shown as to be played, even when the
+  results of its matches are recorded: that comes with a second scenario of the calendar. Competition knows
+  a club by its identifier only: the names shown in the calendar and the players of a match are read in
+  Club Management by the anticorruption adapters of `competition.clubmanagement`, the only place where
+  `competition` depends on `clubmanagement`.
+- The tables of the context (`competition`, `competition_team`, `competition_match`,
+  `competition_match_board`) have no foreign key to the club tables, and the `dev` profile empties them at each start.
 
 ```
 POST /api/competitions   {"name": "Nationale 4", "organizingLeague": "Centre-Val de Loire",

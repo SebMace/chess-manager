@@ -358,7 +358,7 @@ l'écriture d'un récit de partie et d'un récit de rencontre : seul leur affich
 | Engage a team in a competition | `competition.engageteam` | livrée | Create a competition |
 | Schedule a match | `competition.schedulematch` | livrée | Engage a team in a competition |
 | Consult the calendar of a competition | `competition.calendarofcompetition` | livrée | Schedule a match |
-| Record the results of a match | `competition.recordmatchresults` | en cours | Schedule a match, Register a new member |
+| Record the results of a match | `competition.recordmatchresults` | livrée | Schedule a match, Register a new member |
 | Consult a match | `competition.matchofcompetition` | à venir | Record the results of a match, Consult the calendar of a competition |
 | Tell the story of a game | `competition.tellgamestory` | à venir | Record the results of a match |
 | Write the report of a match | `competition.writematchreport` | à venir | Record the results of a match |
@@ -679,15 +679,21 @@ Hypothèses retenues, sauf avis contraire :
   étant membres de leur club), la rencontre garde, pour chaque échiquier, le joueur qui avait les
   blancs, celui qui avait les noirs et le résultat. Le canevas est celui de la démonstration de la
   ronde 1.
-- **État** : en cours. Livrés : le scénario d'acceptation (dans la porte de build), le domaine
-  (`Match.recordResult` : les couleurs découlent de la parité de l'échiquier, les résultats se lisent
-  dans l'ordre des échiquiers) et le cas d'usage `RecordMatchResults`, qui lit les joueurs par le
-  port `ClubPlayers`, enregistre et sauvegarde, sur les dépôts en mémoire. Restent l'adaptateur
-  anticorruption de `ClubPlayers` (à valider : il lit `ClubMembers`, qui demande la saison du
-  club), la persistance (migration `V18` à valider ; le `save` JDBC de `MatchRepository` ne sait
-  qu'insérer une rencontre, sans ses résultats), le traitement du registre et le jeu d'essais. Un
-  joueur absent de son club, ou une rencontre inconnue, donne aujourd'hui un `NoSuchElementException`
-  brut : un refus métier viendra avec le premier appelant qui en a besoin.
+- **État** : livrée, sans REST ni écran (24 octobre 2026). Le scénario d'acceptation (dans la porte de
+  build), le domaine (`Match.recordResult` : les couleurs découlent de la parité de l'échiquier, les
+  résultats se lisent dans l'ordre des échiquiers ; `Match.reconstitute`), le cas d'usage
+  `RecordMatchResults`, le port `ClubPlayers` et son adaptateur anticorruption
+  `ClubPlayersFromClubManagement` (les membres du club pour la saison courante injectée : une rencontre
+  d'une saison passée lirait les membres de la saison courante), et la persistance : migration `V18`
+  (table `competition_match_board`, clé vers la rencontre, aucune vers les tables de club ni de
+  personne, nom et Elo figés à la saisie). Le `save` JDBC insère la rencontre si elle n'existe pas,
+  remplace ses échiquiers, dans une transaction de l'adaptateur ; `inCompetition` relit les résultats de
+  la compétition en une requête. Le jeu d'essais enregistre les six échiquiers de la ronde 1, avec les six
+  licenciés A les mieux classés de chaque club, et son test est un « golden master » : si les joueurs du
+  jeu d'essais changent, il échoue et les récits sont à relire. Le traitement 3 du registre des
+  traitements le décrit. Limites : un joueur absent de son club, ou une rencontre inconnue, donne un
+  `NoSuchElementException` brut ; le calendrier ne passe pas encore la ronde à « jouée » (second scénario
+  de *Consult the calendar of a competition*, à venir).
 - **Couches** : acceptation, cas d'usage `RecordMatchResults`, domaine (`Match`, résultat d'un
   échiquier), port `ClubPlayers` et son adaptateur anticorruption, persistance (une table des
   résultats par échiquier, avec sa migration Flyway à valider) et jeu d'essais. Ni REST, ni contrat,
