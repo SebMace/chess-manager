@@ -38,4 +38,14 @@ class MatchTests {
 
         assertEquals(List.of(1, 3), match.results().stream().map(BoardResult::board).toList());
     }
+
+    @Test
+    void should_keep_the_results_a_reconstituted_match_already_has() {
+        BoardResult recorded = new BoardResult(2, MOREAU, DURAND, GameResult.DRAW);
+
+        Match reconstituted = Match.reconstitute(new MatchId(new UUID(2, 1)), new CompetitionId(new UUID(0, 1)), 1,
+                LocalDate.of(2026, 10, 11), CAVALIERS, PITHIVIERS, List.of(recorded));
+
+        assertEquals(List.of(recorded), reconstituted.results());
+    }
 }

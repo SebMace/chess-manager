@@ -15,12 +15,24 @@ public class Match {
     private final List<BoardResult> results = new ArrayList<>();
 
     public Match(MatchId id, CompetitionId competition, int round, LocalDate date, Team home, Team away) {
+        this(id, competition, round, date, home, away, List.of());
+    }
+
+    private Match(MatchId id, CompetitionId competition, int round, LocalDate date, Team home, Team away,
+                  List<BoardResult> results) {
         this.id = id;
         this.competition = competition;
         this.round = round;
         this.date = date;
         this.home = home;
         this.away = away;
+        this.results.addAll(results);
+    }
+
+    /** A match as it stood when it was saved, with the results already recorded: nothing is recorded again. */
+    public static Match reconstitute(MatchId id, CompetitionId competition, int round, LocalDate date, Team home,
+                                     Team away, List<BoardResult> results) {
+        return new Match(id, competition, round, date, home, away, results);
     }
 
     public MatchId id() { return id; }
