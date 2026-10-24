@@ -23,4 +23,11 @@ class MatchTests {
 
         assertEquals(List.of(new BoardResult(1, DURAND, MOREAU, GameResult.BLACK_WINS)), match.results());
     }
+
+    @Test
+    void should_give_White_to_the_player_of_the_team_that_visits_on_an_even_board() {
+        match.recordResult(2, DURAND, MOREAU, GameResult.DRAW);
+
+        assertEquals(List.of(new BoardResult(2, MOREAU, DURAND, GameResult.DRAW)), match.results());
+    }
 }

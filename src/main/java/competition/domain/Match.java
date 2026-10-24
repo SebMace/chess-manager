@@ -29,8 +29,12 @@ public class Match {
     public Team home() { return home; }
     public Team away() { return away; }
 
+    /** The team that receives has White on the odd boards and Black on the even boards. */
     public void recordResult(int board, Player homePlayer, Player awayPlayer, GameResult result) {
-        results.add(new BoardResult(board, homePlayer, awayPlayer, result));
+        boolean homeHasWhite = board % 2 == 1;
+        results.add(homeHasWhite
+                ? new BoardResult(board, homePlayer, awayPlayer, result)
+                : new BoardResult(board, awayPlayer, homePlayer, result));
     }
 
     public List<BoardResult> results() {
