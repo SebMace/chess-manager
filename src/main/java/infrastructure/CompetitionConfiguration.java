@@ -1,5 +1,9 @@
 package infrastructure;
 
+import clubmanagement.ports.ClubRepository;
+import competition.calendarofcompetition.CalendarOfCompetition;
+import competition.calendarofcompetition.rest.CalendarOfCompetitionController;
+import competition.clubmanagement.ClubNamesFromClubManagement;
 import competition.competitionsofseason.CompetitionsOfSeason;
 import competition.competitionsofseason.rest.CompetitionsOfSeasonController;
 import competition.createcompetition.CreateCompetition;
@@ -10,6 +14,7 @@ import competition.domain.Season;
 import competition.engageteam.EngageTeam;
 import competition.persistence.JdbcCompetitionRepository;
 import competition.persistence.JdbcMatchRepository;
+import competition.ports.ClubNames;
 import competition.ports.CompetitionRepository;
 import competition.ports.MatchRepository;
 import competition.schedulematch.ScheduleMatch;
@@ -49,6 +54,21 @@ class CompetitionConfiguration {
     @Bean
     ScheduleMatch scheduleMatch(MatchRepository matches) {
         return new ScheduleMatch(matches, () -> new MatchId(UUID.randomUUID()));
+    }
+
+    @Bean
+    ClubNames clubNames(ClubRepository clubs) {
+        return new ClubNamesFromClubManagement(clubs);
+    }
+
+    @Bean
+    CalendarOfCompetition calendarOfCompetition(MatchRepository matches, ClubNames clubNames) {
+        return new CalendarOfCompetition(matches, clubNames);
+    }
+
+    @Bean
+    CalendarOfCompetitionController calendarOfCompetitionController(CalendarOfCompetition calendarOfCompetition) {
+        return new CalendarOfCompetitionController(calendarOfCompetition);
     }
 
     @Bean
