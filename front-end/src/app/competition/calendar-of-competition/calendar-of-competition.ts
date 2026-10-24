@@ -9,6 +9,9 @@ import { Calendar, CalendarTeam, Competitions } from '../ports/competitions';
     @if (shown(); as calendar) {
       <section class="card" aria-labelledby="calendar-title">
         <h2 id="calendar-title">Calendrier de la compétition</h2>
+        @if (calendar.rounds.length === 0) {
+          <p class="notice" role="status">Aucune rencontre n'est encore fixée.</p>
+        }
         @for (round of calendar.rounds; track round.number) {
           <section class="round" [attr.aria-labelledby]="'round-' + round.number">
             <div class="round-heading">

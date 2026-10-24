@@ -47,6 +47,14 @@ describe('CalendarOfCompetition', () => {
       },
     ]);
   });
+
+  it('tells the administrator that no match is scheduled yet, when the competition has no round', async () => {
+    await openCalendar([]);
+
+    expect(page.querySelector('h2')?.textContent).toBe('Calendrier de la compétition');
+    expect(page.textContent).toContain("Aucune rencontre n'est encore fixée.");
+    expect(shownRounds(page)).toEqual([]);
+  });
 });
 
 function shownRounds(page: HTMLElement) {
