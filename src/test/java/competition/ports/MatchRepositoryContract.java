@@ -1,9 +1,13 @@
 package competition.ports;
 
+import competition.domain.BoardResult;
 import competition.domain.ClubId;
 import competition.domain.CompetitionId;
+import competition.domain.FfeId;
+import competition.domain.GameResult;
 import competition.domain.Match;
 import competition.domain.MatchId;
+import competition.domain.Player;
 import competition.domain.Team;
 import org.junit.jupiter.api.Test;
 
@@ -17,6 +21,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /** What every MatchRepository promises; each implementation runs these tests against itself. */
 public abstract class MatchRepositoryContract {
+    private static final Player DURAND = new Player(new FfeId("DEMOJ103"), "Bastien Durand", Optional.of(2092));
+    private static final Player UNRATED = new Player(new FfeId("DEMOJ104"), "Alex Petit-Élève", Optional.empty());
+    private static final Player MOREAU = new Player(new FfeId("DEMOJ509"), "Hugo Moreau", Optional.of(2313));
+    private static final Player MOREL = new Player(new FfeId("DEMOJ506"), "Élodie Morel", Optional.of(2049));
 
     protected abstract MatchRepository matches();
 
@@ -51,6 +59,25 @@ public abstract class MatchRepositoryContract {
 
         assertEquals(Set.of(inRound1, inRound2), Set.copyOf(found));
         assertEquals(2, found.size());
+    }
+
+    @Test
+    void should_find_the_results_of_a_saved_match() {
+        MatchRepository matches = matches();
+        MatchId id = new MatchId(new UUID(2, 6));
+        CompetitionId competition = new CompetitionId(new UUID(0, 41));
+        theCompetitionExists(competition);
+        Match match = new Match(id, competition, 1, LocalDate.of(2026, 10, 11),
+                new Team(new ClubId(new UUID(1, 1)), 1), new Team(new ClubId(new UUID(1, 5)), 1));
+        match.recordResult(1, DURAND, MOREAU, GameResult.BLACK_WINS);
+        match.recordResult(2, UNRATED, MOREL, GameResult.DRAW);
+        matches.save(match);
+
+        List<BoardResult> results = matches.find(id).orElseThrow().results();
+
+        assertEquals(List.of(
+                new BoardResult(1, DURAND, MOREAU, GameResult.BLACK_WINS),
+                new BoardResult(2, MOREL, UNRATED, GameResult.DRAW)), results);
     }
 
     @Test
