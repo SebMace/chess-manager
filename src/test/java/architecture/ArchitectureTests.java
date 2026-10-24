@@ -17,6 +17,7 @@ class ArchitectureTests {
     private static final String INSEE_ADAPTER = "clubmanagement.insee..";
     private static final String LA_POSTE_ADAPTER = "clubmanagement.laposte..";
     private static final String COMPETITION_PERSISTENCE_ADAPTER = "competition.persistence..";
+    private static final String COMPETITION_ANTICORRUPTION_ADAPTER = "competition.clubmanagement..";
 
     private static final JavaClasses CLUB_MANAGEMENT = new ClassFileImporter()
             .withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)
@@ -78,11 +79,12 @@ class ArchitectureTests {
     }
 
     @Test
-    void competition_should_not_depend_on_clubmanagement() {
+    void only_the_anticorruption_adapter_of_competition_should_depend_on_clubmanagement() {
         noClasses().that().resideInAPackage("competition..")
+                .and().resideOutsideOfPackage(COMPETITION_ANTICORRUPTION_ADAPTER)
                 .should().dependOnClassesThat().resideInAPackage("clubmanagement..")
-                .because("contexts share their JVM, never their model: until an anticorruption adapter exists, "
-                        + "competition ignores clubmanagement (ADR 0027)")
+                .because("contexts share their JVM, never their model: a single anticorruption adapter translates "
+                        + "what clubmanagement gives into the language of competition (ADR 0027)")
                 .check(COMPETITION);
     }
 
