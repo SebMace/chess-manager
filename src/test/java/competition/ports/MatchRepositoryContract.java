@@ -81,6 +81,26 @@ public abstract class MatchRepositoryContract {
     }
 
     @Test
+    void should_save_again_a_match_whose_results_were_recorded_in_two_steps() {
+        MatchRepository matches = matches();
+        MatchId id = new MatchId(new UUID(2, 7));
+        CompetitionId competition = new CompetitionId(new UUID(0, 42));
+        theCompetitionExists(competition);
+        Match match = new Match(id, competition, 1, LocalDate.of(2026, 10, 11),
+                new Team(new ClubId(new UUID(1, 1)), 1), new Team(new ClubId(new UUID(1, 5)), 1));
+        match.recordResult(1, DURAND, MOREAU, GameResult.BLACK_WINS);
+        matches.save(match);
+        Match saved = matches.find(id).orElseThrow();
+        saved.recordResult(2, UNRATED, MOREL, GameResult.DRAW);
+
+        matches.save(saved);
+
+        assertEquals(List.of(
+                new BoardResult(1, DURAND, MOREAU, GameResult.BLACK_WINS),
+                new BoardResult(2, MOREL, UNRATED, GameResult.DRAW)), matches.find(id).orElseThrow().results());
+    }
+
+    @Test
     void should_find_a_saved_match_with_its_state() {
         MatchRepository matches = matches();
         MatchId id = new MatchId(new UUID(2, 2));

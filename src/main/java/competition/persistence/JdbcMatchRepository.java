@@ -54,7 +54,8 @@ public class JdbcMatchRepository implements MatchRepository {
         jdbc.sql("""
                         INSERT INTO competition_match (id, competition_id, round_number, match_date, home_club_id,
                                                        home_team_number, away_club_id, away_team_number)
-                        VALUES (:id, :competition, :round, :date, :homeClub, :homeNumber, :awayClub, :awayNumber)""")
+                        VALUES (:id, :competition, :round, :date, :homeClub, :homeNumber, :awayClub, :awayNumber)
+                        ON CONFLICT (id) DO NOTHING""")
                 .param("id", match.id().matchId())
                 .param("competition", match.competition().competitionId())
                 .param("round", match.round())
@@ -63,6 +64,9 @@ public class JdbcMatchRepository implements MatchRepository {
                 .param("homeNumber", match.home().number())
                 .param("awayClub", match.away().club().clubId())
                 .param("awayNumber", match.away().number())
+                .update();
+        jdbc.sql("DELETE FROM competition_match_board WHERE match_id = :match")
+                .param("match", match.id().matchId())
                 .update();
         match.results().forEach(result -> insert(match.id(), result));
     }
