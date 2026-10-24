@@ -11,6 +11,7 @@ import competition.domain.Player;
 import competition.domain.Team;
 import competition.ports.MatchRepository;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.transaction.support.TransactionOperations;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -27,9 +28,11 @@ public class JdbcMatchRepository implements MatchRepository {
                    away_club_id, away_team_number
             FROM competition_match""";
     private final JdbcClient jdbc;
+    private final TransactionOperations transactions;
 
-    public JdbcMatchRepository(JdbcClient jdbc) {
+    public JdbcMatchRepository(JdbcClient jdbc, TransactionOperations transactions) {
         this.jdbc = jdbc;
+        this.transactions = transactions;
     }
 
     @Override
@@ -52,26 +55,29 @@ public class JdbcMatchRepository implements MatchRepository {
                 .toList();
     }
 
+    /** The match and its boards are saved in one transaction: a match is never kept with only some of its boards. */
     @Override
     public void save(Match match) {
-        jdbc.sql("""
-                        INSERT INTO competition_match (id, competition_id, round_number, match_date, home_club_id,
-                                                       home_team_number, away_club_id, away_team_number)
-                        VALUES (:id, :competition, :round, :date, :homeClub, :homeNumber, :awayClub, :awayNumber)
-                        ON CONFLICT (id) DO NOTHING""")
-                .param("id", match.id().matchId())
-                .param("competition", match.competition().competitionId())
-                .param("round", match.round())
-                .param("date", match.date())
-                .param("homeClub", match.home().club().clubId())
-                .param("homeNumber", match.home().number())
-                .param("awayClub", match.away().club().clubId())
-                .param("awayNumber", match.away().number())
-                .update();
-        jdbc.sql("DELETE FROM competition_match_board WHERE match_id = :match")
-                .param("match", match.id().matchId())
-                .update();
-        match.results().forEach(result -> insert(match.id(), result));
+        transactions.executeWithoutResult(transaction -> {
+            jdbc.sql("""
+                            INSERT INTO competition_match (id, competition_id, round_number, match_date, home_club_id,
+                                                           home_team_number, away_club_id, away_team_number)
+                            VALUES (:id, :competition, :round, :date, :homeClub, :homeNumber, :awayClub, :awayNumber)
+                            ON CONFLICT (id) DO NOTHING""")
+                    .param("id", match.id().matchId())
+                    .param("competition", match.competition().competitionId())
+                    .param("round", match.round())
+                    .param("date", match.date())
+                    .param("homeClub", match.home().club().clubId())
+                    .param("homeNumber", match.home().number())
+                    .param("awayClub", match.away().club().clubId())
+                    .param("awayNumber", match.away().number())
+                    .update();
+            jdbc.sql("DELETE FROM competition_match_board WHERE match_id = :match")
+                    .param("match", match.id().matchId())
+                    .update();
+            match.results().forEach(result -> insert(match.id(), result));
+        });
     }
 
     private void insert(MatchId match, BoardResult result) {

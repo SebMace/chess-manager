@@ -47,8 +47,8 @@ class CompetitionConfiguration {
     }
 
     @Bean
-    MatchRepository matchRepository(JdbcClient jdbc) {
-        return new JdbcMatchRepository(jdbc);
+    MatchRepository matchRepository(JdbcClient jdbc, TransactionOperations transactions) {
+        return new JdbcMatchRepository(jdbc, transactions);
     }
 
     @Bean
