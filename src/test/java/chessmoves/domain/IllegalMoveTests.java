@@ -12,5 +12,6 @@ class IllegalMoveTests {
         IllegalMove refusal = new IllegalMove(afterNf3, new Move("e4"));
 
         assertEquals("The move 1... e4 is illegal", refusal.getMessage());
+        assertEquals("1... e4", refusal.numberedMove());
     }
 }

@@ -65,4 +65,26 @@ class ChesslibPgnReaderTests {
     void should_refuse_a_pgn_in_which_chesslib_finds_an_illegal_move_of_a_piece() {
         assertThrows(UnreadablePgn.class, () -> reader.read("1. Nf3 Nf6 2. Ke2 *"));
     }
+
+    @Test
+    void should_read_a_game_pasted_without_its_result() {
+        RecordedGame game = reader.read("1. Nf3 Nf6");
+
+        assertEquals(List.of(new Move("Nf3"), new Move("Nf6")), game.moves());
+    }
+
+    @Test
+    void should_read_a_game_with_tags_pasted_without_its_result() {
+        RecordedGame game = reader.read("""
+                [Event "Casual"]
+
+                1. e4 e5""");
+
+        assertEquals(List.of(new Move("e4"), new Move("e5")), game.moves());
+    }
+
+    @Test
+    void should_refuse_an_empty_text() {
+        assertThrows(UnreadablePgn.class, () -> reader.read(""));
+    }
 }

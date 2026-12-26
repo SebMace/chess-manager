@@ -21,7 +21,6 @@ public class ChesslibPgnReader implements PgnReader {
     public RecordedGame read(String pgn) {
         try {
             Game game = onlyGameOf(pgn);
-            game.loadMoveText();
             List<Move> moves = Arrays.stream(game.getHalfMoves().toSanArray()).map(Move::new).toList();
             return new RecordedGame(startingPositionOf(game), moves);
         } catch (UnreadablePgn refusal) {
@@ -32,13 +31,29 @@ public class ChesslibPgnReader implements PgnReader {
     }
 
     private static Game onlyGameOf(String pgn) {
-        PgnHolder holder = new PgnHolder();
-        holder.loadPgn(pgn);
-        List<Game> games = holder.getGame();
+        List<Game> games = gamesOf(pgn);
+        if (!games.isEmpty() && games.getFirst().getMoveText() == null) {
+            games = gamesWithTheUnknownResult(pgn);
+        }
         if (games.size() != 1 || games.getFirst().getMoveText() == null) {
             throw new UnreadablePgn("The PGN must tell exactly one game");
         }
         return games.getFirst();
+    }
+
+    /** chesslib closes a game at its result only: a game pasted without one gets the unknown result. */
+    private static List<Game> gamesWithTheUnknownResult(String pgn) {
+        try {
+            return gamesOf(pgn + " *");
+        } catch (Exception stillNotAGame) {
+            return List.of();
+        }
+    }
+
+    private static List<Game> gamesOf(String pgn) {
+        PgnHolder holder = new PgnHolder();
+        holder.loadPgn(pgn);
+        return holder.getGame();
     }
 
     private static Position startingPositionOf(Game game) {
