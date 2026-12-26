@@ -13,7 +13,7 @@ export interface Game {
 
 /** What comes of replaying a PGN: the game, or why it cannot be replayed. */
 export type Replay =
-  | { kind: 'replayed'; game: Game }
+  | { kind: 'replayed'; game: Game; result: GameResult }
   | { kind: 'illegal-move'; move: string }
   | { kind: 'unreadable' };
 
@@ -44,6 +44,15 @@ export interface GameToKeep {
   result: GameResult;
 }
 
+/** A game found in the list of those kept, with the PGN that replays it. */
+export interface KeptGame {
+  id: string;
+  white: string;
+  black: string;
+  result: GameResult;
+  pgn: string;
+}
+
 /** Port: the games. */
 export abstract class Games {
   abstract replay(pgn: string): Observable<Replay>;
@@ -52,4 +61,6 @@ export abstract class Games {
   abstract enterTo(moves: string[], to: string, promotion: Promotion): Observable<Entry>;
   /** Keeps the game and answers with the PGN kept. */
   abstract keep(game: GameToKeep): Observable<string>;
+  abstract kept(): Observable<KeptGame[]>;
+  abstract delete(id: string): Observable<null>;
 }

@@ -501,7 +501,8 @@ Demandé le 23 octobre 2026, devenu la priorité le 26 décembre 2026 (ADR 0032)
 | Replay a game from its PGN | `chessmoves.replaygame` | livrée | — |
 | Enter a game move by move | `chessmoves.entergame` | livrée | Replay a game from its PGN |
 | Keep a game | `chessmoves.keepgame` | livrée | Enter a game move by move |
-| Replay a kept game | à nommer | à venir | Keep a game |
+| Replay a kept game | `chessmoves.keptgames` | livrée | Keep a game |
+| Delete a kept game | `chessmoves.deletegame` | livrée | Replay a kept game |
 
 Plus tard, sans rien construire aujourd'hui : dicter une partie, puis photographier sa feuille.
 
@@ -535,11 +536,34 @@ Les parties sont conservées en base, sans lien avec un club ni un utilisateur (
   vide devient `Inconnu`). Le joueur utilise Safari, qui ne permet pas à une page de choisir un répertoire ni
   de compléter un fichier existant : ces deux options sont écartées (26 décembre 2026).
 
+### Replay a kept game
+
+- **Intention** : le joueur voit la liste des parties conservées et en consulte une.
+- **Décisions** : la liste donne les joueurs et le résultat, triée par nom des blancs puis des noirs
+  (aucune date n'est conservée). « Consulter » rejoue la partie dans l'écran « Rejouer une partie »,
+  à partir de son PGN, sans le mettre dans l'adresse.
+- **État** : livrée. REST (`GET /api/games`), contrat et écran « Mes parties ».
+
+### Delete a kept game
+
+- **Intention** : le joueur supprime une partie dont il ne veut plus.
+- **Décisions** : un bandeau demande confirmation avant la suppression en base, qui est définitive.
+  Safari ne permet pas à une page d'effacer un fichier : le bandeau donne le nom du PGN à supprimer
+  à la main dans les Téléchargements.
+- **État** : livrée. REST (`DELETE /api/games/{id}`), contrat et écran « Mes parties ».
+
 ### Replay a game from its PGN
 
 - **Intention** : le joueur colle le PGN d'une partie et la parcourt coup par coup, de sa position
   de départ jusqu'à son dernier coup. Par exemple « 1. Nf3 Nf6 » donne trois positions : celle de
   départ, puis une après chaque coup.
+- **Score final** : sous la liste des coups, l'écran écrit « 1-0 · Victoire des blancs »,
+  « 0-1 · Victoire des noirs » ou « ½-½ · Partie nulle » ; rien quand le résultat est inconnu. Le
+  résultat écrit après le dernier coup l'emporte sur l'étiquette `Result`.
+- **Enregistrer et copier** : la partie rejouée se télécharge (`blanc_B_noir_N.pgn`) ou se copie
+  dans le presse-papiers. Une bulle d'aide dit, à côté de chaque téléchargement, que le fichier va
+  dans le dossier « Téléchargements ».
+- **Partie venue de « Mes parties »** : son PGN, intitulé « PGN », n'est pas modifiable.
 - **Décisions proposées** :
   - la position de départ est la position standard ; une FEN donnée par les étiquettes du PGN
     vient avec un test à elle ;

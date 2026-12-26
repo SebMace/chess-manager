@@ -1,0 +1,39 @@
+:host {
+  position: relative;
+  display: inline-block;
+  vertical-align: middle;
+}
+
+button {
+  width: 1.6rem;
+  height: 1.6rem;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  line-height: 1;
+  cursor: help;
+}
+
+button:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+[role='tooltip'] {
+  position: absolute;
+  bottom: calc(100% + 0.5rem);
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 17rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 6px;
+  background: var(--walnut-deep);
+  color: var(--ivory);
+  font-size: 0.85rem;
+  font-weight: 400;
+  z-index: 1;
+}

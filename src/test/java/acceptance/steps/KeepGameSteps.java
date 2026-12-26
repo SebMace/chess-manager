@@ -5,19 +5,19 @@ import chessmoves.domain.GameResult;
 import chessmoves.domain.Move;
 import chessmoves.domain.Players;
 import chessmoves.keepgame.KeepGame;
+import chessmoves.ports.InMemoryKeptGames;
 import io.cucumber.java.en.Given;
 import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
 
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 public class KeepGameSteps {
-    private final List<String> kept = new ArrayList<>();
-    private final KeepGame keepGame = new KeepGame(new ChesslibRules(), (id, pgn) -> kept.add(pgn));
+    private final InMemoryKeptGames keptGames = new InMemoryKeptGames();
+    private final KeepGame keepGame = new KeepGame(new ChesslibRules(), keptGames);
     private List<Move> entered = List.of();
 
     @Given("the player has entered the moves {string}")
@@ -46,7 +46,7 @@ public class KeepGameSteps {
     }
 
     private void assertKept(String white, String black, String movetext) {
-        String pgn = kept.getFirst();
+        String pgn = keptGames.all().getFirst().pgn();
         assertTrue(pgn.contains("[White \"" + white + "\"]"), pgn);
         assertTrue(pgn.contains("[Black \"" + black + "\"]"), pgn);
         assertTrue(pgn.endsWith("\n\n" + movetext + "\n"), pgn);

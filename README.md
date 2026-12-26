@@ -95,7 +95,7 @@ existing code yet.
 ChessMoves handles the legality of chess moves and the course of a game: the position it starts
 from (the standard position, or a FEN given by the PGN) and the moves played since. Its first use
 case, *Replay a game from its PGN*, reads a PGN and returns every move with the position it leads
-to; it stores nothing. *Keep a game* stores the game entered as a PGN. Its language (game, move, position, starting position) is that of neither
+to, and the result the game ended with; it stores nothing. *Keep a game* stores the game entered as a PGN; the player then finds it in the list of kept games, replays it or deletes it. Its language (game, move, position, starting position) is that of neither
 Club Management nor Competition, and it depends on neither.
 
 - `chessmoves.domain` holds `Game`, which plays a move only if the rules allow it and keeps its
@@ -108,7 +108,8 @@ Club Management nor Competition, and it depends on neither.
   (Apache 2.0, resolved from JitPack because it is not on Maven Central). It implements both
   interfaces, and ArchUnit checks that nothing else depends on the library.
 - `chessmoves.persistence` implements `KeptGames` with JDBC, in the `game` table (ADR 0034).
-- `chessmoves.replaygame`, `chessmoves.entergame` and `chessmoves.keepgame` are the use cases.
+- `chessmoves.replaygame`, `chessmoves.entergame`, `chessmoves.keepgame`, `chessmoves.keptgames` and
+  `chessmoves.deletegame` are the use cases.
   *Enter a game move by move* writes down the move made on the board after those already entered; it
   stores nothing. *Keep a game* checks the moves again, then stores the complete PGN: the seven
   mandatory tags, the players' names and the result being the only ones asked for (`?` and
@@ -121,8 +122,8 @@ is among the legal moves of the position. The front-end holds no chess rule (ADR
 back-end will return the position after every move.
 
 **Status.** Validated architectural direction (ADR 0029), and the priority since ADR 0032. The
-use cases are delivered end to end: `POST /api/games/moves` and `POST /api/games` with the screen
-`/games/enter`, and `POST /api/games/replay` with the screen `/games/replay`,
+use cases are delivered end to end: `GET /api/games` and `DELETE /api/games/{id}` with the screen
+`/games`, `POST /api/games/moves` and `POST /api/games` with the screen `/games/enter`, and `POST /api/games/replay` with the screen `/games/replay`,
 whose board is drawn by [cm-chessboard](https://github.com/shaack/cm-chessboard) (ADR 0033) with
 the Wikimedia Commons pieces (CC BY-SA 3.0). See `docs/slices.md`.
 

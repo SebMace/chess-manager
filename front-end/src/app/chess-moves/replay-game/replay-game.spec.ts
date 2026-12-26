@@ -1,9 +1,10 @@
 import { Component, input } from '@angular/core';
+import { Location } from '@angular/common';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Observable, of, throwError } from 'rxjs';
 import { ReplayGame } from './replay-game';
 import { ChessBoard, Orientation } from '../board/chess-board';
-import { Games, Replay } from '../ports/games';
+import { GameResult, Games, Replay } from '../ports/games';
 
 /** Stands for the drawing of the board, which needs a real browser. */
 @Component({ selector: 'app-chess-board', template: '' })
@@ -17,6 +18,7 @@ const AFTER_NF3 = 'rnbqkbnr/pppppppp/8/8/8/5N2/PPPPPPPP/RNBQKB1R b KQkq - 1 1';
 const AFTER_NF6 = 'rnbqkb1r/pppppppp/5n2/8/8/5N2/PPPPPPPP/RNBQKB1R w KQkq - 2 2';
 const REPLAYED: Replay = {
   kind: 'replayed',
+  result: 'UNKNOWN',
   game: {
     startingPosition: START,
     moves: [{ san: 'Nf3', position: AFTER_NF3 }, { san: 'Nf6', position: AFTER_NF6 }],
@@ -89,6 +91,24 @@ describe('ReplayGame', () => {
     expect(button('Cf6').getAttribute('aria-pressed')).toBe('true');
   });
 
+  it.each<[GameResult, string]>([
+    ['WHITE_WINS', '1-0 · Victoire des blancs'],
+    ['BLACK_WINS', '0-1 · Victoire des noirs'],
+    ['DRAW', '½-½ · Partie nulle'],
+  ])('closes the moves with the final score of %s', async (result, score) => {
+    answer = of<Replay>({ ...REPLAYED, result } as Replay);
+
+    await replay();
+
+    expect(page.querySelector('.moves li:last-child')!.textContent?.trim()).toBe(score);
+  });
+
+  it('closes the moves with no score when the result is unknown', async () => {
+    await replay();
+
+    expect(page.querySelectorAll('.moves li').length).toBe(2);
+  });
+
   it('turns the board around', async () => {
     await replay();
 
@@ -116,5 +136,76 @@ describe('ReplayGame', () => {
 
     expect(page.textContent).toContain(message);
     expect(board()).toBeUndefined();
+  });
+
+  const download = () => page.querySelector<HTMLAnchorElement>('a[download]');
+
+  const NAMED = '[White "Alice Bernard"]\n[Black "Hugo Dubois"]\n\n1. Nf3 *';
+
+  it.each([
+    [NAMED, 'Alice_Bernard_B_Hugo_Dubois_N.pgn'],
+    ['1. Nf3 *', 'Inconnu_B_Inconnu_N.pgn'],
+  ])('offers to save the replayed game %s as %s', async (pgn, file) => {
+    await replay(pgn);
+
+    expect(download()!.textContent).toContain('Télécharger le PGN');
+    expect(download()!.download).toBe(file);
+    expect(decodeURIComponent(download()!.href.split(',')[1])).toBe(pgn);
+    expect(page.querySelector('app-download-help')).not.toBeNull();
+  });
+
+  it('offers no file and no copy before a game is replayed', () => {
+    expect(download()).toBeNull();
+    expect(button('Copier le PGN')).toBeUndefined();
+  });
+
+  it.each([
+    [() => Promise.resolve(), 'PGN copié dans le presse-papiers.'],
+    [() => Promise.reject(new Error('denied')), "Le PGN n'a pas pu être copié. Réessayez."],
+  ])('copies the replayed game to the clipboard and says how it went', async (answering, message) => {
+    const writeText = vi.fn(answering);
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    await replay(NAMED);
+
+    await press('Copier le PGN');
+    await fixture.whenStable();
+
+    expect(writeText).toHaveBeenCalledWith(NAMED);
+    expect(page.textContent).toContain(message);
+  });
+
+  it('puts a small copy button on the PGN field', async () => {
+    await replay();
+
+    const copy = page.querySelector('.pgn-field button[aria-label="Copier le PGN"]');
+
+    expect(copy?.textContent).toContain('Copier');
+  });
+
+  it('lets the player paste and replay a game', () => {
+    expect(page.querySelector('label')!.textContent).toBe('Collez la partie (PGN)');
+    expect(page.querySelector('textarea')!.readOnly).toBe(false);
+    expect(button('Rejouer')).toBeDefined();
+  });
+
+  it('replays at once the game it is opened with', async () => {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: Games, useValue: { replay: (pgn: string) => (replayed.push(pgn), answer) } },
+        { provide: Location, useValue: { getState: () => ({ pgn: '1. Nf3 *' }) } },
+      ],
+    });
+    TestBed.overrideComponent(ReplayGame, { remove: { imports: [ChessBoard] }, add: { imports: [DrawnBoard] } });
+    fixture = TestBed.createComponent(ReplayGame);
+    page = fixture.nativeElement;
+    await fixture.whenStable();
+
+    expect(replayed).toEqual(['1. Nf3 *']);
+    expect(page.querySelector('textarea')!.value).toBe('1. Nf3 *');
+    expect(page.querySelector('textarea')!.readOnly).toBe(true);
+    expect(page.querySelector('label')!.textContent).toBe('PGN');
+    expect(button('Rejouer')).toBeUndefined();
+    expect(board()!.position()).toBe(START);
   });
 });

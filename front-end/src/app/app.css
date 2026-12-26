@@ -15,7 +15,8 @@
 
 .masthead nav {
   display: flex;
-  gap: 1.25rem;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
   margin: 0 auto;
   max-width: 56rem;
   padding: 0.25rem var(--space) 0.9rem;
@@ -24,6 +25,7 @@
 .masthead a {
   color: var(--square-light);
   font-weight: 600;
+  white-space: nowrap;
   text-decoration: none;
   border-bottom: 2px solid transparent;
 }

@@ -255,6 +255,7 @@ describe('EnterGame', () => {
     await press('Conserver la partie');
 
     expect(download()!.textContent).toContain('Télécharger le PGN');
+    expect(page.querySelector('app-download-help')).not.toBeNull();
     expect(decodeURIComponent(download()!.getAttribute('href')!.split(',')[1])).toBe(PGN);
   });
 

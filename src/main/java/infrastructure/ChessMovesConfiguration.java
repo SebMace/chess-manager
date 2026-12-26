@@ -3,10 +3,15 @@ package infrastructure;
 import chessmoves.chesslib.ChesslibPgnReader;
 import chessmoves.chesslib.ChesslibRules;
 import chessmoves.entergame.EnterGame;
+import chessmoves.deletegame.DeleteGame;
+import chessmoves.deletegame.rest.DeleteGameController;
 import chessmoves.entergame.rest.EnterGameController;
 import chessmoves.keepgame.KeepGame;
 import chessmoves.keepgame.rest.KeepGameController;
+import chessmoves.keptgames.ConsultKeptGames;
+import chessmoves.keptgames.rest.ConsultKeptGamesController;
 import chessmoves.persistence.JdbcKeptGames;
+import chessmoves.ports.KeptGames;
 import chessmoves.replaygame.ReplayGame;
 import chessmoves.replaygame.rest.ReplayGameController;
 import org.springframework.context.annotation.Bean;
@@ -36,12 +41,37 @@ class ChessMovesConfiguration {
     }
 
     @Bean
-    KeepGame keepGame(JdbcClient jdbc) {
-        return new KeepGame(new ChesslibRules(), new JdbcKeptGames(jdbc));
+    KeptGames keptGames(JdbcClient jdbc) {
+        return new JdbcKeptGames(jdbc);
+    }
+
+    @Bean
+    KeepGame keepGame(KeptGames keptGames) {
+        return new KeepGame(new ChesslibRules(), keptGames);
     }
 
     @Bean
     KeepGameController keepGameController(KeepGame keepGame) {
         return new KeepGameController(keepGame);
+    }
+
+    @Bean
+    ConsultKeptGames consultKeptGames(KeptGames keptGames) {
+        return new ConsultKeptGames(keptGames);
+    }
+
+    @Bean
+    ConsultKeptGamesController consultKeptGamesController(ConsultKeptGames consultKeptGames) {
+        return new ConsultKeptGamesController(consultKeptGames);
+    }
+
+    @Bean
+    DeleteGame deleteGame(KeptGames keptGames) {
+        return new DeleteGame(keptGames);
+    }
+
+    @Bean
+    DeleteGameController deleteGameController(DeleteGame deleteGame) {
+        return new DeleteGameController(deleteGame);
     }
 }

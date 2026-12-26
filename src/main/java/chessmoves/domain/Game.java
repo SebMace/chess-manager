@@ -54,7 +54,7 @@ public final class Game {
                 [Result "%s"]
 
                 %s
-                """.formatted(tagValue(players.white()), tagValue(players.black()), result.written(),
+                """.formatted(Pgn.tagValue(players.white()), Pgn.tagValue(players.black()), result.written(),
                 movetext(result));
     }
 
@@ -69,10 +69,6 @@ public final class Game {
             before = played.position();
         }
         return movetext.add(result.written()).toString();
-    }
-
-    private static String tagValue(String value) {
-        return value.replace("\\", "\\\\").replace("\"", "\\\"");
     }
 
     private Position currentPosition() {

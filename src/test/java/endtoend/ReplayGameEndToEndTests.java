@@ -38,7 +38,7 @@ class ReplayGameEndToEndTests {
         assertEquals(200, response.statusCode());
         assertEquals("""
                 {"startingPosition":"rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",\
-                "moves":[{"san":"Nf3","position":"rnbqkbnr/pppppppp/8/8/8/5N2/PPPPPPPP/RNBQKB1R b KQkq - 1 1"}]}""",
+                "moves":[{"san":"Nf3","position":"rnbqkbnr/pppppppp/8/8/8/5N2/PPPPPPPP/RNBQKB1R b KQkq - 1 1"}],"result":"UNKNOWN"}""",
                 response.body());
     }
 
