@@ -1,0 +1,21 @@
+package infrastructure;
+
+import chessmoves.chesslib.ChesslibPgnReader;
+import chessmoves.chesslib.ChesslibRules;
+import chessmoves.replaygame.ReplayGame;
+import chessmoves.replaygame.rest.ReplayGameController;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+
+@Configuration
+class ChessMovesConfiguration {
+    @Bean
+    ReplayGame replayGame() {
+        return new ReplayGame(new ChesslibPgnReader(), new ChesslibRules());
+    }
+
+    @Bean
+    ReplayGameController replayGameController(ReplayGame replayGame) {
+        return new ReplayGameController(replayGame);
+    }
+}

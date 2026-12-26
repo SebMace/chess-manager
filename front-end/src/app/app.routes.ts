@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { ClubsOfCommittee } from './club-management/clubs-of-committee/clubs-of-committee';
+import { ReplayGame } from './chess-moves/replay-game/replay-game';
 import { CreateClub } from './club-management/create-club/create-club';
 import { DefineOpeningHours } from './club-management/define-opening-hours/define-opening-hours';
 import { MembersOfClub } from './club-management/members-of-club/members-of-club';
@@ -17,4 +18,5 @@ export const routes: Routes = [
   { path: 'clubs/:id/members', component: MembersOfClub, title: 'Membres du club — Chess Manager' },
   { path: 'competitions', component: CompetitionsOfSeason, title: 'Compétitions — Chess Manager' },
   { path: 'competitions/new', component: CreateCompetition, title: 'Créer une compétition — Chess Manager' },
+  { path: 'games/replay', component: ReplayGame, title: 'Rejouer une partie — Chess Manager' },
 ];
