@@ -16,7 +16,13 @@ Statuts :
 
 Seule la prochaine slice est détaillée ; les autres le seront quand on les démarrera.
 
-## Priorité : la vie du club et les compétitions
+## Priorité : les parties sur échiquier
+
+Depuis le 26 décembre 2026, la priorité est de lire et d'écrire des parties sur un échiquier (ADR
+0032). Ses slices sont découpées dans la section *ChessMoves*. La section suivante est
+l'historique de la priorité précédente.
+
+## Priorité précédente : la vie du club et les compétitions
 
 Depuis le 23 octobre 2026, Chess Manager est d'abord un outil pour la vie d'un club (ADR 0028).
 Ses deux domaines sont la gestion de club (clubs, personnes, licences, horaires d'ouverture,
@@ -400,6 +406,62 @@ Hors backlog, tant qu'aucun cas d'usage ne le demande (YAGNI) : le classement, l
 calendrier, les forfaits et pénalités, le capitaine comme concept, les coups des parties et les
 autres divisions.
 
+## ChessMoves : lire et écrire des parties
+
+Demandé le 23 octobre 2026, devenu la priorité le 26 décembre 2026 (ADR 0032). Bounded context
+`chessmoves` (ADR 0029), indépendant de Club Management et de Competition.
+
+| Slice | Package | Statut | Dépend de |
+|---|---|---|---|
+| Replay a game from its PGN | `chessmoves.replaygame` | prochaine : REST et écran | — |
+| Enter a game move by move | à nommer | à venir | Replay a game from its PGN |
+| Keep a game | à nommer | à venir | Enter a game move by move |
+
+Plus tard, sans rien construire aujourd'hui : dicter une partie, puis photographier sa feuille.
+
+### Replay a game from its PGN
+
+- **Intention** : le joueur colle le PGN d'une partie et la parcourt coup par coup, de sa position
+  de départ jusqu'à son dernier coup. Par exemple « 1. Nf3 Nf6 » donne trois positions : celle de
+  départ, puis une après chaque coup.
+- **Décisions proposées** :
+  - la position de départ est la position standard ; une FEN donnée par les étiquettes du PGN
+    vient avec un test à elle ;
+  - le back-end renvoie, pour chaque coup, sa notation et la position (FEN) qui en résulte : le
+    front-end ne calcule aucune règle (ADR 0009) ;
+  - `chesslib` reste derrière un port du contexte, dont seul un adaptateur dépend (ADR 0029) ;
+  - un PGN illisible ou un coup illégal est refusé avec un message métier qui nomme le coup.
+- **Premier test**, en langage métier : quand le joueur rejoue une partie sans coup, il voit la
+  position de départ. Le suivant rejoue « 1. Nf3 Nf6 » et vérifie la position après chaque coup,
+  sur un coup qui n'est pas une poussée de deux cases : la case « en passant » de la FEN attend un
+  test de caractérisation de `chesslib`, pour ne pas deviner sa convention.
+- **Couches** : acceptation, cas d'usage, adaptateur `chesslib`, REST, contrat et écran. Pas de
+  persistance. L'écran est validé sur une maquette basse fidélité avant d'être codé (ADR 0009).
+- **État** : l'acceptation, le cas d'usage et les adaptateurs `chesslib` sont faits (cinq
+  scénarios, domaine, lecteur de PGN et règles). Restent REST, le contrat et l'écran.
+- **Constaté en construisant**, avec `chesslib` 1.3.7 :
+  - elle fonctionne sous Java 26 et amène `commons-lang3` en dépendance transitive ;
+  - son lecteur de SAN accepte un pion qui avance de trois cases (`e5` depuis la position de
+    départ) : l'adaptateur n'accepte un coup que s'il figure parmi les coups légaux de la
+    position ;
+  - `MoveList.addSanMove` travaille sur un plateau partagé par le fil d'exécution : avec ses deux
+    indicateurs à `false` il continue l'appel précédent au lieu de repartir de la position. Un
+    test de régression garde ce piège ;
+  - son lecteur de PGN refuse lui-même certains coups illégaux de pièce (`Ke2`) sans les nommer,
+    et lit un texte qui n'est pas une partie comme une partie sans coup : l'adaptateur exige
+    exactement une partie ;
+  - la case « en passant » de la FEN s'écrit après chaque poussée de deux cases, même sans capture
+    possible (`e3` après 1.e4) : nous gardons ce comportement par défaut de la bibliothèque, qui
+    semble suivre la FEN d'origine, ce que nous n'avons pas vérifié dans sa spécification.
+- **Questions ouvertes** :
+  - le résultat écrit dans le PGN : l'afficher tel quel, ou l'ignorer, puisqu'on ne détecte ni le
+    mat ni la nulle ?
+  - un coup de pièce illégal est refusé par le lecteur de `chesslib` avec un message qui ne le
+    nomme pas, alors qu'un pion illégal l'est par nos règles (« 2. e5 »). Écrire notre propre
+    lecture du texte des coups, pour que les règles disent toujours laquelle est illégale ?
+  - l'échiquier de l'écran : un composant écrit pour le projet, ou une bibliothèque, ce qui
+    ajouterait une dépendance au front-end ?
+
 ## Thèmes, à découper le moment venu
 
 Les thèmes de la gestion de club (Craft Calendar, joueurs et relations avec les clubs, droits et
@@ -413,7 +475,9 @@ demandé.
   dirigeants (président, secrétaire, trésorier), visiteurs.
 - **Droits et autorisations** : authentification, accès des visiteurs et des joueurs externes.
 - **Compétitions** : tournois, rondes, appariements, résultats, compétitions par équipes.
-- **Parties** : enregistrer, importer, rejouer et analyser des parties ; PGN et FEN.
+- **ChessMoves** : les coups et le déroulement d'une partie, PGN et FEN. Rejouer une partie est
+  découpé plus haut (ADR 0029) ; enregistrer, importer et analyser des parties attendent un cas
+  d'usage.
 - **Intégrations** : Lichess, chess.com, retransmission en direct, moteur Stockfish.
 - **Entraînement** : tactique, stratégie, finales, ouvertures, jeu depuis une position.
 - **Notifications** des utilisateurs intéressés.
