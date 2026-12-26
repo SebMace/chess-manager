@@ -44,3 +44,9 @@ h2,
 legend {
   font-family: Georgia, "Times New Roman", serif;
 }
+
+/* The piece being dragged, which cm-chessboard draws directly in the body. */
+.cm-chessboard-draggable-piece {
+  scale: 1.2;
+  overflow: visible;
+}

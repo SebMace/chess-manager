@@ -4,6 +4,8 @@ Date : 2026-10-23
 
 ## Statut
 
+Priorité remplacée par [0032](0032-les-parties-sur-echiquier-deviennent-la-priorite.md).
+
 Acceptée. Remplace la priorité donnée à Chess Decision par
 [0020](0020-priorite-a-chess-decision.md).
 
