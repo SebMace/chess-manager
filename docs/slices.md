@@ -531,7 +531,8 @@ Les parties sont conservées en base, sans lien avec un club ni un utilisateur (
 - **État** : livrée. REST (`POST /api/games`), table `game` (migration `V17`, la `V16` étant prise
   par *Engage a team*), contrat et écran « Saisir une partie ».
 - **Copie sur l'ordinateur** : une fois la partie conservée, « Télécharger le PGN » en fait un
-  nouveau fichier. Le joueur utilise Safari, qui ne permet pas à une page de choisir un répertoire ni
+  nouveau fichier, nommé `nom_des_blancs_B_nom_des_noirs_N.pgn` (les espaces deviennent `_`, un nom
+  vide devient `Inconnu`). Le joueur utilise Safari, qui ne permet pas à une page de choisir un répertoire ni
   de compléter un fichier existant : ces deux options sont écartées (26 décembre 2026).
 
 ### Replay a game from its PGN

@@ -9,6 +9,9 @@ const STARTING_POSITION = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 
 type Notice = 'none' | 'illegal-move' | 'several-pieces' | 'failed';
 type Keeping = 'ready' | 'keeping' | 'kept' | 'failed';
 
+/** A player's name as part of a file name, without the spaces and the characters a file name cannot hold. */
+const inFileName = (name: string) => name.trim().replace(/[\s\\/:*?"<>|]+/g, '_') || 'Inconnu';
+
 @Component({
   selector: 'app-enter-game',
   imports: [ChessBoard],
@@ -72,7 +75,7 @@ type Keeping = 'ready' | 'keeping' | 'kept' | 'failed';
       @if (keeping() === 'kept') {
         <p role="status" class="success">
           La partie a été conservée.
-          <a [href]="pgnFile()" download="partie.pgn">Télécharger le PGN</a>
+          <a [href]="pgnFile()" [download]="pgnFileName()">Télécharger le PGN</a>
         </p>
       } @else if (keeping() === 'failed') {
         <p role="alert" class="notice">La partie n'a pas pu être conservée. Réessayez.</p>
@@ -99,6 +102,7 @@ export class EnterGame {
   protected readonly black = signal('');
   protected readonly result = signal<GameResult>('UNKNOWN');
   protected readonly keeping = signal<Keeping>('ready');
+  protected readonly pgnFileName = computed(() => `${inFileName(this.white())}_B_${inFileName(this.black())}_N.pgn`);
   private waiting = false;
   private readonly pgn = signal('');
   /** The PGN as a file the browser saves where it saves its downloads. */

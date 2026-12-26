@@ -113,7 +113,8 @@ Club Management nor Competition, and it depends on neither.
   stores nothing. *Keep a game* checks the moves again, then stores the complete PGN: the seven
   mandatory tags, the players' names and the result being the only ones asked for (`?` and
   `????.??.??` otherwise), and the moves closed by the result, `*` if unknown. The screen then lets
-  the player download that PGN.
+  the player download that PGN, in a file named `<white>_B_<black>_N.pgn` (`Inconnu` for a name left
+  blank).
 
 chesslib's SAN reader accepts a pawn that moves three squares, so the adapter plays a move only if it
 is among the legal moves of the position. The front-end holds no chess rule (ADR 0009): the

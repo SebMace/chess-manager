@@ -255,7 +255,6 @@ describe('EnterGame', () => {
     await press('Conserver la partie');
 
     expect(download()!.textContent).toContain('Télécharger le PGN');
-    expect(download()!.getAttribute('download')).toBe('partie.pgn');
     expect(decodeURIComponent(download()!.getAttribute('href')!.split(',')[1])).toBe(PGN);
   });
 
@@ -266,5 +265,19 @@ describe('EnterGame', () => {
     await move('e7', 'e5', entered(E4, E5));
 
     expect(download()).toBeNull();
+  });
+
+  it.each([
+    ['Alice Bernard', 'Hugo Dubois', 'Alice_Bernard_B_Hugo_Dubois_N.pgn'],
+    ['  Gaëlle ', 'a/b:c', 'Gaëlle_B_a_b_c_N.pgn'],
+    ['', '  ', 'Inconnu_B_Inconnu_N.pgn'],
+  ])('names the PGN file after the players "%s" and "%s"', async (white, black, file) => {
+    await move('e2', 'e4', entered(E4));
+    await type('Blancs', white);
+    await type('Noirs', black);
+
+    await press('Conserver la partie');
+
+    expect(download()!.getAttribute('download')).toBe(file);
   });
 });
