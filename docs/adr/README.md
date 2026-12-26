@@ -41,4 +41,7 @@ passe au statut « Remplacée par NNNN ».
 | [0024](0024-port-de-lecture-pour-une-liste.md) | Un port de lecture pour une liste qui joint plusieurs agrégats | Acceptée |
 | [0025](0025-saison-courante-en-configuration.md) | La saison courante est une constante de configuration | Acceptée |
 | [0027](0027-competition-contexte-distinct.md) | Compétition, un bounded context distinct de la gestion de club | Proposée |
-| [0028](0028-retour-a-la-vie-du-club.md) | Retour à la vie du club et aux compétitions | Acceptée |
+| [0028](0028-retour-a-la-vie-du-club.md) | Retour à la vie du club et aux compétitions | Acceptée, priorité remplacée par 0032 |
+| [0029](0029-chessmoves-contexte-distinct.md) | ChessMoves, un bounded context pour les coups et le déroulement d'une partie | Acceptée |
+| [0032](0032-les-parties-sur-echiquier-deviennent-la-priorite.md) | Les parties sur échiquier deviennent la priorité | Acceptée |
+| [0033](0033-cm-chessboard-pour-l-echiquier.md) | cm-chessboard pour l'échiquier à l'écran | Acceptée |

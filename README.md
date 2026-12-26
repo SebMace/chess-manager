@@ -90,6 +90,33 @@ its own domain.
 **Status.** This is a proposed architectural direction (ADR 0027, awaiting validation), not
 existing code yet.
 
+## Bounded context: ChessMoves
+
+ChessMoves handles the legality of chess moves and the course of a game: the position it starts
+from (the standard position, or a FEN given by the PGN) and the moves played since. Its first use
+case, *Replay a game from its PGN*, reads a PGN and returns every move with the position it leads
+to; it stores nothing. Its language (game, move, position, starting position) is that of neither
+Club Management nor Competition, and it depends on neither.
+
+- `chessmoves.domain` holds `Game`, which plays a move only if the rules allow it and keeps its
+  moves unchanged otherwise, the `Position` and `Move` value objects, and the `ChessRules`
+  interface that says what a move does to a position.
+- `chessmoves.ports` holds `PgnReader`, which only reads a text, and the `RecordedGame` it returns.
+  Whether the moves are legal is for the rules to say.
+- `chessmoves.chesslib` is the only package that knows [chesslib](https://github.com/bhlangonijr/chesslib)
+  (Apache 2.0, resolved from JitPack because it is not on Maven Central). It implements both
+  interfaces, and ArchUnit checks that nothing else depends on the library.
+- `chessmoves.replaygame` is the use case.
+
+chesslib's SAN reader accepts a pawn that moves three squares, so the adapter plays a move only if it
+is among the legal moves of the position. The front-end holds no chess rule (ADR 0009): the
+back-end will return the position after every move.
+
+**Status.** Validated architectural direction (ADR 0029), and the priority since ADR 0032. The
+first use case is delivered end to end: `POST /api/games/replay` and the screen `/games/replay`,
+whose board is drawn by [cm-chessboard](https://github.com/shaack/cm-chessboard) (ADR 0033) with
+the Wikimedia Commons pieces (CC BY-SA 3.0). See `docs/slices.md`.
+
 ## Planned bounded context: Craft Calendar
 
 Craft Calendar is a generic calendar and scheduling bounded context. Chess Manager is its first
@@ -748,7 +775,8 @@ and [Java coverage documentation](https://docs.sonarsource.com/sonarqube-cloud/e
 
 PIT 1.25.9, with its JUnit 5 plugin 1.2.3, checks whether tests detect small
 changes to production bytecode. Source files are not rewritten. It mutates every
-class in `clubmanagement` except the adapters (`rest`, `persistence`, `insee`) and runs
+class in `clubmanagement`, `competition` and `chessmoves` except the adapters (`rest`,
+`persistence`, `insee`; the `chesslib` adapter is mutated, its tests being fast) and runs
 every JUnit `*Tests` class against them, excluding `acceptance` (Cucumber repeats the
 use-case tests more slowly), `architecture` (ArchUnit checks dependencies, not behavior),
 and the adapter and `endtoend` tests (they start PostgreSQL, too slowly to run for each
@@ -804,6 +832,10 @@ ArchUnit 1.4.2 runs through JUnit Jupiter as a test-only dependency.
 
 The rules import compiled production classes, excluding test classes, and check
 dependencies such as field types, method signatures, annotations and calls.
+
+Four more rules apply the same checks to `chessmoves` (its domain, its core, which only
+`chessmoves.chesslib..` may leave to reach chesslib, and its slices), and keep `chessmoves` and
+`clubmanagement` independent of each other.
 
 Run the architecture rules with Maven on Java 26:
 

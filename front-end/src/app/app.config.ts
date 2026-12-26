@@ -1,6 +1,8 @@
 import { ApplicationConfig, provideBrowserGlobalErrorListeners } from '@angular/core';
 import { provideRouter } from '@angular/router';
 import { routes } from './app.routes';
+import { Games } from './chess-moves/ports/games';
+import { HttpGames } from './chess-moves/http/http-games';
 import { Clubs } from './club-management/ports/clubs';
 import { HttpClubs } from './club-management/http/http-clubs';
 import { Communes } from './club-management/ports/communes';
@@ -18,6 +20,7 @@ export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
     provideRouter(routes),
+    { provide: Games, useClass: HttpGames },
     { provide: Clubs, useClass: HttpClubs },
     { provide: Communes, useClass: HttpCommunes },
     { provide: Competitions, useClass: HttpCompetitions },

@@ -482,6 +482,108 @@
         "status": 201
       },
       "type": "Synchronous/HTTP"
+    },
+    {
+      "description": "the replay of a game",
+      "pending": false,
+      "request": {
+        "body": {
+          "content": {
+            "pgn": "1. Nf3 *"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "method": "POST",
+        "path": "/api/games/replay"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "moves": [
+              {
+                "position": "rnbqkbnr/pppppppp/8/8/8/5N2/PPPPPPPP/RNBQKB1R b KQkq - 1 1",
+                "san": "Nf3"
+              }
+            ],
+            "startingPosition": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "description": "the replay of a game with an illegal move",
+      "pending": false,
+      "request": {
+        "body": {
+          "content": {
+            "pgn": "1. Nf3 Nf6 2. e5 *"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "method": "POST",
+        "path": "/api/games/replay"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "illegalMove": "2. e5"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "status": 400
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "description": "the replay of a text that tells no game",
+      "pending": false,
+      "request": {
+        "body": {
+          "content": {
+            "pgn": "this is not a game"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "method": "POST",
+        "path": "/api/games/replay"
+      },
+      "response": {
+        "status": 400
+      },
+      "type": "Synchronous/HTTP"
     }
   ],
   "metadata": {

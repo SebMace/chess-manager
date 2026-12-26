@@ -18,9 +18,20 @@ class ArchitectureTests {
     private static final String LA_POSTE_ADAPTER = "clubmanagement.laposte..";
     private static final String COMPETITION_PERSISTENCE_ADAPTER = "competition.persistence..";
 
+    private static final String CHESSLIB_ADAPTER = "chessmoves.chesslib..";
+    private static final String CHESSLIB = "com.github.bhlangonijr..";
+
     private static final JavaClasses CLUB_MANAGEMENT = new ClassFileImporter()
             .withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)
             .importPackages("clubmanagement");
+
+    private static final JavaClasses CHESS_MOVES = new ClassFileImporter()
+            .withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)
+            .importPackages("chessmoves");
+
+    private static final JavaClasses BOTH_CONTEXTS = new ClassFileImporter()
+            .withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)
+            .importPackages("clubmanagement", "chessmoves");
 
     private static final JavaClasses COMPETITION = new ClassFileImporter()
             .withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)
@@ -78,6 +89,48 @@ class ArchitectureTests {
     }
 
     @Test
+    void chessmoves_domain_should_not_depend_on_slices_ports_or_infrastructure() {
+        noClasses().that().resideInAPackage("chessmoves.domain..")
+                .should().dependOnClassesThat(
+                        resideInAnyPackage("chessmoves..", "infrastructure..")
+                                .and(resideOutsideOfPackage("chessmoves.domain..")))
+                .because("the domain must remain independent of the slices, their ports and the infrastructure")
+                .check(CHESS_MOVES);
+    }
+
+    @Test
+    void chessmoves_core_should_not_depend_on_frameworks_chesslib_or_adapters() {
+        noClasses().that().resideInAPackage("chessmoves..")
+                .and().resideOutsideOfPackages(REST_ADAPTERS, CHESSLIB_ADAPTER)
+                .should().dependOnClassesThat()
+                .resideInAnyPackage("org.springframework..", "infrastructure..", CHESSLIB, REST_ADAPTERS,
+                        CHESSLIB_ADAPTER)
+                .because("only the chesslib adapter may know chesslib, and the core must not know Spring or the adapters")
+                .check(CHESS_MOVES);
+    }
+
+    @Test
+    void chessmoves_slices_should_not_depend_on_each_other() {
+        slices().matching("chessmoves.(*)..")
+                .should().notDependOnEachOther()
+                .ignoreDependency(alwaysTrue(), resideInAnyPackage("chessmoves.domain..", "chessmoves.ports.."))
+                .because("a slice relies only on the shared domain and ports, never on another slice")
+                .check(CHESS_MOVES);
+    }
+
+    @Test
+    void chessmoves_and_clubmanagement_should_not_depend_on_each_other() {
+        noClasses().that().resideInAPackage("chessmoves..")
+                .should().dependOnClassesThat().resideInAPackage("clubmanagement..")
+                .because("the bounded contexts share the JVM, never their model")
+                .check(BOTH_CONTEXTS);
+        noClasses().that().resideInAPackage("clubmanagement..")
+                .should().dependOnClassesThat().resideInAPackage("chessmoves..")
+                .because("the bounded contexts share the JVM, never their model")
+                .check(BOTH_CONTEXTS);
+    }
+
+    @Test
     void competition_should_not_depend_on_clubmanagement() {
         noClasses().that().resideInAPackage("competition..")
                 .should().dependOnClassesThat().resideInAPackage("clubmanagement..")
@@ -100,6 +153,18 @@ class ArchitectureTests {
                 .should().notDependOnEachOther()
                 .ignoreDependency(alwaysTrue(), resideInAnyPackage("competition.domain..", "competition.ports.."))
                 .because("a slice relies only on the shared domain and ports, never on another slice")
+                .check(COMPETITION);
+    }
+
+    @Test
+    void chessmoves_and_competition_should_not_depend_on_each_other() {
+        noClasses().that().resideInAPackage("chessmoves..")
+                .should().dependOnClassesThat().resideInAPackage("competition..")
+                .because("the bounded contexts share the JVM, never their model")
+                .check(CHESS_MOVES);
+        noClasses().that().resideInAPackage("competition..")
+                .should().dependOnClassesThat().resideInAPackage("chessmoves..")
+                .because("the bounded contexts share the JVM, never their model")
                 .check(COMPETITION);
     }
 }
