@@ -498,7 +498,7 @@ Demandé le 23 octobre 2026, devenu la priorité le 26 décembre 2026 (ADR 0032)
 
 | Slice | Package | Statut | Dépend de |
 |---|---|---|---|
-| Replay a game from its PGN | `chessmoves.replaygame` | prochaine : REST et écran | — |
+| Replay a game from its PGN | `chessmoves.replaygame` | livrée | — |
 | Enter a game move by move | à nommer | à venir | Replay a game from its PGN |
 | Keep a game | à nommer | à venir | Enter a game move by move |
 
@@ -522,8 +522,9 @@ Plus tard, sans rien construire aujourd'hui : dicter une partie, puis photograph
   test de caractérisation de `chesslib`, pour ne pas deviner sa convention.
 - **Couches** : acceptation, cas d'usage, adaptateur `chesslib`, REST, contrat et écran. Pas de
   persistance. L'écran est validé sur une maquette basse fidélité avant d'être codé (ADR 0009).
-- **État** : l'acceptation, le cas d'usage et les adaptateurs `chesslib` sont faits (cinq
-  scénarios, domaine, lecteur de PGN et règles). Restent REST, le contrat et l'écran.
+- **État** : livrée. REST (`POST /api/games/replay`, rien n'est conservé), contrat et écran « Rejouer
+  une partie » ; les coups sont affichés avec les initiales françaises des pièces. L'échiquier est
+  `cm-chessboard` (ADR 0033).
 - **Constaté en construisant**, avec `chesslib` 1.3.7 :
   - elle fonctionne sous Java 26 et amène `commons-lang3` en dépendance transitive ;
   - son lecteur de SAN accepte un pion qui avance de trois cases (`e5` depuis la position de
@@ -544,8 +545,6 @@ Plus tard, sans rien construire aujourd'hui : dicter une partie, puis photograph
   - un coup de pièce illégal est refusé par le lecteur de `chesslib` avec un message qui ne le
     nomme pas, alors qu'un pion illégal l'est par nos règles (« 2. e5 »). Écrire notre propre
     lecture du texte des coups, pour que les règles disent toujours laquelle est illégale ?
-  - l'échiquier de l'écran : un composant écrit pour le projet, ou une bibliothèque, ce qui
-    ajouterait une dépendance au front-end ?
 
 ## Thèmes, à découper le moment venu
 

@@ -113,8 +113,9 @@ is among the legal moves of the position. The front-end holds no chess rule (ADR
 back-end will return the position after every move.
 
 **Status.** Validated architectural direction (ADR 0029), and the priority since ADR 0032. The
-acceptance scenarios, the use case and the chesslib adapters are done; REST, the contract and the
-screen are not. See `docs/slices.md`.
+first use case is delivered end to end: `POST /api/games/replay` and the screen `/games/replay`,
+whose board is drawn by [cm-chessboard](https://github.com/shaack/cm-chessboard) (ADR 0033) with
+the Wikimedia Commons pieces (CC BY-SA 3.0). See `docs/slices.md`.
 
 ## Planned bounded context: Craft Calendar
 
