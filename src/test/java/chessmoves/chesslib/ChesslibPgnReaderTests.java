@@ -1,0 +1,68 @@
+package chessmoves.chesslib;
+
+import chessmoves.domain.Move;
+import chessmoves.domain.Position;
+import chessmoves.ports.PgnReader;
+import chessmoves.ports.RecordedGame;
+import chessmoves.ports.UnreadablePgn;
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+
+class ChesslibPgnReaderTests {
+    private final PgnReader reader = new ChesslibPgnReader();
+
+    @Test
+    void should_read_a_game_without_any_move_from_the_standard_position() {
+        RecordedGame game = reader.read("*");
+
+        assertEquals(new RecordedGame(Position.STANDARD, List.of()), game);
+    }
+
+    @Test
+    void should_read_the_moves_in_the_order_they_were_played() {
+        RecordedGame game = reader.read("1. Nf3 Nf6 *");
+
+        assertEquals(new RecordedGame(Position.STANDARD, List.of(new Move("Nf3"), new Move("Nf6"))), game);
+    }
+
+    @Test
+    void should_start_from_the_position_that_the_tags_give() {
+        RecordedGame game = reader.read("""
+                [SetUp "1"]
+                [FEN "8/P6k/8/8/8/8/8/K7 w - - 0 1"]
+
+                1. a8=Q *""");
+
+        assertEquals(new RecordedGame(new Position("8/P6k/8/8/8/8/8/K7 w - - 0 1"), List.of(new Move("a8=Q"))), game);
+    }
+
+    @Test
+    void should_keep_only_the_moves_of_the_main_line() {
+        RecordedGame game = reader.read("""
+                [Event "Casual"]
+                [Result "*"]
+
+                1. e4 {a comment} e5 $1 2. Nf3! Nc6?! (2... Nf6 3. Nxe5) 3. Bb5 *""");
+
+        assertEquals(List.of("e4", "e5", "Nf3", "Nc6", "Bb5"), game.moves().stream().map(Move::san).toList());
+    }
+
+    @Test
+    void should_refuse_a_text_that_tells_no_game() {
+        assertThrows(UnreadablePgn.class, () -> reader.read("this is not a game"));
+    }
+
+    @Test
+    void should_refuse_a_text_that_tells_several_games() {
+        assertThrows(UnreadablePgn.class, () -> reader.read("1. e4 e5 *\n\n1. d4 d5 *"));
+    }
+
+    @Test
+    void should_refuse_a_pgn_in_which_chesslib_finds_an_illegal_move_of_a_piece() {
+        assertThrows(UnreadablePgn.class, () -> reader.read("1. Nf3 Nf6 2. Ke2 *"));
+    }
+}
