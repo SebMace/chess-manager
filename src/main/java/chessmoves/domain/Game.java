@@ -28,6 +28,16 @@ public final class Game {
         playedMoves.add(new PlayedMove(move, rules.positionAfter(currentPosition(), move)));
     }
 
+    public void playOnBoard(BoardMove move, ChessRules rules) {
+        play(rules.written(currentPosition(), move), rules);
+    }
+
+    /** Plays the move of the only piece that can go to the square the player chose. */
+    public void playOnlyMoveTo(String square, BoardMove.Promotion promotion, ChessRules rules) {
+        String origin = rules.onlyOriginReaching(currentPosition(), square);
+        playOnBoard(new BoardMove(origin, square, promotion), rules);
+    }
+
     private Position currentPosition() {
         return playedMoves.isEmpty() ? startingPosition : playedMoves.getLast().position();
     }

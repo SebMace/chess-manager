@@ -1,8 +1,13 @@
 package chessmoves.chesslib;
 
+import chessmoves.domain.BoardMove;
 import chessmoves.domain.ChessRules;
+import chessmoves.domain.IllegalBoardMove;
+import chessmoves.domain.PromotionChoiceMissing;
 import chessmoves.domain.IllegalMove;
 import chessmoves.domain.Move;
+import chessmoves.domain.NoPieceReaches;
+import chessmoves.domain.SeveralPiecesReach;
 import chessmoves.domain.Position;
 import org.junit.jupiter.api.Test;
 
@@ -79,5 +84,82 @@ class ChesslibRulesTests {
                 () -> rules.positionAfter(Position.STANDARD, new Move("Qz9")));
 
         assertEquals("The move 1. Qz9 is illegal", refusal.getMessage());
+    }
+
+    @Test
+    void should_write_the_move_made_on_the_board() {
+        assertEquals(new Move("Nf3"), rules.written(Position.STANDARD, onBoard("g1", "f3")));
+    }
+
+    @Test
+    void should_refuse_squares_that_no_legal_move_joins() {
+        IllegalBoardMove refusal = assertThrows(IllegalBoardMove.class,
+                () -> rules.written(Position.STANDARD, onBoard("e2", "e5")));
+
+        assertEquals("The move from e2 to e5 is illegal", refusal.getMessage());
+    }
+
+    @Test
+    void should_say_which_knight_moves_when_two_can_reach_the_square() {
+        Position twoKnights = new Position("k7/8/8/8/8/8/8/1N2KN2 w - - 0 1");
+
+        assertEquals(new Move("Nbd2"), rules.written(twoKnights, onBoard("b1", "d2")));
+    }
+
+    @Test
+    void should_write_castling_when_the_king_moves_two_squares() {
+        Position beforeCastling = new Position("r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1");
+
+        assertEquals(new Move("O-O"), rules.written(beforeCastling, onBoard("e1", "g1")));
+    }
+
+    @Test
+    void should_mark_a_move_that_gives_checkmate() {
+        Position beforeMate = new Position("r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4");
+
+        assertEquals(new Move("Qxf7#"), rules.written(beforeMate, onBoard("h5", "f7")));
+    }
+
+    @Test
+    void should_ask_which_piece_a_pawn_becomes() {
+        Position beforePromotion = new Position("8/P6k/8/8/8/8/8/K7 w - - 0 1");
+
+        assertThrows(PromotionChoiceMissing.class, () -> rules.written(beforePromotion, onBoard("a7", "a8")));
+    }
+
+    @Test
+    void should_write_the_piece_a_pawn_becomes() {
+        Position beforePromotion = new Position("8/P6k/8/8/8/8/8/K7 w - - 0 1");
+
+        assertEquals(new Move("a8=N"),
+                rules.written(beforePromotion, new BoardMove("a7", "a8", BoardMove.Promotion.KNIGHT)));
+    }
+
+    @Test
+    void should_find_the_only_piece_that_reaches_a_square() {
+        Position afterC4C5 = new Position("rnbqkbnr/pp1ppppp/8/2p5/2P5/8/PP1PPPPP/RNBQKBNR w KQkq c6 0 2");
+
+        assertEquals("b1", rules.onlyOriginReaching(afterC4C5, "c3"));
+    }
+
+    @Test
+    void should_not_choose_between_two_pieces_that_reach_a_square() {
+        assertThrows(SeveralPiecesReach.class, () -> rules.onlyOriginReaching(Position.STANDARD, "c3"));
+    }
+
+    @Test
+    void should_say_that_no_piece_reaches_a_square() {
+        assertThrows(NoPieceReaches.class, () -> rules.onlyOriginReaching(Position.STANDARD, "e5"));
+    }
+
+    @Test
+    void should_count_the_promotions_of_one_pawn_as_one_piece() {
+        Position beforePromotion = new Position("8/P6k/8/8/8/8/8/K7 w - - 0 1");
+
+        assertEquals("a7", rules.onlyOriginReaching(beforePromotion, "a8"));
+    }
+
+    private static BoardMove onBoard(String from, String to) {
+        return new BoardMove(from, to, BoardMove.Promotion.NONE);
     }
 }

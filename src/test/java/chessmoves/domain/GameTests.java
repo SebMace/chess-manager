@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 import java.util.Map;
+import java.util.function.BiFunction;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -26,7 +27,7 @@ class GameTests {
     void should_record_a_move_with_the_position_the_rules_give() {
         Game game = Game.startingFrom(Position.STANDARD);
 
-        game.play(NF3, (position, move) -> AFTER_NF3);
+        game.play(NF3, leadingTo((position, move) -> AFTER_NF3));
 
         assertEquals(List.of(new PlayedMove(NF3, AFTER_NF3)), game.playedMoves());
     }
@@ -35,7 +36,7 @@ class GameTests {
     void should_play_each_move_from_the_position_the_previous_move_led_to() {
         Game game = Game.startingFrom(Position.STANDARD);
         Map<Position, Position> nextPosition = Map.of(Position.STANDARD, AFTER_NF3, AFTER_NF3, AFTER_NF6);
-        ChessRules rules = (position, move) -> nextPosition.get(position);
+        ChessRules rules = leadingTo((position, move) -> nextPosition.get(position));
 
         game.play(NF3, rules);
         game.play(NF6, rules);
@@ -46,14 +47,52 @@ class GameTests {
     @Test
     void should_keep_its_moves_when_the_rules_forbid_one() {
         Game game = Game.startingFrom(Position.STANDARD);
-        game.play(NF3, (position, move) -> AFTER_NF3);
-        ChessRules forbidding = (position, move) -> {
+        game.play(NF3, leadingTo((position, move) -> AFTER_NF3));
+        ChessRules forbidding = leadingTo((position, move) -> {
             throw new IllegalMove(position, move);
-        };
+        });
 
         IllegalMove refusal = assertThrows(IllegalMove.class, () -> game.play(new Move("e4"), forbidding));
 
         assertEquals("The move 1... e4 is illegal", refusal.getMessage());
         assertEquals(List.of(new PlayedMove(NF3, AFTER_NF3)), game.playedMoves());
+    }
+
+    @Test
+    void should_record_the_move_made_on_the_board_as_the_rules_write_it() {
+        Game game = Game.startingFrom(Position.STANDARD);
+        ChessRules rules = new ChessRules() {
+            public Position positionAfter(Position position, Move move) {
+                return AFTER_NF3;
+            }
+
+            public String onlyOriginReaching(Position position, String square) {
+                throw new AssertionError("No square is chosen here");
+            }
+
+            public Move written(Position position, BoardMove move) {
+                return NF3;
+            }
+        };
+
+        game.playOnBoard(new BoardMove("g1", "f3", BoardMove.Promotion.NONE), rules);
+
+        assertEquals(List.of(new PlayedMove(NF3, AFTER_NF3)), game.playedMoves());
+    }
+
+    private static ChessRules leadingTo(BiFunction<Position, Move, Position> nextPosition) {
+        return new ChessRules() {
+            public Position positionAfter(Position position, Move move) {
+                return nextPosition.apply(position, move);
+            }
+
+            public String onlyOriginReaching(Position position, String square) {
+                throw new AssertionError("No square is chosen here");
+            }
+
+            public Move written(Position position, BoardMove move) {
+                throw new AssertionError("No move is made on the board here");
+            }
+        };
     }
 }

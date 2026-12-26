@@ -1,19 +1,9 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { ChessBoard, Orientation } from '../board/chess-board';
+import { inFrench, numbered } from '../notation/notation';
 import { Games, Replay } from '../ports/games';
 
 type Outcome = Replay | { kind: 'none' } | { kind: 'empty' } | { kind: 'failed' };
-
-/** The French initials of the pieces: Roi, Dame, Tour, Fou, Cavalier. */
-const FRENCH_PIECES: Record<string, string> = { K: 'R', Q: 'D', R: 'T', B: 'F', N: 'C' };
-
-const inFrench = (san: string) => san.replace(/[KQRBN]/g, (piece) => FRENCH_PIECES[piece]);
-
-/** The move as a score sheet numbers it from the position it was played from. */
-const numbered = (positionBefore: string, san: string) => {
-  const [, side, , , , moveNumber] = positionBefore.split(' ');
-  return `${moveNumber}${side === 'b' ? '...' : '.'} ${san}`;
-};
 
 @Component({
   selector: 'app-replay-game',
