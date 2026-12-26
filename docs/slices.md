@@ -504,6 +504,10 @@ Demandé le 23 octobre 2026, devenu la priorité le 26 décembre 2026 (ADR 0032)
 
 Plus tard, sans rien construire aujourd'hui : dicter une partie, puis photographier sa feuille.
 
+**Lire avec tolérance, écrire strictement.** Un PGN collé sans résultat est accepté à la lecture.
+Une partie conservée (*Keep a game*) devra s'écrire au format PGN complet : la suite des coups se
+termine toujours par son résultat (`1-0`, `0-1`, `1/2-1/2`), ou `*` s'il est inconnu.
+
 ### Replay a game from its PGN
 
 - **Intention** : le joueur colle le PGN d'une partie et la parcourt coup par coup, de sa position

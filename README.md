@@ -775,7 +775,8 @@ and [Java coverage documentation](https://docs.sonarsource.com/sonarqube-cloud/e
 
 PIT 1.25.9, with its JUnit 5 plugin 1.2.3, checks whether tests detect small
 changes to production bytecode. Source files are not rewritten. It mutates every
-class in `clubmanagement` except the adapters (`rest`, `persistence`, `insee`) and runs
+class in `clubmanagement`, `competition` and `chessmoves` except the adapters (`rest`,
+`persistence`, `insee`; the `chesslib` adapter is mutated, its tests being fast) and runs
 every JUnit `*Tests` class against them, excluding `acceptance` (Cucumber repeats the
 use-case tests more slowly), `architecture` (ArchUnit checks dependencies, not behavior),
 and the adapter and `endtoend` tests (they start PostgreSQL, too slowly to run for each

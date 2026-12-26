@@ -196,6 +196,7 @@
                     <targetClasses>
                         <param>clubmanagement.*</param>
                         <param>competition.*</param>
+                        <param>chessmoves.*</param>
                     </targetClasses>
                     <excludedClasses>
                         <param>clubmanagement.*.rest.*</param>
@@ -203,6 +204,7 @@
                         <param>clubmanagement.insee.*</param>
                         <param>competition.*.rest.*</param>
                         <param>competition.persistence.*</param>
+                        <param>chessmoves.*.rest.*</param>
                     </excludedClasses>
                     <targetTests>
                         <param>*Tests</param>
