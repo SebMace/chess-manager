@@ -106,14 +106,15 @@ Club Management nor Competition, and it depends on neither.
 - `chessmoves.chesslib` is the only package that knows [chesslib](https://github.com/bhlangonijr/chesslib)
   (Apache 2.0, resolved from JitPack because it is not on Maven Central). It implements both
   interfaces, and ArchUnit checks that nothing else depends on the library.
-- `chessmoves.replaygame` is the use case.
+- `chessmoves.replaygame` and `chessmoves.entergame` are the use cases. *Enter a game move by move*
+  writes down the move made on the board after those already entered; it stores nothing.
 
 chesslib's SAN reader accepts a pawn that moves three squares, so the adapter plays a move only if it
 is among the legal moves of the position. The front-end holds no chess rule (ADR 0009): the
 back-end will return the position after every move.
 
-**Status.** Validated architectural direction (ADR 0029), and the priority since ADR 0032. The
-first use case is delivered end to end: `POST /api/games/replay` and the screen `/games/replay`,
+**Status.** Validated architectural direction (ADR 0029), and the priority since ADR 0032. Both
+use cases are delivered end to end: `POST /api/games/moves` with the screen `/games/enter`, and `POST /api/games/replay` and the screen `/games/replay`,
 whose board is drawn by [cm-chessboard](https://github.com/shaack/cm-chessboard) (ADR 0033) with
 the Wikimedia Commons pieces (CC BY-SA 3.0). See `docs/slices.md`.
 

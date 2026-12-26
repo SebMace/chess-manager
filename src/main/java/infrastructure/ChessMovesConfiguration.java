@@ -2,6 +2,8 @@ package infrastructure;
 
 import chessmoves.chesslib.ChesslibPgnReader;
 import chessmoves.chesslib.ChesslibRules;
+import chessmoves.entergame.EnterGame;
+import chessmoves.entergame.rest.EnterGameController;
 import chessmoves.replaygame.ReplayGame;
 import chessmoves.replaygame.rest.ReplayGameController;
 import org.springframework.context.annotation.Bean;
@@ -17,5 +19,15 @@ class ChessMovesConfiguration {
     @Bean
     ReplayGameController replayGameController(ReplayGame replayGame) {
         return new ReplayGameController(replayGame);
+    }
+
+    @Bean
+    EnterGame enterGame() {
+        return new EnterGame(new ChesslibRules());
+    }
+
+    @Bean
+    EnterGameController enterGameController(EnterGame enterGame) {
+        return new EnterGameController(enterGame);
     }
 }

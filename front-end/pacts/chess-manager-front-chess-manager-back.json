@@ -4,6 +4,99 @@
   },
   "interactions": [
     {
+      "description": "a move made on the board",
+      "pending": false,
+      "request": {
+        "body": {
+          "content": {
+            "from": "e2",
+            "moves": [],
+            "promotion": "NONE",
+            "to": "e4"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "method": "POST",
+        "path": "/api/games/moves"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "moves": [
+              {
+                "position": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1",
+                "san": "e4"
+              }
+            ],
+            "startingPosition": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "description": "a pawn reaching the last rank",
+      "pending": false,
+      "request": {
+        "body": {
+          "content": {
+            "from": "b7",
+            "moves": [
+              "b4",
+              "a5",
+              "bxa5",
+              "Nc6",
+              "a6",
+              "Nf6",
+              "axb7",
+              "Ng8"
+            ],
+            "promotion": "NONE",
+            "to": "a8"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "method": "POST",
+        "path": "/api/games/moves"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "refusal": "promotion-required"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "status": 400
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
       "description": "a request for the clubs of a committee",
       "pending": false,
       "providerStates": [
@@ -263,6 +356,165 @@
           }
         },
         "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "description": "a square that no piece reaches",
+      "pending": false,
+      "request": {
+        "body": {
+          "content": {
+            "moves": [],
+            "promotion": "NONE",
+            "to": "e5"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "method": "POST",
+        "path": "/api/games/moves/to"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "refusal": "no-piece"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "status": 400
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "description": "a square that one piece reaches",
+      "pending": false,
+      "request": {
+        "body": {
+          "content": {
+            "moves": [],
+            "promotion": "NONE",
+            "to": "e4"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "method": "POST",
+        "path": "/api/games/moves/to"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "moves": [
+              {
+                "position": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1",
+                "san": "e4"
+              }
+            ],
+            "startingPosition": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "description": "a square that several pieces reach",
+      "pending": false,
+      "request": {
+        "body": {
+          "content": {
+            "moves": [],
+            "promotion": "NONE",
+            "to": "c3"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "method": "POST",
+        "path": "/api/games/moves/to"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "refusal": "several-pieces"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "status": 400
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "description": "an illegal move made on the board",
+      "pending": false,
+      "request": {
+        "body": {
+          "content": {
+            "from": "e2",
+            "moves": [],
+            "promotion": "NONE",
+            "to": "e5"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "method": "POST",
+        "path": "/api/games/moves"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "refusal": "illegal-move"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "status": 400
       },
       "type": "Synchronous/HTTP"
     },

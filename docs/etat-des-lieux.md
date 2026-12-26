@@ -7,7 +7,8 @@ Au 26 décembre 2026. Décrit `main`, avec la première slice des parties d'éch
 - Une application web pour la vie d'un club d'échecs : un back-end Java, un front-end Angular, une
   base PostgreSQL.
 - La gestion de club fonctionne en grande partie. Les compétitions sont commencées.
-- On peut rejouer une partie d'échecs sur un échiquier à partir de son PGN.
+- On peut rejouer une partie d'échecs sur un échiquier à partir de son PGN, et en saisir une coup par
+  coup (sans la conserver).
 
 ## Ce que l'on peut faire à l'écran
 
@@ -20,6 +21,7 @@ Au 26 décembre 2026. Décrit `main`, avec la première slice des parties d'éch
 | `/competitions` | voir les compétitions de la saison |
 | `/competitions/new` | créer une compétition |
 | `/games/replay` | rejouer une partie |
+| `/games/enter` | saisir une partie |
 
 Existent dans le code, sans écran : enregistrer et modifier une personne, un prospect, une licence,
 un partenariat ; reconnaître un joueur externe.
@@ -72,6 +74,7 @@ Dans chaque contexte : `domain` porte les règles, un dossier par cas d'usage (p
 
 - `Game` : une position de départ et les coups joués. Un coup n'est ajouté que s'il est légal.
 - `ReplayGame` : lit un PGN et donne la position après chaque coup. Rien n'est conservé.
+- `EnterGame` : écrit le coup joué sur l'échiquier après ceux déjà saisis. Rien n'est conservé.
 - La bibliothèque `chesslib` fait les règles, derrière un adaptateur.
 - L'échiquier à l'écran est `cm-chessboard` (ADR 0033).
 
@@ -81,6 +84,6 @@ Décidé le 26 décembre 2026 (ADR 0032) : lire
 et écrire des parties sur un échiquier.
 
 1. Rejouer une partie à partir de son PGN (fait).
-2. Saisir une partie coup par coup.
+2. Saisir une partie coup par coup (fait).
 3. Conserver une partie.
 4. Plus tard : dicter, puis photographier la feuille de partie.
