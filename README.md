@@ -3,6 +3,45 @@
 Chess Manager is a learning project built progressively with Domain-Driven Design,
 Test-Driven Development and Clean / Hexagonal Architecture principles.
 
+## Quick start: relaunch the back-end
+
+To see in the front-end what you have just developed, restart the back-end from the checkout that
+holds your changes: the main checkout or a worktree such as `../chess-manager-<topic>`. The
+back-end does not reload itself, so every change to the Java code needs a restart.
+
+1. **Check the prerequisites.** A running Docker engine (`docker version` must show a Server
+   section) and Java 26 (`mvn -version`).
+2. **Stop the back-end that is running** with Ctrl+C in its terminal. Only one back-end can listen
+   on port 8080, and the front-end always talks to that port. If another checkout still holds it,
+   find the process and stop it:
+
+   ```sh
+   lsof -nP -iTCP:8080 -sTCP:LISTEN
+   kill <PID>
+   ```
+
+3. **Start the back-end** from the root of the checkout:
+
+   ```sh
+   mvn spring-boot:run
+   ```
+
+   It is ready when the log shows `Started ChessManagerApplication`, a few seconds later. Spring
+   Boot starts the PostgreSQL container itself, Flyway applies any new migration, and the `dev`
+   profile resets the demonstration data (see [Run the application locally](#run-the-application-locally)).
+4. **Start the front-end** in a second terminal if it is not already running (`npm ci` the first
+   time):
+
+   ```sh
+   cd front-end
+   npm start
+   ```
+
+5. **Open <http://localhost:4200>.** The data was reset and the clubs got new identifiers, so a
+   screen opened before the restart (`/clubs/<id>/members`, for example) no longer finds its
+   club: go back to the home page and pick the club again. The front-end reloads its own changes
+   by itself and does not need a restart.
+
 ## Product direction: club life and competitions
 
 Chess Manager is first a tool for the life of a chess club: its members and their licenses, its
@@ -399,6 +438,48 @@ already registered, or an unknown club, is refused by the database, so the answe
 see the open questions in `docs/slices.md`. As everywhere, nothing checks yet that the caller is
 an administrator.
 
+## Competitions
+
+*Create a competition* and *Consult the competitions of the season* are the first two slices of the
+proposed Competition context (ADR 0027). So far the application creates a competition and lists the
+competitions of the current season, through two screens of the front-end. A competition cannot be
+opened on its own yet.
+
+- A competition has a name, the Ligue that organizes it and a number of boards per team. Its
+  season is the current season of the application (ADR 0025).
+- The number of boards is strictly positive: a request with fewer than one board, or with none, is
+  refused with 400 (`CompetitionNeedsAtLeastOneBoard`).
+- The Ligue is designated by its name for now. Choosing it from a list will come with a slice of
+  club management.
+- A request without a name or without an organizing Ligue is refused with 400. An empty name or
+  Ligue is not refused yet.
+- The list shows the current season (ADR 0025) and, under it, the competitions of that season only,
+  sorted by name then by Ligue, ignoring accents and capitals. A season without any competition is
+  still shown, with an empty list. A competition has no identifier in the list yet: no screen needs
+  it.
+- The `competition` table has no foreign key to the club tables, and the `dev` profile empties it at
+  each start.
+
+```
+POST /api/competitions   {"name": "Nationale 4", "organizingLeague": "Centre-Val de Loire",
+                          "boards": 6}
+                         →  201 Created, Location: /api/competitions/<id>
+```
+
+```
+GET /api/competitions    →  200 {"season": {"yearBegin": 2026, "yearEnd": 2027},
+                                 "competitions": [{"name": "Nationale 4",
+                                                   "organizingLeague": "Centre-Val de Loire",
+                                                   "boards": 6}]}
+```
+
+No endpoint serves that `Location` yet. The Pact contract records both interactions, stated by
+`front-end/src/app/competition/http/http-competitions.spec.ts`: for the creation the front-end
+relies on the 201 only, and treats any other answer as a failure; for the list it relies on the
+season and, for each competition, its name, its organizing Ligue and its boards, after the provider
+state "the competition Nationale 4 of the Centre-Val de Loire league is created for the current
+season". As everywhere, nothing checks yet that the caller is an administrator.
+
 ## Front-end (Angular)
 
 The Angular 22 application in `front-end/` is a separate npm project, not built by Maven.
@@ -410,7 +491,13 @@ list leads to its opening hours: the administrator sees the sessions already def
 removes sessions, and saves them all at once. Each club of the list also leads to its members: one
 screen shows the members of the club, with their Elo, and registers a licensed player with their
 first name, last name, FFE identifier, license type and, optionally, Elo, then tells the
-administrator that they are now a member and shows them in the list. It needs Node.js 22.22, 24.15 or 26 and npm.
+administrator that they are now a member and shows them in the list. Another link, "Créer une
+compétition", leads to the screen that creates a competition from its name, its organizing Ligue and
+its number of boards, at `/competitions/new`: it asks for a missing name or Ligue and for a whole
+number of boards of at least 1, then tells the administrator whether the competition has been
+created. The link "Compétitions" leads to the competitions of the current season, at
+`/competitions`: the season in the heading, then each competition with its Ligue and its number of
+boards, or a notice when the season has none. It needs Node.js 22.22, 24.15 or 26 and npm.
 
 | File | Role |
 |---|---|
@@ -427,11 +514,16 @@ administrator that they are now a member and shows them in the list. It needs No
 | `src/app/club-management/ports/communes.ts` | `Communes` port: the communes of a departmental committee. |
 | `src/app/club-management/http/http-clubs.ts` | `HttpClubs` adapter: implements `Clubs` over the REST API. |
 | `src/app/club-management/http/http-communes.ts` | `HttpCommunes` adapter: implements `Communes` over the REST API. |
-| `src/app/app.routes.ts` | The clubs of a committee at `/`, the creation of a club at `/clubs/new`, the opening hours of a club at `/clubs/<id>/opening-hours`, the members of a club at `/clubs/<id>/members`. |
-| `src/app/app.config.ts` | Provides the router and wires `Clubs`, `Communes`, `Members` and `OpeningHours` to their HTTP adapters. |
+| `src/app/competition/create-competition/create-competition.ts` | `CreateCompetition` component: the form and the creation outcome. |
+| `src/app/competition/competitions-of-season/competitions-of-season.ts` | `CompetitionsOfSeason` component: the season and its competitions. |
+| `src/app/competition/ports/competitions.ts` | `Competitions` port: what the competition screens need, with no HTTP detail. |
+| `src/app/competition/http/http-competitions.ts` | `HttpCompetitions` adapter: implements `Competitions` over the REST API. |
+| `src/app/app.routes.ts` | The clubs of a committee at `/`, the creation of a club at `/clubs/new`, the opening hours of a club at `/clubs/<id>/opening-hours`, the members of a club at `/clubs/<id>/members`, the competitions of the season at `/competitions`, the creation of a competition at `/competitions/new`. |
+| `src/app/app.config.ts` | Provides the router and wires `Clubs`, `Communes`, `Competitions`, `Members` and `OpeningHours` to their HTTP adapters. |
 
 As in the back-end, each slice has its own folder named after its use case (`create-club`);
-the ports and their HTTP adapters are shared by the slices of Club Management.
+the ports and their HTTP adapters are shared by the slices of a bounded context (`club-management`,
+`competition`).
 
 The front-end holds no business rule; they stay in the back-end.
 
@@ -462,7 +554,7 @@ npm run build
 The front-end and the back-end are checked against a shared contract with
 [Pact](https://docs.pact.io/) (consumer-driven: the front-end states what it uses).
 
-- **Consumer side**: the specs of the HTTP adapters (`front-end/src/app/club-management/http/*.spec.ts`)
+- **Consumer side**: the specs of the HTTP adapters (`front-end/src/app/*/http/*.spec.ts`)
   run the real adapter against the Pact mock server and record each interaction in
   `front-end/pacts/chess-manager-front-chess-manager-back.json`. This file is committed.
   These specs share `front-end/src/testing/front-end-contract.ts`, so that they all write to
