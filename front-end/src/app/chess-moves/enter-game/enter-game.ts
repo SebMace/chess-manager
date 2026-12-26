@@ -1,12 +1,13 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { ChessBoard, Orientation, SquaresMove } from '../board/chess-board';
 import { inFrench, numbered } from '../notation/notation';
-import { Entry, Games, PlayedMove, Promotion } from '../ports/games';
+import { Entry, GameResult, Games, PlayedMove, Promotion } from '../ports/games';
 import { Observable } from 'rxjs';
 
 const STARTING_POSITION = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 
 type Notice = 'none' | 'illegal-move' | 'several-pieces' | 'failed';
+type Keeping = 'ready' | 'keeping' | 'kept' | 'failed';
 
 @Component({
   selector: 'app-enter-game',
@@ -54,6 +55,28 @@ type Notice = 'none' | 'illegal-move' | 'several-pieces' | 'failed';
           }
         </ol>
       </div>
+      @if (writtenMoves().length) {
+        <form class="keep" aria-label="Conserver la partie" (submit)="keep($event)">
+          <label>Blancs <input type="text" [value]="white()" (input)="nameWhite($event)" /></label>
+          <label>Noirs <input type="text" [value]="black()" (input)="nameBlack($event)" /></label>
+          <label>Résultat
+            <select (change)="tellResult($event)">
+              @for (choice of results; track choice.result) {
+                <option [value]="choice.result" [selected]="choice.result === result()">{{ choice.name }}</option>
+              }
+            </select>
+          </label>
+          <button type="submit" [disabled]="keeping() === 'keeping' || keeping() === 'kept'">Conserver la partie</button>
+        </form>
+      }
+      @if (keeping() === 'kept') {
+        <p role="status" class="success">
+          La partie a été conservée.
+          <a [href]="pgnFile()" download="partie.pgn">Télécharger le PGN</a>
+        </p>
+      } @else if (keeping() === 'failed') {
+        <p role="alert" class="notice">La partie n'a pas pu être conservée. Réessayez.</p>
+      }
       @if (notice() === 'illegal-move') {
         <p role="alert" class="notice">Ce coup est illégal.</p>
       } @else if (notice() === 'several-pieces') {
@@ -72,7 +95,23 @@ export class EnterGame {
   protected readonly promoting = signal<((promotion: Promotion) => Observable<Entry>) | undefined>(undefined);
   protected readonly redraw = signal(0);
   private readonly moves = signal<PlayedMove[]>([]);
+  protected readonly white = signal('');
+  protected readonly black = signal('');
+  protected readonly result = signal<GameResult>('UNKNOWN');
+  protected readonly keeping = signal<Keeping>('ready');
   private waiting = false;
+  private readonly pgn = signal('');
+  /** The PGN as a file the browser saves where it saves its downloads. */
+  protected readonly pgnFile = computed(
+    () => `data:application/x-chess-pgn;charset=utf-8,${encodeURIComponent(this.pgn())}`,
+  );
+
+  protected readonly results: { result: GameResult; name: string }[] = [
+    { result: 'UNKNOWN', name: 'Inconnu' },
+    { result: 'WHITE_WINS', name: '1-0' },
+    { result: 'BLACK_WINS', name: '0-1' },
+    { result: 'DRAW', name: '½-½' },
+  ];
 
   protected readonly pieces: { promotion: Promotion; name: string }[] = [
     { promotion: 'QUEEN', name: 'Dame' },
@@ -110,11 +149,47 @@ export class EnterGame {
   protected takeBack(): void {
     this.forgetPending();
     this.moves.update((moves) => moves.slice(0, -1));
+    this.keeping.set('ready');
   }
 
   protected startOver(): void {
     this.forgetPending();
     this.moves.set([]);
+    this.white.set('');
+    this.black.set('');
+    this.result.set('UNKNOWN');
+    this.keeping.set('ready');
+  }
+
+  protected nameWhite(event: Event): void {
+    this.white.set((event.target as HTMLInputElement).value);
+    this.keeping.set('ready');
+  }
+
+  protected nameBlack(event: Event): void {
+    this.black.set((event.target as HTMLInputElement).value);
+    this.keeping.set('ready');
+  }
+
+  protected tellResult(event: Event): void {
+    this.result.set((event.target as HTMLSelectElement).value as GameResult);
+    this.keeping.set('ready');
+  }
+
+  protected keep(event: Event): void {
+    event.preventDefault();
+    this.keeping.set('keeping');
+    const game = { moves: this.sans(), white: this.white(), black: this.black(), result: this.result() };
+    // An answer that comes after the game has changed says nothing of the game on screen.
+    const stillShown = () => this.keeping() === 'keeping';
+    this.games.keep(game).subscribe({
+      next: (pgn) => {
+        if (!stillShown()) return;
+        this.pgn.set(pgn);
+        this.keeping.set('kept');
+      },
+      error: () => stillShown() && this.keeping.set('failed'),
+    });
   }
 
   protected turnAround(): void {
@@ -141,8 +216,10 @@ export class EnterGame {
     ask(promotion).subscribe({
       next: (entry) => {
         this.waiting = false;
-        if (entry.kind === 'entered') this.moves.set(entry.game.moves);
-        else if (entry.kind === 'promotion-required') this.promoting.set(ask);
+        if (entry.kind === 'entered') {
+          this.moves.set(entry.game.moves);
+          this.keeping.set('ready');
+        } else if (entry.kind === 'promotion-required') this.promoting.set(ask);
         else this.refuse(entry.kind === 'no-piece' ? 'none' : entry.kind);
       },
       error: () => {

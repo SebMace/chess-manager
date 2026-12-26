@@ -5,6 +5,10 @@ import clubmanagement.domain.club.vo.ClubId;
 import clubmanagement.domain.club.vo.Session;
 import clubmanagement.ports.ClubCalendar;
 import clubmanagement.ports.ClubRepository;
+import chessmoves.domain.GameResult;
+import chessmoves.domain.Move;
+import chessmoves.domain.Players;
+import chessmoves.keepgame.KeepGame;
 import clubmanagement.createclub.CreateClub;
 import competition.createcompetition.CreateCompetition;
 import competition.domain.League;
@@ -54,6 +58,8 @@ class DevelopmentDataTests {
     private final RegisterNewMember registerNewMember;
     private final MembersOfClub membersOfClub;
     private final CreateCompetition createCompetition;
+    @Autowired
+    private KeepGame keepGame;
 
     /** Eight clubs, so that an interclub competition can be played in seven rounds. */
     private static final int CLUBS = 8;
@@ -200,6 +206,15 @@ class DevelopmentDataTests {
         assertEquals(CLUBS, jdbc.sql("SELECT count(*) FROM club").query(Integer.class).single());
         assertEquals(CLUBS * PLAYERS_PER_CLUB, jdbc.sql("SELECT count(*) FROM person").query(Integer.class).single());
         assertEquals(0, jdbc.sql("SELECT count(*) FROM person WHERE ffe_id = 'K58213'").query(Integer.class).single());
+    }
+
+    @Test
+    void the_games_kept_survive_a_start() {
+        keepGame.keep(List.of(new Move("e4")), new Players("Alice", "Hugo"), GameResult.UNKNOWN);
+
+        developmentData.run(null);
+
+        assertEquals(1, jdbc.sql("SELECT count(*) FROM game").query(Integer.class).single());
     }
 
     @Test

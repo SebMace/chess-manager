@@ -1,3 +1,4 @@
+import { MatchersV3 } from '@pact-foundation/pact';
 import { firstValueFrom } from 'rxjs';
 import { adapterAgainst, frontEndContract } from '../../../testing/front-end-contract';
 import { HttpGames } from './http-games';
@@ -110,4 +111,16 @@ describe('HttpGames', () => {
       .executeTest(async (mockServer) => {
         await expect(choose(mockServer.url, [], 'e5')).resolves.toEqual({ kind: 'no-piece' });
       }));
+
+  it('keeps a game', () => {
+    const game = { moves: ['e4'], white: 'Alice Bernard', black: 'Hugo Dubois', result: 'WHITE_WINS' } as const;
+    return frontEndContract
+      .addInteraction()
+      .uponReceiving('a game to keep')
+      .withRequest('POST', '/api/games', (request) => request.jsonBody(game))
+      .willRespondWith(201, (response) => response.jsonBody({ pgn: MatchersV3.string('1. e4 1-0') }))
+      .executeTest(async (mockServer) => {
+        await expect(firstValueFrom(adapterAgainst(HttpGames, mockServer.url).keep(game))).resolves.toBe('1. e4 1-0');
+      });
+  });
 });

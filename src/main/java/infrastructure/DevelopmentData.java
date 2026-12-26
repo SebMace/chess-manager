@@ -23,7 +23,8 @@ import java.util.Random;
  * Fictitious clubs and players for local development, created through the use cases so that they follow
  * the domain rules. Each start empties the tables first, so that every run begins from the same data. Entirely
  * fictitious: real club names, FFE identifiers and people are FFE or personal data. The identifiers start with
- * DEMO so that they cannot be mistaken for real ones.
+ * DEMO so that they cannot be mistaken for real ones. The games kept are the player's own: they are never emptied
+ * (ADR 0034).
  * <p>
  * Eight clubs of ten players each: an interclub competition between them takes seven rounds.
  */

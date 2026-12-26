@@ -34,10 +34,22 @@ export type Entry =
   | { kind: 'several-pieces' }
   | { kind: 'no-piece' };
 
+export type GameResult = 'WHITE_WINS' | 'BLACK_WINS' | 'DRAW' | 'UNKNOWN';
+
+/** A game entered, with what the player says of it; a name left blank is unknown. */
+export interface GameToKeep {
+  moves: readonly string[];
+  white: string;
+  black: string;
+  result: GameResult;
+}
+
 /** Port: the games. */
 export abstract class Games {
   abstract replay(pgn: string): Observable<Replay>;
   abstract enter(moves: string[], move: BoardMove): Observable<Entry>;
   /** Moves the only piece that can go to the square chosen. */
   abstract enterTo(moves: string[], to: string, promotion: Promotion): Observable<Entry>;
+  /** Keeps the game and answers with the PGN kept. */
+  abstract keep(game: GameToKeep): Observable<string>;
 }

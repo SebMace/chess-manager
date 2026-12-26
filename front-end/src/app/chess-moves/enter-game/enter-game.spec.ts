@@ -3,7 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Observable, of, throwError } from 'rxjs';
 import { EnterGame } from './enter-game';
 import { ChessBoard, Orientation, SquaresMove } from '../board/chess-board';
-import { BoardMove, Entry, Games } from '../ports/games';
+import { BoardMove, Entry, GameToKeep, Games } from '../ports/games';
 
 /** Stands for the drawing of the board, which needs a real browser. */
 @Component({ selector: 'app-chess-board', template: '' })
@@ -21,6 +21,7 @@ const AFTER_E4 = 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1';
 const AFTER_E5 = 'rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq e6 0 2';
 const E4 = { san: 'e4', position: AFTER_E4 };
 const E5 = { san: 'e5', position: AFTER_E5 };
+const PGN = '[White "Gaëlle"]\n\n1. e4 *\n';
 const entered = (...moves: (typeof E4)[]): Observable<Entry> =>
   of<Entry>({ kind: 'entered', game: { startingPosition: START, moves } });
 
@@ -30,16 +31,21 @@ describe('EnterGame', () => {
   let answer: Observable<Entry>;
   let asked: [string[], BoardMove][];
   let chosen: [string[], string, string][];
+  let kept: GameToKeep[];
+  let keeping: Observable<string>;
 
   beforeEach(async () => {
     asked = [];
     chosen = [];
+    kept = [];
+    keeping = of(PGN);
     TestBed.configureTestingModule({
       providers: [{
         provide: Games,
         useValue: {
           enter: (moves: string[], move: BoardMove) => (asked.push([moves, move]), answer),
           enterTo: (moves: string[], to: string, promotion: string) => (chosen.push([moves, to, promotion]), answer),
+          keep: (game: GameToKeep) => (kept.push(game), keeping),
         },
       }],
     });
@@ -174,5 +180,91 @@ describe('EnterGame', () => {
     await move('e2', 'e5', of<Entry>({ kind: 'illegal-move' }));
 
     expect(board().redraw()).toBeGreaterThan(before);
+  });
+
+  const type = async (label: string, value: string) => {
+    const field = Array.from(page.querySelectorAll('label'))
+      .find((candidate) => candidate.textContent?.trim().startsWith(label))!
+      .querySelector<HTMLInputElement | HTMLSelectElement>('input, select')!;
+    field.value = value;
+    field.dispatchEvent(new Event(field instanceof HTMLSelectElement ? 'change' : 'input'));
+    await fixture.whenStable();
+  };
+
+  const keepButton = () => Array.from(page.querySelectorAll('button'))
+    .find((candidate) => candidate.textContent?.trim() === 'Conserver la partie');
+
+  it('offers to keep the game once a move is played', async () => {
+    expect(keepButton()).toBeUndefined();
+
+    await move('e2', 'e4', entered(E4));
+
+    expect(keepButton()).toBeDefined();
+  });
+
+  it('keeps the game with the names of its players and its result', async () => {
+    await enterTwoMoves();
+    await type('Blancs', 'Alice Bernard');
+    await type('Noirs', 'Hugo Dubois');
+    await type('Résultat', 'DRAW');
+
+    await press('Conserver la partie');
+
+    expect(kept).toEqual([{ moves: ['e4', 'e5'], white: 'Alice Bernard', black: 'Hugo Dubois', result: 'DRAW' }]);
+    expect(page.textContent).toContain('La partie a été conservée.');
+  });
+
+  it('does not keep the same game twice, but keeps it again once it changes', async () => {
+    await move('e2', 'e4', entered(E4));
+    await press('Conserver la partie');
+    expect(keepButton()!.disabled).toBe(true);
+
+    await move('e7', 'e5', entered(E4, E5));
+
+    expect(keepButton()!.disabled).toBe(false);
+    expect(page.textContent).not.toContain('La partie a été conservée.');
+  });
+
+  it('tells that the game could not be kept, and lets the player try again', async () => {
+    keeping = throwError(() => new Error('down'));
+    await move('e2', 'e4', entered(E4));
+
+    await press('Conserver la partie');
+
+    expect(page.textContent).toContain("La partie n'a pas pu être conservée. Réessayez.");
+    expect(keepButton()!.disabled).toBe(false);
+  });
+
+  it('forgets the players and the result of a game started over', async () => {
+    await move('e2', 'e4', entered(E4));
+    await type('Blancs', 'Alice Bernard');
+
+    await press('Recommencer');
+    await move('e2', 'e4', entered(E4));
+    await press('Conserver la partie');
+
+    expect(kept.at(-1)).toEqual({ moves: ['e4'], white: '', black: '', result: 'UNKNOWN' });
+  });
+
+  const download = () => page.querySelector<HTMLAnchorElement>('a[download]');
+
+  it('lets the player download the PGN of the game kept', async () => {
+    await move('e2', 'e4', entered(E4));
+    expect(download()).toBeNull();
+
+    await press('Conserver la partie');
+
+    expect(download()!.textContent).toContain('Télécharger le PGN');
+    expect(download()!.getAttribute('download')).toBe('partie.pgn');
+    expect(decodeURIComponent(download()!.getAttribute('href')!.split(',')[1])).toBe(PGN);
+  });
+
+  it('no longer offers the PGN once the game has changed', async () => {
+    await move('e2', 'e4', entered(E4));
+    await press('Conserver la partie');
+
+    await move('e7', 'e5', entered(E4, E5));
+
+    expect(download()).toBeNull();
   });
 });

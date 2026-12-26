@@ -20,6 +20,7 @@ class ArchitectureTests {
 
     private static final String CHESSLIB_ADAPTER = "chessmoves.chesslib..";
     private static final String CHESSLIB = "com.github.bhlangonijr..";
+    private static final String CHESS_MOVES_PERSISTENCE_ADAPTER = "chessmoves.persistence..";
 
     private static final JavaClasses CLUB_MANAGEMENT = new ClassFileImporter()
             .withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)
@@ -101,10 +102,10 @@ class ArchitectureTests {
     @Test
     void chessmoves_core_should_not_depend_on_frameworks_chesslib_or_adapters() {
         noClasses().that().resideInAPackage("chessmoves..")
-                .and().resideOutsideOfPackages(REST_ADAPTERS, CHESSLIB_ADAPTER)
+                .and().resideOutsideOfPackages(REST_ADAPTERS, CHESSLIB_ADAPTER, CHESS_MOVES_PERSISTENCE_ADAPTER)
                 .should().dependOnClassesThat()
                 .resideInAnyPackage("org.springframework..", "infrastructure..", CHESSLIB, REST_ADAPTERS,
-                        CHESSLIB_ADAPTER)
+                        CHESSLIB_ADAPTER, CHESS_MOVES_PERSISTENCE_ADAPTER)
                 .because("only the chesslib adapter may know chesslib, and the core must not know Spring or the adapters")
                 .check(CHESS_MOVES);
     }

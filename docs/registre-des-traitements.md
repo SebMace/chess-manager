@@ -60,6 +60,23 @@ pas, la démonstration et le profil `dev` n'utilisent que des joueurs fictifs, e
 vide ces tables à chaque démarrage. Aucune donnée réelle ne doit y être saisie avant les décisions
 des questions 1, 3, 4 et 5 ci-dessous.
 
+## Traitement 3 — Parties d'échecs conservées
+
+| Rubrique | Contenu |
+|---|---|
+| Finalité | Conserver les parties saisies pour les retrouver et les rejouer. |
+| Slices | *Keep a game* |
+| Personnes concernées | Les joueurs nommés dans une partie, qui ne sont pas forcément des utilisateurs de l'application ; probablement des mineurs. |
+| Données | Nom des joueurs, tel que saisi (facultatif), coups de la partie et résultat, au format PGN. |
+| Stockage | PostgreSQL : table `game` (identifiant et texte PGN). Le profil `dev` ne la vide pas. |
+| Destinataires | Le joueur qui conserve la partie, qui peut télécharger son PGN sur son ordinateur ; aucune API ne relit une partie conservée. *Replay a kept game* les rendra lisibles par qui joint l'API. |
+| Base légale | À décider. |
+| Durée de conservation | À décider. Aucune suppression n'est possible depuis l'application. |
+| Transferts hors UE | Aucun. |
+
+**Point de vigilance.** La table `game` survit aux démarrages du profil `dev` : n'y saisir que des
+noms fictifs tant que les questions ci-dessous ne sont pas tranchées.
+
 ## Données qui ne sont pas des traitements de données personnelles
 
 - **Référentiel des communes (INSEE)** et **base officielle des codes postaux (La Poste)** :

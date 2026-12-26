@@ -500,7 +500,7 @@ Demandé le 23 octobre 2026, devenu la priorité le 26 décembre 2026 (ADR 0032)
 |---|---|---|---|
 | Replay a game from its PGN | `chessmoves.replaygame` | livrée | — |
 | Enter a game move by move | `chessmoves.entergame` | livrée | Replay a game from its PGN |
-| Keep a game | à nommer | à venir | Enter a game move by move |
+| Keep a game | `chessmoves.keepgame` | livrée | Enter a game move by move |
 | Replay a kept game | à nommer | à venir | Keep a game |
 
 Plus tard, sans rien construire aujourd'hui : dicter une partie, puis photographier sa feuille.
@@ -520,6 +520,19 @@ Les parties sont conservées en base, sans lien avec un club ni un utilisateur (
   le peuvent, le joueur choisit la pièce. « Annuler le
   dernier coup » et « Recommencer » ne concernent que l'écran.
 - **État** : livrée. REST (`POST /api/games/moves`), contrat et écran « Saisir une partie ».
+
+### Keep a game
+
+- **Intention** : le joueur conserve la partie saisie, avec le nom des deux joueurs et le résultat.
+- **Décisions** : le back-end rejoue les coups avant de conserver la partie, et écrit le PGN
+  complet. Seuls les noms et le résultat sont demandés ; les autres étiquettes valent `?`
+  (`????.??.??` pour la date). Un nom laissé vide vaut `?`. L'écran propose de conserver dès qu'un
+  coup est joué.
+- **État** : livrée. REST (`POST /api/games`), table `game` (migration `V17`, la `V16` étant prise
+  par *Engage a team*), contrat et écran « Saisir une partie ».
+- **Copie sur l'ordinateur** : une fois la partie conservée, « Télécharger le PGN » en fait un
+  nouveau fichier. Le joueur utilise Safari, qui ne permet pas à une page de choisir un répertoire ni
+  de compléter un fichier existant : ces deux options sont écartées (26 décembre 2026).
 
 ### Replay a game from its PGN
 

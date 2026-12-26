@@ -4,6 +4,59 @@
   },
   "interactions": [
     {
+      "description": "a game to keep",
+      "pending": false,
+      "request": {
+        "body": {
+          "content": {
+            "black": "Hugo Dubois",
+            "moves": [
+              "e4"
+            ],
+            "result": "WHITE_WINS",
+            "white": "Alice Bernard"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "method": "POST",
+        "path": "/api/games"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "pgn": "1. e4 1-0"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.pgn": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          }
+        },
+        "status": 201
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
       "description": "a move made on the board",
       "pending": false,
       "request": {

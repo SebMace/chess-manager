@@ -9,8 +9,11 @@ public record Position(String fen) {
 
     /** The move as a score sheet writes it from this position: 1. Nf3 for white, 1... Nf6 for black. */
     public String numbered(Move move) {
-        String[] fields = fen.split(" ");
-        String dots = fields[SIDE_TO_MOVE].equals("w") ? "." : "...";
-        return fields[FULLMOVE_NUMBER] + dots + " " + move.san();
+        String dots = whiteToMove() ? "." : "...";
+        return fen.split(" ")[FULLMOVE_NUMBER] + dots + " " + move.san();
+    }
+
+    boolean whiteToMove() {
+        return fen.split(" ")[SIDE_TO_MOVE].equals("w");
     }
 }

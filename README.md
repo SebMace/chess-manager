@@ -95,26 +95,33 @@ existing code yet.
 ChessMoves handles the legality of chess moves and the course of a game: the position it starts
 from (the standard position, or a FEN given by the PGN) and the moves played since. Its first use
 case, *Replay a game from its PGN*, reads a PGN and returns every move with the position it leads
-to; it stores nothing. Its language (game, move, position, starting position) is that of neither
+to; it stores nothing. *Keep a game* stores the game entered as a PGN. Its language (game, move, position, starting position) is that of neither
 Club Management nor Competition, and it depends on neither.
 
 - `chessmoves.domain` holds `Game`, which plays a move only if the rules allow it and keeps its
   moves unchanged otherwise, the `Position` and `Move` value objects, and the `ChessRules`
   interface that says what a move does to a position.
-- `chessmoves.ports` holds `PgnReader`, which only reads a text, and the `RecordedGame` it returns.
-  Whether the moves are legal is for the rules to say.
+- `chessmoves.ports` holds `PgnReader`, which only reads a text, and the `RecordedGame` it returns
+  (whether the moves are legal is for the rules to say), and `KeptGames`, which keeps a game as its
+  PGN.
 - `chessmoves.chesslib` is the only package that knows [chesslib](https://github.com/bhlangonijr/chesslib)
   (Apache 2.0, resolved from JitPack because it is not on Maven Central). It implements both
   interfaces, and ArchUnit checks that nothing else depends on the library.
-- `chessmoves.replaygame` and `chessmoves.entergame` are the use cases. *Enter a game move by move*
-  writes down the move made on the board after those already entered; it stores nothing.
+- `chessmoves.persistence` implements `KeptGames` with JDBC, in the `game` table (ADR 0034).
+- `chessmoves.replaygame`, `chessmoves.entergame` and `chessmoves.keepgame` are the use cases.
+  *Enter a game move by move* writes down the move made on the board after those already entered; it
+  stores nothing. *Keep a game* checks the moves again, then stores the complete PGN: the seven
+  mandatory tags, the players' names and the result being the only ones asked for (`?` and
+  `????.??.??` otherwise), and the moves closed by the result, `*` if unknown. The screen then lets
+  the player download that PGN.
 
 chesslib's SAN reader accepts a pawn that moves three squares, so the adapter plays a move only if it
 is among the legal moves of the position. The front-end holds no chess rule (ADR 0009): the
 back-end will return the position after every move.
 
-**Status.** Validated architectural direction (ADR 0029), and the priority since ADR 0032. Both
-use cases are delivered end to end: `POST /api/games/moves` with the screen `/games/enter`, and `POST /api/games/replay` and the screen `/games/replay`,
+**Status.** Validated architectural direction (ADR 0029), and the priority since ADR 0032. The
+use cases are delivered end to end: `POST /api/games/moves` and `POST /api/games` with the screen
+`/games/enter`, and `POST /api/games/replay` with the screen `/games/replay`,
 whose board is drawn by [cm-chessboard](https://github.com/shaack/cm-chessboard) (ADR 0033) with
 the Wikimedia Commons pieces (CC BY-SA 3.0). See `docs/slices.md`.
 
@@ -381,7 +388,7 @@ rated from 1300 to 2400, many of them around 1800, with the same ratings at ever
 strongest hold a FIDE title, from the FIDE rating floor of each (CM 2200, MF 2300, MI 2400). Anything created
 during a session, players included, is therefore lost at the next start. Real club names, FFE
 identifiers and people are personal or FFE data and must not be committed. No other profile
-creates or deletes data.
+creates or deletes data. The games kept are the exception: the `dev` profile never empties them.
 
 ```sh
 curl -i -X POST localhost:8080/api/clubs -H 'Content-Type: application/json' -d '{
@@ -836,7 +843,8 @@ dependencies such as field types, method signatures, annotations and calls.
 
 Four more rules apply the same checks to `chessmoves` (its domain, its core, which only
 `chessmoves.chesslib..` may leave to reach chesslib, and its slices), and keep `chessmoves` and
-`clubmanagement` independent of each other.
+`clubmanagement` independent of each other. Only `chessmoves.persistence..` and the REST adapters
+may leave the core to reach Spring.
 
 Run the architecture rules with Maven on Java 26:
 
