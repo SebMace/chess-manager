@@ -45,3 +45,4 @@ passe au statut « Remplacée par NNNN ».
 | [0029](0029-chessmoves-contexte-distinct.md) | ChessMoves, un bounded context pour les coups et le déroulement d'une partie | Acceptée |
 | [0032](0032-les-parties-sur-echiquier-deviennent-la-priorite.md) | Les parties sur échiquier deviennent la priorité | Acceptée |
 | [0033](0033-cm-chessboard-pour-l-echiquier.md) | cm-chessboard pour l'échiquier à l'écran | Acceptée |
+| [0034](0034-conserver-les-parties-en-base.md) | Les parties conservées sont en base, au format PGN | Acceptée |

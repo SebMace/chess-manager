@@ -501,12 +501,14 @@ Demandé le 23 octobre 2026, devenu la priorité le 26 décembre 2026 (ADR 0032)
 | Replay a game from its PGN | `chessmoves.replaygame` | livrée | — |
 | Enter a game move by move | à nommer | à venir | Replay a game from its PGN |
 | Keep a game | à nommer | à venir | Enter a game move by move |
+| Replay a kept game | à nommer | à venir | Keep a game |
 
 Plus tard, sans rien construire aujourd'hui : dicter une partie, puis photographier sa feuille.
 
 **Lire avec tolérance, écrire strictement.** Un PGN collé sans résultat est accepté à la lecture.
 Une partie conservée (*Keep a game*) devra s'écrire au format PGN complet : la suite des coups se
 termine toujours par son résultat (`1-0`, `0-1`, `1/2-1/2`), ou `*` s'il est inconnu.
+Les parties sont conservées en base, sans lien avec un club ni un utilisateur (ADR 0034).
 
 ### Replay a game from its PGN
 
