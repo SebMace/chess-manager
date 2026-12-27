@@ -30,6 +30,16 @@
         <pitest.version>1.25.9</pitest.version>
         <pitest-junit5-plugin.version>1.2.3</pitest-junit5-plugin.version>
         <sonar-maven-plugin.version>5.6.0.6792</sonar-maven-plugin.version>
+        <!-- Analysis on SonarQube Cloud (ADR 0035): back-end and front-end in one project. -->
+        <sonar.host.url>https://sonarcloud.io</sonar.host.url>
+        <sonar.organization>sebastien-mace-rbj27yujkbmsfu</sonar.organization>
+        <sonar.projectKey>SebMace_chess-manager</sonar.projectKey>
+        <sonar.sources>pom.xml,src/main,front-end/src</sonar.sources>
+        <sonar.tests>src/test,front-end/src</sonar.tests>
+        <sonar.exclusions>front-end/src/**/*.spec.ts,front-end/src/testing/**</sonar.exclusions>
+        <sonar.test.inclusions>src/test/**,front-end/src/**/*.spec.ts,front-end/src/testing/**</sonar.test.inclusions>
+        <!-- No front-end coverage is measured yet: do not report it as uncovered. -->
+        <sonar.coverage.exclusions>front-end/**</sonar.coverage.exclusions>
         <sonar.coverage.jacoco.xmlReportPaths>${project.build.directory}/site/jacoco/jacoco.xml</sonar.coverage.jacoco.xmlReportPaths>
     </properties>
 
