@@ -2,6 +2,7 @@ package chessmoves.domain;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.StringJoiner;
 
 /** A game: the position it starts from and the moves played since. */
@@ -41,9 +42,10 @@ public final class Game {
 
     /**
      * The game as a complete PGN: the seven mandatory tags, then the moves closed by the result. The tags the
-     * player is not asked for are unknown.
+     * player is not asked for are unknown. A checkmate decides the result, whatever is told.
      */
-    public String pgn(Players players, GameResult result) {
+    public String pgn(Players players, GameResult told) {
+        GameResult result = winnerByCheckmate().orElse(told);
         return """
                 [Event "?"]
                 [Site "?"]
@@ -56,6 +58,14 @@ public final class Game {
                 %s
                 """.formatted(Pgn.tagValue(players.white()), Pgn.tagValue(players.black()), result.written(),
                 movetext(result));
+    }
+
+    /** The notation of a move that checkmates ends with #; the side then to move is the one mated. */
+    private Optional<GameResult> winnerByCheckmate() {
+        if (playedMoves.isEmpty() || !playedMoves.getLast().move().san().endsWith("#")) {
+            return Optional.empty();
+        }
+        return Optional.of(currentPosition().whiteToMove() ? GameResult.BLACK_WINS : GameResult.WHITE_WINS);
     }
 
     /** A score sheet numbers each move of white; black's answer follows without repeating the number. */

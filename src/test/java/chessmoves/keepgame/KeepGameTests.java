@@ -63,6 +63,15 @@ class KeepGameTests {
         assertTrue(pgnOf(id).endsWith("1. e4 " + written + "\n"));
     }
 
+    @ParameterizedTest
+    @CsvSource({"f3 e5 g4 Qh4#, 0-1", "e4 e5 Bc4 Nc6 Qh5 Nf6 Qxf7#, 1-0"})
+    void gives_a_game_ended_by_checkmate_to_its_winner_whatever_is_told(String sans, String written) {
+        GameId id = keepGame.keep(moves(sans), new Players("A", "B"), GameResult.DRAW).id();
+
+        assertTrue(pgnOf(id).contains("[Result \"" + written + "\"]"), pgnOf(id));
+        assertTrue(pgnOf(id).endsWith("# " + written + "\n"), pgnOf(id));
+    }
+
     @Test
     void writes_a_player_left_blank_as_unknown() {
         GameId id = keepGame.keep(moves("e4"), new Players("  ", null), GameResult.UNKNOWN).id();

@@ -645,16 +645,25 @@ Les parties sont conservées en base, sans lien avec un club ni un utilisateur (
   cases de départ et d'arrivée ; il demande la pièce quand un pion se promeut. Choisir la seule case
   d'arrivée suffit quand une seule pièce peut y aller (`POST /api/games/moves/to`) ; quand plusieurs
   le peuvent, le joueur choisit la pièce. « Annuler le
-  dernier coup » et « Recommencer » ne concernent que l'écran.
+  dernier coup » et « Nouvelle partie » ne concernent que l'écran.
 - **État** : livrée. REST (`POST /api/games/moves`), contrat et écran « Saisir une partie ».
 
 ### Keep a game
 
 - **Intention** : le joueur conserve la partie saisie, avec le nom des deux joueurs et le résultat.
 - **Décisions** : le back-end rejoue les coups avant de conserver la partie, et écrit le PGN
-  complet. Seuls les noms et le résultat sont demandés ; les autres étiquettes valent `?`
-  (`????.??.??` pour la date). Un nom laissé vide vaut `?`. L'écran propose de conserver dès qu'un
-  coup est joué.
+  complet. Seuls les noms et le résultat sont demandés, et le résultat (1-0, 0-1 ou ½-½) doit être
+  choisi ; les autres étiquettes valent `?`
+  (`????.??.??` pour la date). Un nom laissé vide vaut `?`. L'écran propose de conserver une fois
+  la partie terminée. La saisie passe par trois états :
+  - **en cours** : jouer, annuler le dernier coup, « Fin de partie » (abandon, nulle convenue) ;
+  - **terminée**, par le mat ou par « Fin de partie » : l'échiquier est bloqué, les noms et le
+    résultat sont demandés ; annuler le dernier coup corrige la saisie et rouvre la partie ;
+  - **conservée** : figée.
+
+  « Nouvelle partie » est disponible à tout moment.
+- **Mat** : il termine la partie, l'écran annonce le camp vainqueur et fixe le résultat. Le back-end
+  écrit le résultat du mat quel que soit celui annoncé.
 - **État** : livrée. REST (`POST /api/games`), table `game` (migration `V17`, la `V16` étant prise
   par *Engage a team*), contrat et écran « Saisir une partie ».
 - **Copie sur l'ordinateur** : une fois la partie conservée, « Télécharger le PGN » en fait un

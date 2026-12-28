@@ -65,6 +65,23 @@ describe('HttpGames', () => {
         });
       }));
 
+  it('writes down a checkmate, which its notation marks', () => {
+    const moves = [
+      { san: 'f3', position: 'rnbqkbnr/pppppppp/8/8/8/5P2/PPPPP1PP/RNBQKBNR b KQkq - 0 1' },
+      { san: 'e5', position: 'rnbqkbnr/pppp1ppp/8/4p3/8/5P2/PPPPP1PP/RNBQKBNR w KQkq e6 0 2' },
+      { san: 'g4', position: 'rnbqkbnr/pppp1ppp/8/4p3/6P1/5P2/PPPPP2P/RNBQKBNR b KQkq g3 0 2' },
+      { san: 'Qh4#', position: 'rnb1kbnr/pppp1ppp/8/4p3/6Pq/5P2/PPPPP2P/RNBQKBNR w KQkq - 1 3' },
+    ];
+    return entering('a move that checkmates', ['f3', 'e5', 'g4'], 'd8', 'h4')
+      .willRespondWith(200, (response) => response.jsonBody({ startingPosition: START, moves }))
+      .executeTest(async (mockServer) => {
+        await expect(enter(mockServer.url, ['f3', 'e5', 'g4'], 'd8', 'h4')).resolves.toEqual({
+          kind: 'entered',
+          game: { startingPosition: START, moves },
+        });
+      });
+  });
+
   it('tells that the move made on the board is illegal', () =>
     entering('an illegal move made on the board', [], 'e2', 'e5')
       .willRespondWith(400, (response) => response.jsonBody({ refusal: 'illegal-move' }))

@@ -25,7 +25,7 @@ type Keeping = 'ready' | 'keeping' | 'kept' | 'failed';
           <app-chess-board
             [position]="position()"
             [orientation]="orientation()"
-            [movable]="!promoting()"
+            [movable]="!promoting() && !frozen() && !over()"
             [redraw]="redraw()"
             (moved)="play($event)"
             (chosen)="playTo($event)"
@@ -38,8 +38,11 @@ type Keeping = 'ready' | 'keeping' | 'kept' | 'failed';
             </div>
           }
           <div class="controls">
-            <button type="button" (click)="takeBack()">Annuler le dernier coup</button>
-            <button type="button" (click)="startOver()">Recommencer</button>
+            <button type="button" [disabled]="frozen()" (click)="takeBack()">Annuler le dernier coup</button>
+            <button type="button" (click)="startOver()">Nouvelle partie</button>
+            @if (writtenMoves().length && !over()) {
+              <button type="button" (click)="endGame()">Fin de partie</button>
+            }
             <button type="button" (click)="turnAround()">Retourner</button>
           </div>
           <p aria-live="polite">{{ sideToMove() }}</p>
@@ -57,18 +60,19 @@ type Keeping = 'ready' | 'keeping' | 'kept' | 'failed';
           }
         </ol>
       </div>
-      @if (writtenMoves().length) {
+      @if (over()) {
         <form class="keep" aria-label="Conserver la partie" (submit)="keep($event)">
-          <label>Blancs <input type="text" [value]="white()" (input)="nameWhite($event)" /></label>
-          <label>Noirs <input type="text" [value]="black()" (input)="nameBlack($event)" /></label>
+          <label>Blancs <input type="text" [disabled]="frozen()" [value]="white()" (input)="nameWhite($event)" /></label>
+          <label>Noirs <input type="text" [disabled]="frozen()" [value]="black()" (input)="nameBlack($event)" /></label>
           <label>Résultat
-            <select (change)="tellResult($event)">
+            <select [disabled]="frozen() || !!checkmate()" (change)="tellResult($event)">
+              <option value="" disabled [selected]="!result()">Choisir…</option>
               @for (choice of results; track choice.result) {
                 <option [value]="choice.result" [selected]="choice.result === result()">{{ choice.name }}</option>
               }
             </select>
           </label>
-          <button type="submit" [disabled]="keeping() === 'keeping' || keeping() === 'kept'">Conserver la partie</button>
+          <button type="submit" [disabled]="frozen() || !result()">Conserver la partie</button>
         </form>
       }
       @if (keeping() === 'kept') {
@@ -100,15 +104,17 @@ export class EnterGame {
   private readonly moves = signal<PlayedMove[]>([]);
   protected readonly white = signal('');
   protected readonly black = signal('');
-  protected readonly result = signal<GameResult>('UNKNOWN');
+  /** The result the player chooses, when the board does not give it. */
+  private readonly toldResult = signal<GameResult | undefined>(undefined);
   protected readonly keeping = signal<Keeping>('ready');
+  /** A game being kept, or kept, is no longer entered: only a new game gives the entry back. */
+  protected readonly frozen = computed(() => this.keeping() === 'keeping' || this.keeping() === 'kept');
   protected readonly pgnFileName = computed(() => fileNameOf(this.white(), this.black()));
   private waiting = false;
   private readonly pgn = signal('');
   protected readonly pgnFile = computed(() => pgnFile(this.pgn()));
 
   protected readonly results: { result: GameResult; name: string }[] = [
-    { result: 'UNKNOWN', name: 'Inconnu' },
     { result: 'WHITE_WINS', name: '1-0' },
     { result: 'BLACK_WINS', name: '0-1' },
     { result: 'DRAW', name: '½-½' },
@@ -123,9 +129,23 @@ export class EnterGame {
 
   protected readonly position = computed(() => this.moves().at(-1)?.position ?? STARTING_POSITION);
 
-  protected readonly sideToMove = computed(() =>
-    this.moves().length % 2 === 0 ? 'Aux blancs de jouer' : 'Aux noirs de jouer',
-  );
+  /** The winner of a game ended by checkmate, which the notation of its last move marks with #. */
+  protected readonly checkmate = computed<GameResult | undefined>(() => {
+    if (!this.moves().at(-1)?.san.endsWith('#')) return undefined;
+    return this.moves().length % 2 === 1 ? 'WHITE_WINS' : 'BLACK_WINS';
+  });
+
+  /** The players stopped the game without a checkmate: a resignation or an agreed draw. */
+  private readonly ended = signal(false);
+  protected readonly over = computed(() => this.ended() || !!this.checkmate());
+  protected readonly result = computed(() => this.checkmate() ?? this.toldResult());
+
+  protected readonly sideToMove = computed(() => {
+    const winner = this.checkmate();
+    if (winner) return `Échec et mat : les ${winner === 'WHITE_WINS' ? 'blancs' : 'noirs'} gagnent.`;
+    if (this.ended()) return 'Partie terminée.';
+    return this.moves().length % 2 === 0 ? 'Aux blancs de jouer' : 'Aux noirs de jouer';
+  });
 
   protected readonly writtenMoves = computed(() =>
     this.moves().map((move, index) => {
@@ -147,18 +167,27 @@ export class EnterGame {
     this.enter(this.promoting()!, promotion);
   }
 
+  protected endGame(): void {
+    this.forgetPending();
+    this.ended.set(true);
+  }
+
+  /** Corrects the entry: a game over is open again, and its result is to be told again. */
   protected takeBack(): void {
     this.forgetPending();
+    this.ended.set(false);
+    this.toldResult.set(undefined);
     this.moves.update((moves) => moves.slice(0, -1));
     this.keeping.set('ready');
   }
 
   protected startOver(): void {
     this.forgetPending();
+    this.ended.set(false);
     this.moves.set([]);
     this.white.set('');
     this.black.set('');
-    this.result.set('UNKNOWN');
+    this.toldResult.set(undefined);
     this.keeping.set('ready');
   }
 
@@ -173,14 +202,17 @@ export class EnterGame {
   }
 
   protected tellResult(event: Event): void {
-    this.result.set((event.target as HTMLSelectElement).value as GameResult);
+    this.toldResult.set((event.target as HTMLSelectElement).value as GameResult);
     this.keeping.set('ready');
   }
 
   protected keep(event: Event): void {
     event.preventDefault();
+    const result = this.result();
+    if (!result) return;
+    this.forgetPending();
     this.keeping.set('keeping');
-    const game = { moves: this.sans(), white: this.white(), black: this.black(), result: this.result() };
+    const game = { moves: this.sans(), white: this.white(), black: this.black(), result };
     // An answer that comes after the game has changed says nothing of the game on screen.
     const stillShown = () => this.keeping() === 'keeping';
     this.games.keep(game).subscribe({
