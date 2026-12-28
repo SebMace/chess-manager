@@ -743,33 +743,28 @@ mvn clean verify
 Reports remain under the ignored `target` directory. No arbitrary coverage
 threshold or analysis exclusion is configured.
 
-### Connect an analysis destination
+### Analysis on SonarQube Cloud
 
-An actual Sonar analysis requires a project on SonarQube Cloud or a SonarQube
-server, its project key, and an analysis token. The repository does not yet select
-a destination or configure an automatic CI analysis.
+The CI sends the analysis to SonarQube Cloud (organization `sebastien-mace-rbj27yujkbmsfu`, project
+`SebMace_chess-manager`, see [ADR 0035](docs/adr/0035-analyser-le-code-avec-sonarqube-cloud.md)).
+It covers the back-end and the front-end; coverage is measured on the back-end only.
+No quality gate fails the build.
 
-Set `SONAR_HOST_URL`, `SONAR_PROJECT_KEY` and `SONAR_TOKEN` in your local environment
-or CI secret settings. Use the URL of the selected server or Cloud region. Keep
-the token out of Git and command-line arguments.
+One-time setup, outside the repository:
 
-For SonarQube Server:
+1. Sign in to <https://sonarcloud.io> with GitHub and import the repository on the free
+   plan for public projects. Check the organization and project keys against `pom.xml`.
+2. In the project, turn off **Administration → Analysis Method → Automatic Analysis**:
+   it cannot run together with the CI analysis.
+3. Create an analysis token and save it as the `SONAR_TOKEN` secret in GitHub,
+   under **Settings → Secrets and variables → Actions**.
+
+To run an analysis from your machine, export `SONAR_TOKEN` (never commit it, never pass it
+as a command-line argument), then:
 
 ```sh
-mvn clean verify sonar:sonar -Dsonar.projectKey="$SONAR_PROJECT_KEY"
+mvn clean verify sonar:sonar
 ```
-
-For SonarQube Cloud, also set `SONAR_ORGANIZATION` to the organization key:
-
-```sh
-mvn clean verify sonar:sonar \
-  -Dsonar.projectKey="$SONAR_PROJECT_KEY" \
-  -Dsonar.organization="$SONAR_ORGANIZATION"
-```
-
-These commands send the analysis to the configured destination; a successful
-local coverage build alone does not mean a Sonar analysis has run. The scanner
-and coverage plugin versions are pinned in `pom.xml`.
 
 See the official [Maven scanner documentation](https://docs.sonarsource.com/sonarqube-cloud/advanced-setup/ci-based-analysis/sonarscanner-for-maven)
 and [Java coverage documentation](https://docs.sonarsource.com/sonarqube-cloud/enriching/test-coverage/java-test-coverage).
@@ -868,6 +863,8 @@ The job runs these steps in order:
 4. PIT on the scope configured in `pom.xml`.
 5. `.github/scripts/ci_report.py`, which writes the run summary and assembles the
    report site.
+6. The SonarQube Cloud analysis, after the report uploads. It is skipped for pull
+   requests from forks, which receive no secret.
 
 A separate `Front-end tests and build` job uses Node.js 26 with a cache of npm
 dependencies. In `front-end/`, it installs the dependencies from the lockfile
@@ -891,7 +888,7 @@ Reports are available in three places:
   raw Surefire results and both Cucumber reports. It is uploaded even after a failure
   and retained for 14 days; reports from steps that did not complete may be absent.
 
-The workflow requires no project secret and performs no Sonar analysis. Only the
+The only project secret is `SONAR_TOKEN`, used by the analysis step. Only the
 publishing job receives the `pages: write` and `id-token: write` permissions.
 Actions are pinned to commit hashes, with their release versions in comments; the
 Maven dependency plugin used by step 3 is pinned by version. A newer run on the same
