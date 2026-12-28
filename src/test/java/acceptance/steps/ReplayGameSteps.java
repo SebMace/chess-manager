@@ -3,9 +3,11 @@ package acceptance.steps;
 import chessmoves.chesslib.ChesslibPgnReader;
 import chessmoves.chesslib.ChesslibRules;
 import chessmoves.domain.Game;
+import chessmoves.domain.GameResult;
 import chessmoves.domain.PlayedMove;
 import chessmoves.domain.Position;
 import chessmoves.replaygame.ReplayGame;
+import chessmoves.replaygame.ReplayedGame;
 import io.cucumber.datatable.DataTable;
 import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
@@ -19,6 +21,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 public class ReplayGameSteps {
     private final ReplayGame replayGame = new ReplayGame(new ChesslibPgnReader(), new ChesslibRules());
     private Game game;
+    private GameResult result;
     private RuntimeException refusal;
 
     @When("the player replays the PGN {string}")
@@ -57,6 +60,26 @@ public class ReplayGameSteps {
         }
     }
 
+    @Then("the player sees that White won")
+    public void playerSeesThatWhiteWon() {
+        assertEquals(GameResult.WHITE_WINS, result);
+    }
+
+    @Then("the player sees that Black won")
+    public void playerSeesThatBlackWon() {
+        assertEquals(GameResult.BLACK_WINS, result);
+    }
+
+    @Then("the player sees that the game was drawn")
+    public void playerSeesThatTheGameWasDrawn() {
+        assertEquals(GameResult.DRAW, result);
+    }
+
+    @Then("the player sees that no result is written")
+    public void playerSeesThatNoResultIsWritten() {
+        assertEquals(GameResult.UNKNOWN, result);
+    }
+
     @Then("the player is told that the move {} is illegal")
     public void playerIsToldMoveIsIllegal(String numberedMove) {
         assertEquals("The move " + numberedMove + " is illegal", refusal.getMessage());
@@ -69,7 +92,9 @@ public class ReplayGameSteps {
 
     private void replay(String pgn) {
         try {
-            game = replayGame.replay(pgn);
+            ReplayedGame replayed = replayGame.replay(pgn);
+            game = replayed.game();
+            result = replayed.result();
         } catch (RuntimeException refused) {
             refusal = refused;
         }

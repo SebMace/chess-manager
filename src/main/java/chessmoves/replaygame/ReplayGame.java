@@ -15,10 +15,10 @@ public class ReplayGame {
         this.rules = rules;
     }
 
-    public Game replay(String pgn) {
+    public ReplayedGame replay(String pgn) {
         RecordedGame recorded = pgnReader.read(pgn);
         Game game = Game.startingFrom(recorded.startingPosition());
         recorded.moves().forEach(move -> game.play(move, rules));
-        return game;
+        return new ReplayedGame(game, recorded.result());
     }
 }

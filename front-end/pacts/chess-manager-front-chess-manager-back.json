@@ -4,6 +4,59 @@
   },
   "interactions": [
     {
+      "description": "a game to keep",
+      "pending": false,
+      "request": {
+        "body": {
+          "content": {
+            "black": "Hugo Dubois",
+            "moves": [
+              "e4"
+            ],
+            "result": "WHITE_WINS",
+            "white": "Alice Bernard"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "method": "POST",
+        "path": "/api/games"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "pgn": "1. e4 1-0"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.pgn": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          }
+        },
+        "status": 201
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
       "description": "a move made on the board",
       "pending": false,
       "request": {
@@ -32,6 +85,67 @@
               {
                 "position": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1",
                 "san": "e4"
+              }
+            ],
+            "startingPosition": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "description": "a move that checkmates",
+      "pending": false,
+      "request": {
+        "body": {
+          "content": {
+            "from": "d8",
+            "moves": [
+              "f3",
+              "e5",
+              "g4"
+            ],
+            "promotion": "NONE",
+            "to": "h4"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "method": "POST",
+        "path": "/api/games/moves"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "moves": [
+              {
+                "position": "rnbqkbnr/pppppppp/8/8/8/5P2/PPPPP1PP/RNBQKBNR b KQkq - 0 1",
+                "san": "f3"
+              },
+              {
+                "position": "rnbqkbnr/pppp1ppp/8/4p3/8/5P2/PPPPP1PP/RNBQKBNR w KQkq e6 0 2",
+                "san": "e5"
+              },
+              {
+                "position": "rnbqkbnr/pppp1ppp/8/4p3/6P1/5P2/PPPPP2P/RNBQKBNR b KQkq g3 0 2",
+                "san": "g4"
+              },
+              {
+                "position": "rnb1kbnr/pppp1ppp/8/4p3/6Pq/5P2/PPPPP2P/RNBQKBNR w KQkq - 1 3",
+                "san": "Qh4#"
               }
             ],
             "startingPosition": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
@@ -285,6 +399,71 @@
               "matchers": [
                 {
                   "match": "integer"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "description": "a request for the games kept",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a game of Alice Bernard against Hugo Dubois is kept"
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "path": "/api/games"
+      },
+      "response": {
+        "body": {
+          "content": [
+            {
+              "black": "Hugo Dubois",
+              "id": "5d3c5b0e-6a52-4f3f-9c57-2a1d8c1b7f10",
+              "pgn": "1. e4 1-0",
+              "result": "WHITE_WINS",
+              "white": "Alice Bernard"
+            }
+          ],
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "min": 1
+                }
+              ]
+            },
+            "$[*].id": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                }
+              ]
+            },
+            "$[*].pgn": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
                 }
               ]
             }
@@ -686,6 +865,39 @@
       "type": "Synchronous/HTTP"
     },
     {
+      "description": "the deletion of a kept game",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a game of Alice Bernard against Hugo Dubois is kept"
+        }
+      ],
+      "request": {
+        "generators": {
+          "path": {
+            "expression": "/api/games/${gameId}",
+            "type": "ProviderState"
+          }
+        },
+        "matchingRules": {
+          "path": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type"
+              }
+            ]
+          }
+        },
+        "method": "DELETE",
+        "path": "/api/games/5d3c5b0e-6a52-4f3f-9c57-2a1d8c1b7f10"
+      },
+      "response": {
+        "status": 204
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
       "description": "the registration of a new member of a club",
       "pending": false,
       "providerStates": [
@@ -763,6 +975,7 @@
                 "san": "Nf3"
               }
             ],
+            "result": "UNKNOWN",
             "startingPosition": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
           },
           "contentType": "application/json",

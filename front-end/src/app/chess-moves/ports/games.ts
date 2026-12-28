@@ -13,7 +13,7 @@ export interface Game {
 
 /** What comes of replaying a PGN: the game, or why it cannot be replayed. */
 export type Replay =
-  | { kind: 'replayed'; game: Game }
+  | { kind: 'replayed'; game: Game; result: GameResult }
   | { kind: 'illegal-move'; move: string }
   | { kind: 'unreadable' };
 
@@ -34,10 +34,33 @@ export type Entry =
   | { kind: 'several-pieces' }
   | { kind: 'no-piece' };
 
+export type GameResult = 'WHITE_WINS' | 'BLACK_WINS' | 'DRAW' | 'UNKNOWN';
+
+/** A game entered, with what the player says of it; a name left blank is unknown. */
+export interface GameToKeep {
+  moves: readonly string[];
+  white: string;
+  black: string;
+  result: GameResult;
+}
+
+/** A game found in the list of those kept, with the PGN that replays it. */
+export interface KeptGame {
+  id: string;
+  white: string;
+  black: string;
+  result: GameResult;
+  pgn: string;
+}
+
 /** Port: the games. */
 export abstract class Games {
   abstract replay(pgn: string): Observable<Replay>;
   abstract enter(moves: string[], move: BoardMove): Observable<Entry>;
   /** Moves the only piece that can go to the square chosen. */
   abstract enterTo(moves: string[], to: string, promotion: Promotion): Observable<Entry>;
+  /** Keeps the game and answers with the PGN kept. */
+  abstract keep(game: GameToKeep): Observable<string>;
+  abstract kept(): Observable<KeptGame[]>;
+  abstract delete(id: string): Observable<null>;
 }

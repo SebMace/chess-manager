@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Observable, catchError, map, of, throwError } from 'rxjs';
-import { BoardMove, Entry, Game, Games, Promotion, Replay } from '../ports/games';
+import { BoardMove, Entry, Game, GameToKeep, Games, KeptGame, Promotion, Replay, GameResult } from '../ports/games';
 
 @Injectable()
 export class HttpGames implements Games {
@@ -13,6 +13,18 @@ export class HttpGames implements Games {
 
   enterTo(moves: string[], to: string, promotion: Promotion): Observable<Entry> {
     return this.entry('/api/games/moves/to', { moves, to, promotion });
+  }
+
+  keep(game: GameToKeep): Observable<string> {
+    return this.http.post<{ pgn: string }>('/api/games', game).pipe(map((kept) => kept.pgn));
+  }
+
+  kept(): Observable<KeptGame[]> {
+    return this.http.get<KeptGame[]>('/api/games');
+  }
+
+  delete(id: string): Observable<null> {
+    return this.http.delete<null>(`/api/games/${id}`);
   }
 
   private entry(url: string, body: object): Observable<Entry> {
@@ -27,8 +39,8 @@ export class HttpGames implements Games {
   }
 
   replay(pgn: string): Observable<Replay> {
-    return this.http.post<Game>('/api/games/replay', { pgn }).pipe(
-      map((game): Replay => ({ kind: 'replayed', game })),
+    return this.http.post<Game & { result: GameResult }>('/api/games/replay', { pgn }).pipe(
+      map(({ result, ...game }): Replay => ({ kind: 'replayed', game, result })),
       catchError((response: HttpErrorResponse) => {
         if (response.status !== 400) return throwError(() => response);
         const move: string | undefined = response.error?.illegalMove;

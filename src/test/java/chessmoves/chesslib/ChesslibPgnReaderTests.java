@@ -1,5 +1,6 @@
 package chessmoves.chesslib;
 
+import chessmoves.domain.GameResult;
 import chessmoves.domain.Move;
 import chessmoves.domain.Position;
 import chessmoves.ports.PgnReader;
@@ -19,14 +20,14 @@ class ChesslibPgnReaderTests {
     void should_read_a_game_without_any_move_from_the_standard_position() {
         RecordedGame game = reader.read("*");
 
-        assertEquals(new RecordedGame(Position.STANDARD, List.of()), game);
+        assertEquals(new RecordedGame(Position.STANDARD, List.of(), GameResult.UNKNOWN), game);
     }
 
     @Test
     void should_read_the_moves_in_the_order_they_were_played() {
         RecordedGame game = reader.read("1. Nf3 Nf6 *");
 
-        assertEquals(new RecordedGame(Position.STANDARD, List.of(new Move("Nf3"), new Move("Nf6"))), game);
+        assertEquals(new RecordedGame(Position.STANDARD, List.of(new Move("Nf3"), new Move("Nf6")), GameResult.UNKNOWN), game);
     }
 
     @Test
@@ -37,7 +38,7 @@ class ChesslibPgnReaderTests {
 
                 1. a8=Q *""");
 
-        assertEquals(new RecordedGame(new Position("8/P6k/8/8/8/8/8/K7 w - - 0 1"), List.of(new Move("a8=Q"))), game);
+        assertEquals(new RecordedGame(new Position("8/P6k/8/8/8/8/8/K7 w - - 0 1"), List.of(new Move("a8=Q")), GameResult.UNKNOWN), game);
     }
 
     @Test

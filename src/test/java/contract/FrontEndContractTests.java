@@ -6,6 +6,11 @@ import au.com.dius.pact.provider.junit5.PactVerificationInvocationContextProvide
 import au.com.dius.pact.provider.junitsupport.Provider;
 import au.com.dius.pact.provider.junitsupport.State;
 import au.com.dius.pact.provider.junitsupport.loader.PactFolder;
+import chessmoves.domain.GameResult;
+import chessmoves.domain.Move;
+import chessmoves.domain.Players;
+import chessmoves.keepgame.KeepGame;
+import chessmoves.keepgame.KeptGame;
 import clubmanagement.createclub.CreateClub;
 import clubmanagement.domain.club.vo.ClubId;
 import clubmanagement.domain.club.vo.CommitteeCode;
@@ -31,6 +36,7 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -49,6 +55,8 @@ class FrontEndContractTests {
     private final CreateClub createClub;
     private final RegisterNewMember registerNewMember;
     private final CreateCompetition createCompetition;
+    @Autowired
+    private KeepGame keepGame;
 
     FrontEndContractTests(@Autowired CreateClub createClub, @Autowired RegisterNewMember registerNewMember,
                           @Autowired CreateCompetition createCompetition) {
@@ -100,6 +108,14 @@ class FrontEndContractTests {
     @State("the competition Nationale 4 of the Centre-Val de Loire league is created for the current season")
     void theCompetitionNationale4OfTheCentreValDeLoireLeagueIsCreatedForTheCurrentSeason() {
         createCompetition.createCompetition("Nationale 4", new League("Centre-Val de Loire"), 6);
+    }
+
+    /** Returns the identifier of the game, which Pact injects into the path of the interaction. */
+    @State("a game of Alice Bernard against Hugo Dubois is kept")
+    Map<String, Object> aGameOfAliceBernardAgainstHugoDuboisIsKept() {
+        KeptGame game = keepGame.keep(List.of(new Move("e4")), new Players("Alice Bernard", "Hugo Dubois"),
+                GameResult.WHITE_WINS);
+        return Map.of("gameId", game.id().value().toString());
     }
 
     /** The states share one database: each creates its club under an FFE identifier of its own. */

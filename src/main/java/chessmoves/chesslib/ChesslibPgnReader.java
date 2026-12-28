@@ -1,5 +1,6 @@
 package chessmoves.chesslib;
 
+import chessmoves.domain.GameResult;
 import chessmoves.domain.Move;
 import chessmoves.domain.Position;
 import chessmoves.ports.PgnReader;
@@ -22,7 +23,7 @@ public class ChesslibPgnReader implements PgnReader {
         try {
             Game game = onlyGameOf(pgn);
             List<Move> moves = Arrays.stream(game.getHalfMoves().toSanArray()).map(Move::new).toList();
-            return new RecordedGame(startingPositionOf(game), moves);
+            return new RecordedGame(startingPositionOf(game), moves, resultOf(pgn, game));
         } catch (UnreadablePgn refusal) {
             throw refusal;
         } catch (Exception unreadable) {
@@ -54,6 +55,27 @@ public class ChesslibPgnReader implements PgnReader {
         PgnHolder holder = new PgnHolder();
         holder.loadPgn(pgn);
         return holder.getGame();
+    }
+
+    /** chesslib knows the result from the tag only: a game pasted without tags tells it at the end of its moves. */
+    private static GameResult resultOf(String pgn, Game game) {
+        String lastWord = pgn.strip().substring(pgn.strip().lastIndexOf(' ') + 1);
+        lastWord = lastWord.substring(lastWord.lastIndexOf('\n') + 1);
+        return switch (lastWord) {
+            case "1-0" -> GameResult.WHITE_WINS;
+            case "0-1" -> GameResult.BLACK_WINS;
+            case "1/2-1/2" -> GameResult.DRAW;
+            default -> resultTagOf(game);
+        };
+    }
+
+    private static GameResult resultTagOf(Game game) {
+        return switch (game.getResult()) {
+            case WHITE_WON -> GameResult.WHITE_WINS;
+            case BLACK_WON -> GameResult.BLACK_WINS;
+            case DRAW -> GameResult.DRAW;
+            case ONGOING -> GameResult.UNKNOWN;
+        };
     }
 
     private static Position startingPositionOf(Game game) {
