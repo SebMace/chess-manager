@@ -46,3 +46,4 @@ passe au statut « Remplacée par NNNN ».
 | [0032](0032-les-parties-sur-echiquier-deviennent-la-priorite.md) | Les parties sur échiquier deviennent la priorité | Acceptée |
 | [0033](0033-cm-chessboard-pour-l-echiquier.md) | cm-chessboard pour l'échiquier à l'écran | Acceptée |
 | [0034](0034-conserver-les-parties-en-base.md) | Les parties conservées sont en base, au format PGN | Acceptée |
+| [0035](0035-analyser-le-code-avec-sonarqube-cloud.md) | Analyser le code avec SonarQube Cloud | Acceptée |

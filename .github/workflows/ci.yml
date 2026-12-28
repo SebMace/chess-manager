@@ -24,6 +24,8 @@ jobs:
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
           persist-credentials: false
+          # SonarQube needs the whole history to tell new code from old code.
+          fetch-depth: 0
 
       - name: Set up Java 26 and cache Maven dependencies
         uses: actions/setup-java@dd06d9cba3e5552c54d9f8ea23572deb30010f7c # v6.0.0
@@ -83,6 +85,14 @@ jobs:
             target/pit-reports/
           retention-days: 14
           if-no-files-found: warn
+
+      # Last step, so that an unreachable SonarQube Cloud hides no other result. A pull request
+      # from a fork gets no secret, hence no analysis.
+      - name: Analyze with SonarQube Cloud
+        if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
+        run: mvn --batch-mode --no-transfer-progress sonar:sonar
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
 
   front-end:
     name: Front-end tests and build
