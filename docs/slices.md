@@ -270,8 +270,11 @@ haut.
 ## Compétition : la Nationale 4 de la Ligue du Centre-Val de Loire
 
 Depuis le 23 octobre 2026, le thème *Compétitions* est découpé pour un premier besoin : un
-bounded context `competition` à part (ADR 0027, proposé), des slices nommées d'après leur cas
+bounded context `competition` à part (ADR 0027), des slices nommées d'après leur cas
 d'usage, chacune passée au crible YAGNI.
+
+Depuis l'ADR 0032, aucune nouvelle slice de compétition n'est planifiée : les slices « à venir » de
+cette section attendent.
 
 **Le besoin.** Les clubs créés dans l'application engagent chacun une équipe dans le championnat
 interclubs de Nationale 4 de la Ligue du Centre-Val de Loire, dont le Loiret est l'un des six
@@ -372,7 +375,7 @@ l'écriture d'un commentaire et d'un récit : seul leur affichage a un écran.
 | Print the match sheet | `competition.printmatchsheet` | à venir | Compose a team for a match |
 | Consult the standings of a competition | `competition.standingsofcompetition` | à venir | Record the results of a match |
 
-Ordre proposé : la démonstration de la ronde 1, ci-dessous, passe par les sept premières slices du
+Ordre proposé : la démonstration de la ronde 1, ci-dessous, passe par sept slices du
 tableau, de *Engage a team in a competition* à *Write the report of a match* (le contrôle de la
 Ligue d'un club attend *Find the league of a committee* : les huit clubs de démonstration sont du
 Loiret). *Compose a team for a match*, *Print the match sheet* et le classement suivent. Les slices
@@ -433,7 +436,8 @@ Hypothèses retenues, sauf avis contraire :
   viennent plus tard, le classement les exigeant toutes ;
 - le récit s'appelle `MatchReport` dans le code (à valider) ;
 - la date du 11 octobre 2026 vient du calendrier fédéral et ne vit que dans le jeu d'essais, jamais
-  dans le domaine (ADR 0029 à écrire : l'ADR 0018 vise les données de référence, pas sept dates
+  dans le domaine (décision à consigner dans un ADR : l'ADR 0018 vise les données de référence,
+  pas sept dates
   d'événement ; la lecture juridique est au porteur du projet) ;
 - chaque slice qui stocke des données a sa migration Flyway, validée par le porteur du projet, et
   les textes libres (commentaires, récits) ajoutent un traitement au registre des traitements.
@@ -747,7 +751,7 @@ Les parties sont conservées en base, sans lien avec un club ni un utilisateur (
 ## Thèmes, à découper le moment venu
 
 Les thèmes de la gestion de club (Craft Calendar, joueurs et relations avec les clubs, droits et
-autorisations, compétitions) restent indivis : on ne découpe un thème que lorsqu'un cas d'usage est
+autorisations) restent indivis : on ne découpe un thème que lorsqu'un cas d'usage est
 demandé.
 
 - **Craft Calendar** : bounded context de calendrier générique, indépendant des échecs et
@@ -756,7 +760,7 @@ demandé.
 - **Joueurs et relations avec les clubs** : prospects, licences, partenariats, club quitté,
   dirigeants (président, secrétaire, trésorier), visiteurs.
 - **Droits et autorisations** : authentification, accès des visiteurs et des joueurs externes.
-- **Compétitions** : tournois, rondes, appariements, résultats, compétitions par équipes.
+- **Compétitions** : les compétitions par équipes sont découpées plus haut ; les tournois ne le sont pas.
 - **ChessMoves** : les coups et le déroulement d'une partie, PGN et FEN. Rejouer, saisir, conserver
   et supprimer une partie sont découpés plus haut (ADR 0029) ; importer et analyser des parties
   attendent un cas d'usage.

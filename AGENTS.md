@@ -444,16 +444,16 @@ Confirm the actual invariant before cementing the API.
 
 ## 10. Chess Manager domain direction
 
-### 10.1 Priority: club life and competitions
+### 10.1 Priority: games on a board
 
-Since 2026-10-23, Chess Manager is first a tool for the life of a chess club (ADR 0028). Its two
-domains are club management (clubs, people, licenses, opening hours, FFE imports) and team
-competitions, starting with the Nationale 4 of the Loiret.
+Since 2026-12-26, the priority of Chess Manager is to read and write games on a board (ADR 0032),
+in the `chessmoves` bounded context (ADR 0029).
 
-- Propose slices from these two domains; the next one is chosen in `docs/slices.md`.
+- Propose slices about games; the next one is chosen in `docs/slices.md`.
 - Challenge each new slice with the YAGNI checkpoint (§4.1).
-- Whether Competition is a distinct bounded context remains a proposal until the user validates
-  it (ADR 0027).
+- Club management and competitions stay as delivered; plan no new slice for them unless the user
+  decides to resume them.
+- Competition is a bounded context distinct from club management (ADR 0027), partly implemented.
 
 **Chess Decision**, a personal chess-improvement tool in which the player submits a position,
 themes, an analysis, candidate moves, and a plan to be confronted with the concrete resources of
