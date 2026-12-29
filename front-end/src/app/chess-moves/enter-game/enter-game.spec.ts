@@ -168,6 +168,34 @@ describe('EnterGame', () => {
 
   const question = () => page.querySelector('[role="alertdialog"]')?.textContent!.replace(/\s+/g, ' ');
 
+  const doubleClick = async (name: string) => {
+    Array.from(page.querySelectorAll('.moves button'))
+      .find((candidate) => candidate.textContent!.trim() === name)!
+      .dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+    await fixture.whenStable();
+  };
+  const NOT_WHILE_ENTERING = 'Les variantes s\'ajoutent à une partie terminée et conservée';
+
+  it('tells that variations wait for the game to be kept, on a double-click on a move', async () => {
+    await enterTwoMoves();
+
+    await doubleClick('e4');
+
+    expect(page.querySelector('[role="alert"]')!.textContent).toContain(NOT_WHILE_ENTERING);
+  });
+
+  it.each<[string, () => Promise<void>]>([
+    ['the player walks through the game', () => press('Coup précédent')],
+    ['another move is played', () => move('g1', 'f3', entered(E4, E5, D4))],
+  ])('takes the message about variations away once %s', async (_, act) => {
+    await enterTwoMoves();
+    await doubleClick('e4');
+
+    await act();
+
+    expect(page.textContent).not.toContain(NOT_WHILE_ENTERING);
+  });
+
   it('warns before another move replaces what followed', async () => {
     await enterTwoMoves();
     await press('Début');

@@ -69,8 +69,15 @@ type Keeping = 'ready' | 'keeping' | 'saved' | 'kept' | 'failed';
             CC BY-SA 3.0
           </p>
         </div>
-        <app-move-list [moves]="writtenMoves()" [current]="shown()" (goTo)="goTo($event)" />
+        <app-move-list [moves]="writtenMoves()" [current]="shown()" (goTo)="goTo($event)"
+          (vary)="variationAsked.set(true)" />
       </div>
+      @if (variationAsked()) {
+        <p role="alert" class="notice">
+          Les variantes s'ajoutent à une partie terminée et conservée : ouvrez-la depuis « Mes parties » avec
+          « Consulter ».
+        </p>
+      }
       @if (writtenMoves().length) {
         <form class="keep" aria-label="Conserver la partie" (submit)="keep($event)">
           <div class="fields">
@@ -162,6 +169,9 @@ export class EnterGame {
   protected readonly replacement = signal<PlayedMove[] | undefined>(undefined);
   private readonly confirmation = viewChild<ElementRef<HTMLElement>>('confirmation');
 
+  /** The player double-clicked a move to propose a variation, which entry does not take. */
+  protected readonly variationAsked = signal(false);
+
   protected readonly pieces = PROMOTION_PIECES;
   protected readonly entry = new BoardEntry(this.games, () => this.sansShown(), (moves) => this.write(moves));
 
@@ -201,6 +211,7 @@ export class EnterGame {
 
   protected forgetPending(): void {
     this.replacement.set(undefined);
+    this.variationAsked.set(false);
     this.entry.forgetPending();
   }
 
@@ -322,6 +333,7 @@ export class EnterGame {
 
   /** A move played on the board resumes the entry of a game over, whose result is to be told again. */
   private enterGame(game: PlayedMove[]): void {
+    this.variationAsked.set(false);
     this.ended.set(false);
     this.toldResult.set(undefined);
     if (game.every((move, index) => move.san === this.moves()[index]?.san)) {
