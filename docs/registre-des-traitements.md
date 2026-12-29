@@ -66,6 +66,7 @@ des questions 1, 3, 4 et 5 ci-dessous.
 |---|---|
 | Finalité | Conserver les parties saisies pour les retrouver et les rejouer. |
 | Slices | *Keep a game*, *Replay a kept game*, *Delete a kept game* |
+| Rattachement | Aucun : une partie n'est liée ni à un utilisateur, ni à un club, ni à une rencontre. |
 | Personnes concernées | Les joueurs nommés dans une partie, qui ne sont pas forcément des utilisateurs de l'application ; probablement des mineurs. |
 | Données | Nom des joueurs, tel que saisi (facultatif), coups de la partie et résultat, au format PGN. |
 | Stockage | PostgreSQL : table `game` (identifiant et texte PGN). Le profil `dev` ne la vide pas. |
@@ -75,7 +76,9 @@ des questions 1, 3, 4 et 5 ci-dessous.
 | Transferts hors UE | Aucun. |
 
 **Point de vigilance.** La table `game` survit aux démarrages du profil `dev` : n'y saisir que des
-noms fictifs tant que les questions ci-dessous ne sont pas tranchées.
+noms fictifs tant que les questions ci-dessous ne sont pas tranchées. Une démonstration privée reste
+possible sans authentification (ADR 0038) ; une ouverture publique ou à plusieurs utilisateurs demande
+d'abord de sécuriser l'API.
 
 ## Données qui ne sont pas des traitements de données personnelles
 

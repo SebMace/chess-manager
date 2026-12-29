@@ -16,10 +16,26 @@ Statuts :
 
 Seule la prochaine slice est détaillée ; les autres le seront quand on les démarrera.
 
-## Priorité : les parties sur échiquier
+## Priorité : le MVP des parties
 
 Depuis le 26 décembre 2026, la priorité est de lire et d'écrire des parties sur un échiquier (ADR
-0032). Ses slices sont découpées dans la section *ChessMoves*. La section suivante est
+0032). Le 29 décembre 2026, elle est précisée par un MVP montrable et déployable rapidement (ADR
+0038) :
+
+| Capacité du MVP | Slice | État |
+|---|---|---|
+| Saisir une partie | *Enter a game move by move* | livrée |
+| La conserver | *Keep a game* | livrée |
+| Afficher la liste des parties | *Replay a kept game* | livrée |
+| Consulter et rejouer une partie | *Replay a kept game*, *Replay a game from its PGN* | livrée |
+| Télécharger ou copier son PGN | *Keep a game*, *Replay a game from its PGN* | livrée |
+| Supprimer une partie | *Delete a kept game* | livrée |
+
+Reste le déploiement, qui n'est pas une slice métier : aucun emballage ni configuration de serveur
+n'existe, et l'hébergement est à décider. Le MVP ne dépend d'aucun club, de la FFE, de Lichess ni
+d'un compte utilisateur. La vie des clubs reste la vision à long terme.
+
+Les slices des parties sont découpées dans la section *ChessMoves*. La section suivante est
 l'historique de la priorité précédente.
 
 ## Priorité précédente : la vie du club et les compétitions
@@ -640,6 +656,12 @@ Plus tard, sans rien construire aujourd'hui : dicter une partie, puis photograph
 Une partie conservée (*Keep a game*) s'écrit au format PGN complet : la suite des coups se
 termine toujours par son résultat (`1-0`, `0-1`, `1/2-1/2`), ou `*` s'il est inconnu.
 Les parties sont conservées en base, sans lien avec un club ni un utilisateur (ADR 0034).
+
+**Limites actuelles.** Une partie conservée n'est liée ni à un utilisateur, ni à un club, ni à une
+rencontre, et l'API n'est pas sécurisée : toute personne qui la joint lit, conserve et supprime les
+parties. C'est acceptable pour un MVP local ou une démonstration privée avec des noms fictifs, pas
+pour une ouverture publique (ADR 0019 et 0038). Ces rattachements viendront progressivement, chacun
+avec son cas d'usage.
 
 ### Enter a game move by move
 

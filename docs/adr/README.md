@@ -13,7 +13,9 @@ Pour une nouvelle décision : copier [`template.md`](template.md) sous le numér
 accepté n'est plus réécrit : une décision qui change fait l'objet d'un nouvel ADR, et l'ancien
 passe au statut « Remplacée par NNNN ».
 
-Les numéros 0026, 0030 et 0031 manquent : ils sont portés par des branches non fusionnées.
+Les numéros 0026 et 0037 manquent : ils sont portés par un travail non fusionné. Les numéros 0030 et
+0031, proposés par la PR #31, ne sont pas repris (voir
+[0038](0038-un-mvp-des-parties-montrable-et-deployable.md)).
 
 | # | Décision | Statut |
 |---|---|---|
@@ -50,4 +52,5 @@ Les numéros 0026, 0030 et 0031 manquent : ils sont portés par des branches non
 | [0034](0034-conserver-les-parties-en-base.md) | Les parties conservées sont en base, au format PGN | Acceptée |
 | [0035](0035-analyser-le-code-avec-sonarqube-cloud.md) | Analyser le code avec SonarQube Cloud | Acceptée |
 | [0036](0036-angular-material-pour-les-composants-graphiques.md) | Angular Material pour les composants graphiques | Acceptée |
+| [0038](0038-un-mvp-des-parties-montrable-et-deployable.md) | Un MVP des parties, montrable et déployable | Acceptée |
 | [0039](0039-un-agent-par-bounded-context.md) | Un agent Claude Code par bounded context | Acceptée |
