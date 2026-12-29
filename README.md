@@ -42,18 +42,18 @@ back-end does not reload itself, so every change to the Java code needs a restar
    club: go back to the home page and pick the club again. The front-end reloads its own changes
    by itself and does not need a restart.
 
-## Product direction: club life and competitions
+## Product direction: games on a board
 
-Chess Manager is first a tool for the life of a chess club: its members and their licenses, its
-opening hours and, since 23 October 2026, its team competitions. The first competition is the
-Nationale 4 interclub championship of the Loiret: the clubs created in the application each engage
-a team, a calendar fixes the matches of every round, and before a round the captain composes the
-team, prints the match sheet and, afterwards, enters the results. See `docs/slices.md` for the
-backlog.
+Since 26 December 2026 the priority of Chess Manager is to read and write chess games on a board
+(ADR 0032): replay a game from its PGN, enter it move by move, keep it. Dictating a game and
+photographing its score sheet may come later; nothing is built for them.
+
+The club-life features already delivered stay (clubs, opening hours, members, competitions), but no
+new slice is planned for them. See `docs/slices.md` for the backlog.
 
 Chess Decision, a personal chess-improvement tool that confronts the reasoning a player submits
 about a position with the concrete resources of that position, was the product direction from
-2 October 2026. It is no longer the flagship (ADR 0028): no code exists for it yet, and it is not
+2 October 2026. It is no longer the flagship (ADR 0028): no code exists for it, and it is not
 scheduled.
 
 ## Architecture decisions
@@ -61,7 +61,19 @@ scheduled.
 The architecture decisions, why they were taken and what was rejected, are recorded as ADRs
 (in French) in [`docs/adr`](docs/adr/README.md). This README describes how the code applies them.
 
-## Current bounded context: Club Management
+## Bounded contexts
+
+| Context | Package | State | Decision |
+|---|---|---|---|
+| Club Management | `clubmanagement` | implemented; six use cases have neither REST nor wiring yet | ADR 0002, 0014 |
+| Competition | `competition` | partly implemented | ADR 0027 |
+| ChessMoves | `chessmoves` | implemented | ADR 0029, 0032 |
+| Craft Calendar | none | decided, not created | ADR 0016 |
+
+Chess Decision and authorization are ideas, not bounded contexts: no code and no accepted decision
+creates them.
+
+## Bounded context: Club Management
 
 The model separates three aggregate roots:
 
@@ -75,20 +87,23 @@ The model separates three aggregate roots:
 and `PARTNER` describe relationships, not types of people. There are no separate
 bounded contexts or microservices for these aggregates.
 
-## Proposed bounded context: Competition
+## Bounded context: Competition
 
 Competition handles team competitions between clubs, starting with the Nationale 4 of the Loiret.
-The federal rules (A02, season 2025-2026) let each league choose six boards per team instead of
+The federal rules (A02, season 2026-2027) let each league choose six boards per team instead of
 eight, so the number of boards is a datum of each competition. Its language (team engaged in a
 competition, match, round, board, team composition, match sheet) differs from that of Club
-Management, which speaks of clubs, people and licenses. It is downstream of Club Management: an
-anticorruption layer translates the members of a club (name, FFE identifier, license, rating)
-into the players a captain may field, and the rules of the competition (only A licenses, a player
-rated more than 100 points above a teammate plays ahead of them, the colors of each board) live in
-its own domain.
+Management, which speaks of clubs, people and licenses.
 
-**Status.** This is a proposed architectural direction (ADR 0027, awaiting validation), not
-existing code yet.
+**Status.** Accepted boundary (ADR 0027), partly implemented: a competition can be created, the
+competitions of the season consulted, and a team engaged (see [Competitions](#competitions)). No
+match, composition or result exists.
+
+Decided but not implemented: Competition is downstream of Club Management, and an anticorruption
+layer will translate the members of a club (name, FFE identifier, license, rating) into the players
+a captain may field. The rules of the competition (only A licenses, a player rated more than 100
+points above a teammate plays ahead of them, the colors of each board) will live in its own domain.
+Today `competition` depends on no class of `clubmanagement`, and ArchUnit enforces it.
 
 ## Bounded context: ChessMoves
 
@@ -123,8 +138,8 @@ back-end returns the position after every move.
 
 **Status.** Validated architectural direction (ADR 0029), and the priority since ADR 0032. The
 use cases are delivered end to end: `GET /api/games` and `DELETE /api/games/{id}` with the screen
-`/games` (consulting a kept game opens it on `/games/consult`), `POST /api/games/moves` and
-`POST /api/games` with the screen `/games/enter`, and `POST /api/games/replay` with the screen
+`/games` (consulting a kept game opens it on `/games/consult`), `POST /api/games/moves`,
+`POST /api/games/moves/to` and `POST /api/games` with the screen `/games/enter`, and `POST /api/games/replay` with the screen
 `/games/replay`, whose board is drawn by [cm-chessboard](https://github.com/shaack/cm-chessboard) (ADR 0033) with
 the Wikimedia Commons pieces (CC BY-SA 3.0). See `docs/slices.md`.
 
@@ -246,8 +261,8 @@ Management.
 
 ### FFE identity and license renewal
 
-These rules were stated by the club; only the first one is being implemented, by
-*Register a member*. The others wait for their own slice.
+These rules were stated by the club; only the first one is implemented, by
+*Register a new member*. The others wait for their own slice.
 
 - A person known as licensed by the FFE necessarily has a personal and stable FFE
   identifier, and is a member, for the season of their license, of the club in which they
@@ -300,11 +315,10 @@ cross-club business rules (one club per season and prospect eligibility).
 whether a person is an external player for a season, from their affiliation and the
 club it refers to.
 
-The use cases depend on three ports: `PersonRepository`, `ClubRelationshipRepository`
-and `ClubRepository`. The relationship repository can find a pair, list a person's
-relationships, save and remove a relationship; the club repository finds and saves
-clubs. These are core-owned application ports. All three have a PostgreSQL implementation (see
-below), and the two newest, `PersonRepository` and `ClubRelationshipRepository`, run the same
+The use cases of Club Management depend on core-owned ports: `PersonRepository`,
+`ClubRelationshipRepository`, `ClubRepository`, `ClubCalendar`, `ClubMembers`, `Communes` and
+`DeliveryTowns`. PostgreSQL implements the first five; `Communes` and `DeliveryTowns` are read from
+the INSEE and La Poste files. `PersonRepository` and `ClubRelationshipRepository` run the same
 contract tests as their in-memory fakes (`PersonRepositoryContract` and
 `ClubRelationshipRepositoryContract`). For these two, only what registering a member needs is
 implemented for PostgreSQL:
@@ -341,8 +355,8 @@ runs the use case in one transaction. `TransactionalRegisterNewMemberTests` forc
 the first save and checks that no trace of the person remains.
 
 `ClubMembers` is a read-only port: the members of a club for a season, as `ClubMember` read
-records (names, FFE identifier, license type). It is a port of its own because the list joins a
-person and their relationship with the club, which no aggregate holds. `JdbcClubMembers`
+records (names, FFE identifier, license type, and the rating and FIDE title if any). It is a port of
+its own because the list joins a person and their relationship with the club, which no aggregate holds. `JdbcClubMembers`
 implements it with one query, sorted by last name then first name.
 
 ## Walking skeleton: create a club over HTTP
@@ -454,10 +468,11 @@ an administrator.
 
 ## Competitions
 
-*Create a competition* and *Consult the competitions of the season* are the first two slices of the
-proposed Competition context (ADR 0027). So far the application creates a competition and lists the
-competitions of the current season, through two screens of the front-end. A competition cannot be
-opened on its own yet.
+*Create a competition*, *Consult the competitions of the season* and *Engage a team in a
+competition* are the slices of the Competition context (ADR 0027) delivered so far. The application
+creates a competition and lists those of the current season, through two screens of the front-end.
+A team is engaged by a use case only, without REST nor screen: the development data calls it. A
+competition cannot be opened on its own yet.
 
 - A competition has a name, the Ligue that organizes it and a number of boards per team. Its
   season is the current season of the application (ADR 0025).
@@ -471,8 +486,10 @@ opened on its own yet.
   sorted by name then by Ligue, ignoring accents and capitals. A season without any competition is
   still shown, with an empty list. A competition has no identifier in the list yet: no screen needs
   it.
-- The `competition` table has no foreign key to the club tables, and the `dev` profile empties it at
-  each start.
+- A team is a club and a number: the teams of a club are numbered from 1 in the order they are
+  engaged, in each competition.
+- The `competition` and `competition_team` tables have no foreign key to the club tables, and the
+  `dev` profile empties them at each start.
 
 ```
 POST /api/competitions   {"name": "Nationale 4", "organizingLeague": "Centre-Val de Loire",
@@ -513,6 +530,10 @@ created. The link "Compétitions" leads to the competitions of the current seaso
 `/competitions`: the season in the heading, then each competition with its Ligue and its number of
 boards, or a notice when the season has none. It needs Node.js 22.22, 24.15 or 26 and npm.
 
+Three more screens handle games: "Rejouer une partie" (`/games/replay`), "Saisir une partie"
+(`/games/enter`) and "Mes parties" (`/games`), from which a kept game is consulted on
+`/games/consult`.
+
 | File | Role |
 |---|---|
 | `src/app/club-management/clubs-of-committee/clubs-of-committee.ts` | `ClubsOfCommittee` component: the clubs of the committee the administrator asks for. |
@@ -528,16 +549,26 @@ boards, or a notice when the season has none. It needs Node.js 22.22, 24.15 or 2
 | `src/app/club-management/ports/communes.ts` | `Communes` port: the communes of a departmental committee. |
 | `src/app/club-management/http/http-clubs.ts` | `HttpClubs` adapter: implements `Clubs` over the REST API. |
 | `src/app/club-management/http/http-communes.ts` | `HttpCommunes` adapter: implements `Communes` over the REST API. |
+| `src/app/club-management/postal-address/` | The fields of a postal address and what makes it incomplete. |
+| `src/app/club-management/ports/towns.ts` | `Towns` port: the towns and postcodes of La Poste. |
+| `src/app/club-management/http/http-towns.ts` | `HttpTowns` adapter: implements `Towns` over the REST API. |
+| `src/app/chess-moves/replay-game/replay-game.ts` | `ReplayGame` component: goes through a game from its PGN. |
+| `src/app/chess-moves/enter-game/enter-game.ts` | `EnterGame` component: enters a game move by move and keeps it. |
+| `src/app/chess-moves/kept-games/kept-games.ts` | `KeptGames` component: the games kept, to consult or delete. |
+| `src/app/chess-moves/board/chess-board.ts` | Draws a position; the only file that depends on `cm-chessboard`. |
+| `src/app/chess-moves/navigation/`, `notation/`, `download-help/` | Shared by the game screens: move buttons, French notation and PGN file, download help. |
+| `src/app/chess-moves/ports/games.ts` | `Games` port: what the game screens need, with no HTTP detail. |
+| `src/app/chess-moves/http/http-games.ts` | `HttpGames` adapter: implements `Games` over the REST API. |
 | `src/app/competition/create-competition/create-competition.ts` | `CreateCompetition` component: the form and the creation outcome. |
 | `src/app/competition/competitions-of-season/competitions-of-season.ts` | `CompetitionsOfSeason` component: the season and its competitions. |
 | `src/app/competition/ports/competitions.ts` | `Competitions` port: what the competition screens need, with no HTTP detail. |
 | `src/app/competition/http/http-competitions.ts` | `HttpCompetitions` adapter: implements `Competitions` over the REST API. |
-| `src/app/app.routes.ts` | The clubs of a committee at `/`, the creation of a club at `/clubs/new`, the opening hours of a club at `/clubs/<id>/opening-hours`, the members of a club at `/clubs/<id>/members`, the competitions of the season at `/competitions`, the creation of a competition at `/competitions/new`. |
-| `src/app/app.config.ts` | Provides the router and wires `Clubs`, `Communes`, `Competitions`, `Members` and `OpeningHours` to their HTTP adapters. |
+| `src/app/app.routes.ts` | The clubs of a committee at `/`, the creation of a club at `/clubs/new`, the opening hours of a club at `/clubs/<id>/opening-hours`, the members of a club at `/clubs/<id>/members`, the competitions of the season at `/competitions`, the creation of a competition at `/competitions/new`, the games at `/games`, `/games/replay`, `/games/consult` and `/games/enter`. |
+| `src/app/app.config.ts` | Provides the router and wires `Clubs`, `Communes`, `Competitions`, `Games`, `Members`, `OpeningHours` and `Towns` to their HTTP adapters. |
 
 As in the back-end, each slice has its own folder named after its use case (`create-club`);
 the ports and their HTTP adapters are shared by the slices of a bounded context (`club-management`,
-`competition`).
+`competition`, `chess-moves`).
 
 The front-end holds no business rule; they stay in the back-end.
 
@@ -618,13 +649,13 @@ license and affiliation behavior now belongs to club relationships.
 
 ## Code organization: vertical slices
 
-The back-end is organized by vertical slice inside the Club Management bounded context.
-A slice is one use case, named after it, with its refusals and its inbound adapter:
+The back-end is organized by vertical slice inside each bounded context. A slice is one use case,
+named after it, with its refusals and its inbound adapter.
 
 ```
 clubmanagement/
   domain/                  shared model: Club, ClubRelationship, Person, value objects
-  ports/                   shared ports: ClubRepository, ClubRelationshipRepository, ClubCalendar, ClubMembers (with ClubMember), Communes, PersonRepository
+  ports/                   shared ports: ClubRepository, ClubRelationshipRepository, ClubCalendar, ClubMembers (with ClubMember), Communes, DeliveryTowns, PersonRepository
   createclub/              CreateClub, its refusals, rest/CreateClubController
   defineopeninghours/      DefineOpeningHours, rest/DefineOpeningHoursController
   openinghoursofclub/      OpeningHoursOfClub, rest/OpeningHoursOfClubController
@@ -637,9 +668,30 @@ clubmanagement/
   registerprospect/        RegisterProspect
   registermember/          RegisterNewMember, rest/RegisterNewMemberController
   membersofclub/           MembersOfClub, rest/MembersOfClubController
+  townsofpostcode/         TownsOfPostcode, rest/TownsOfPostcodeController
+  postcodesoftown/         PostcodesOfTown, rest/PostcodesOfTownController
+  townsofcommune/          TownsOfCommune, rest/TownsOfCommuneController
   updateperson/            UpdatePerson
   persistence/             JdbcClubRepository, JdbcClubCalendar, JdbcPersonRepository, JdbcClubRelationshipRepository and JdbcClubMembers, shared: the clubs, their opening hours, the people, their relationships and the members
   insee/                   InseeCommunes, shared: the INSEE communes reference
+  laposte/                 LaPosteDeliveryTowns, shared: the La Poste postcodes
+competition/
+  domain/                  shared model: Competition, Team, League, Season, ClubId, CompetitionId
+  ports/                   shared port: CompetitionRepository
+  createcompetition/       CreateCompetition, rest/CreateCompetitionController
+  competitionsofseason/    CompetitionsOfSeason, rest/CompetitionsOfSeasonController
+  engageteam/              EngageTeam
+  persistence/             JdbcCompetitionRepository
+chessmoves/
+  domain/                  shared model: Game, Move, Position, ChessRules
+  ports/                   shared ports: PgnReader, KeptGames
+  replaygame/              ReplayGame, rest/ReplayGameController
+  entergame/               EnterGame, rest/EnterGameController
+  keepgame/                KeepGame, rest/KeepGameController
+  keptgames/               ConsultKeptGames, rest/ConsultKeptGamesController
+  deletegame/              DeleteGame, rest/DeleteGameController
+  chesslib/                ChesslibPgnReader, ChesslibRules: the only package that knows chesslib
+  persistence/             JdbcKeptGames
 infrastructure/            Spring Boot application, explicit wiring, transactions, development data
 ```
 
@@ -653,9 +705,9 @@ cross-cutting. ArchUnit enforces these boundaries (see below).
 Cucumber 7.22.1 runs on the JUnit Platform alongside JUnit Jupiter 6.0.3.
 All Cucumber dependencies are test-scoped; the domain has no framework dependencies.
 
-- `src/test/resources/features/implemented`: domain specifications, some without Cucumber bindings.
-- `src/test/resources/features/pending`: includes the implemented relationship scenarios
-  alongside future specifications; `@acceptance` determines which scenarios run.
+- `src/test/resources/features/implemented` and `features/pending`: despite their names, both hold
+  scenarios of delivered features (for example `pending/create_club.feature`) and `implemented` holds
+  some specifications outside the build gate. Only the `@acceptance` tag decides what runs.
 - `RunCucumberTests`: selects scenarios tagged `@acceptance`; they form the build gate.
 - `acceptance/steps`: business-language steps using a scenario driver that calls application use cases.
 
@@ -664,11 +716,9 @@ mention HTTP, URLs, status codes, JSON, SQL, screens, buttons or frameworks; tho
 belong to step definitions, drivers and adapters. A scenario must stay true whether it runs
 through a use case, the REST API or the user interface (see `AGENTS.md`, section 6).
 
-The build gate covers prospect details, rejection of a licensed prospect, rejection
-of membership without a license, default rupture of other prospect links for A and B
-licenses, and explicit preservation as a partner. Scenarios about partnerships and
-external players are bound and pass, but are still tagged `@to_implement`, so they are
-outside the gate. Visitor approval and visitor data access remain to be implemented.
+The build gate covers the delivered slices of the three contexts that have scenarios. Scenarios
+about partnerships and external players are bound and pass, but are still tagged `@to_implement`,
+so they are outside the gate. Visitor approval and visitor data access remain to be implemented.
 
 A scenario is *pending* when one of its steps is undefined or throws
 `PendingException`. CI runs every scenario, outside the build gate, to report pending
@@ -783,12 +833,13 @@ and [Java coverage documentation](https://docs.sonarsource.com/sonarqube-cloud/e
 
 PIT 1.25.9, with its JUnit 5 plugin 1.2.3, checks whether tests detect small
 changes to production bytecode. Source files are not rewritten. It mutates every
-class in `clubmanagement`, `competition` and `chessmoves` except the adapters (`rest`,
-`persistence`, `insee`; the `chesslib` adapter is mutated, its tests being fast) and runs
-every JUnit `*Tests` class against them, excluding `acceptance` (Cucumber repeats the
-use-case tests more slowly), `architecture` (ArchUnit checks dependencies, not behavior),
-and the adapter and `endtoend` tests (they start PostgreSQL, too slowly to run for each
-mutation).
+class in `clubmanagement`, `competition` and `chessmoves` except the `rest` adapters,
+`clubmanagement.persistence`, `clubmanagement.insee` and `competition.persistence`. The `laposte`,
+`chesslib` and `chessmoves.persistence` adapters are therefore mutated. It runs every JUnit
+`*Tests` class against them, excluding `acceptance` (Cucumber repeats the use-case tests more
+slowly), `architecture` (ArchUnit checks dependencies, not behavior), `contract`, `endtoend` and the
+tests of the three excluded adapters. The tests of `chessmoves.persistence` are not excluded, although
+they start PostgreSQL.
 
 With Maven running on Java 26:
 
@@ -826,25 +877,23 @@ and the [JUnit 5 plugin](https://github.com/pitest/pitest-junit5-plugin).
 ## Architecture tests with ArchUnit
 
 ArchUnit 1.4.2 runs through JUnit Jupiter as a test-only dependency.
-`architecture.ArchitectureTests` holds three rules over the production classes of
-`clubmanagement` (the `..` pattern includes subpackages):
+`architecture.ArchitectureTests` holds rules over the production classes of the three bounded
+contexts (the `..` pattern includes subpackages). In each of `clubmanagement`, `competition` and
+`chessmoves`:
 
-- `clubmanagement.domain..` depends on no other part of the context (slices, ports,
-  adapters) nor on `infrastructure..`;
-- outside the adapters (`..rest..`, `clubmanagement.persistence..`,
-  `clubmanagement.insee..`), no class depends on `org.springframework..`, on
-  `infrastructure..` or on an adapter: the hexagon's core stays free of the framework
-  and of the adapters around it;
-- the slices (`clubmanagement.(*)..`) do not depend on each other; they may all depend
-  on the shared `clubmanagement.domain` and `clubmanagement.ports`.
+- the domain depends on no other part of the context (slices, ports, adapters) nor on
+  `infrastructure..`;
+- outside the adapters, no class depends on `org.springframework..`, on `infrastructure..` or on an
+  adapter. The adapters are the `rest` subpackages and, depending on the context, `persistence`,
+  `insee`, `laposte` and `chesslib`; only `chessmoves.chesslib..` may depend on the chesslib library;
+- the slices do not depend on each other; they may all depend on the shared domain and ports.
+
+Four more rules keep the contexts apart: `clubmanagement`, `competition` and `chessmoves` do not
+depend on each other. For `competition` towards `clubmanagement`, this is stricter than ADR 0027: the
+rule will have to let the anticorruption adapter through when it is written.
 
 The rules import compiled production classes, excluding test classes, and check
 dependencies such as field types, method signatures, annotations and calls.
-
-Four more rules apply the same checks to `chessmoves` (its domain, its core, which only
-`chessmoves.chesslib..` may leave to reach chesslib, and its slices), and keep `chessmoves` and
-`clubmanagement` independent of each other. Only `chessmoves.persistence..` and the REST adapters
-may leave the core to reach Spring.
 
 Run the architecture rules with Maven on Java 26:
 

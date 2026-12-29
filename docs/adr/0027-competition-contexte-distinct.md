@@ -4,7 +4,10 @@ Date : 2026-10-23
 
 ## Statut
 
-Proposée
+Acceptée le 2026-12-29. La frontière du contexte est acceptée ; ce qui est implémenté, ce qui est
+décidé sans l'être et ce qui reste une hypothèse sont distingués dans « État de la mise en œuvre »,
+plus bas. Depuis [0032](0032-les-parties-sur-echiquier-deviennent-la-priorite.md), aucune nouvelle
+slice de compétition n'est planifiée.
 
 ## Contexte
 
@@ -100,10 +103,13 @@ clubs. Sa première compétition est la Nationale 4 de la Ligue du Centre-Val de
 
 ## Conséquences
 
-- `architecture.ArchitectureTests` n'importe aujourd'hui que `clubmanagement`. La première slice du
-  contexte étend les règles hexagonales et l'indépendance des slices à `competition`, et ajoute
-  deux règles : `clubmanagement` ne dépend pas de `competition`, et dans `competition` seul
-  l'adaptateur anticorruption dépend de `clubmanagement`.
+- `architecture.ArchitectureTests` applique à `competition` les règles hexagonales et
+  l'indépendance des slices, et interdit à `clubmanagement` de dépendre de `competition`. Tant que
+  l'adaptateur anticorruption n'existe pas, elle interdit aussi toute dépendance de `competition`
+  vers `clubmanagement` : la règle devra laisser passer cet adaptateur, et lui seul, le jour où il
+  sera écrit.
+- PIT analyse aussi `competition`, hors de ses adaptateurs `rest` et `persistence`, sans seuil (voir
+  [0012](0012-couverture-et-mutation-sans-seuil.md)).
 - `ClubMembers` et `ClubMember` deviennent de fait une interface publiée : les faire évoluer touche
   l'adaptateur de Compétition.
 - Compétition a son propre joueur (nom, identifiant FFE, Elo, licence) : cette duplication est
@@ -121,8 +127,37 @@ clubs. Sa première compétition est la Nationale 4 de la Ligue du Centre-Val de
   préalable de la gestion de club, *Find the league of a committee*, la calculera depuis le comité.
 - L'estimation de l'Elo d'un joueur jamais classé demandera sa catégorie d'âge, donc sa date de
   naissance, que l'application ne stocke pas.
-- Le bounded context des parties (transcription des coups) n'est pas créé : une rencontre ne
-  connaît que le résultat de chaque échiquier.
+- Cette décision ne crée pas le bounded context des parties : une rencontre ne connaît que le
+  résultat de chaque échiquier. Ce contexte, `chessmoves`, a été décidé ensuite par
+  [0029](0029-chessmoves-contexte-distinct.md).
+
+## État de la mise en œuvre
+
+Au 2026-12-29, sur `main`.
+
+**Implémenté**
+
+- le package `competition` : `domain`, `ports`, `persistence` et une slice par cas d'usage ;
+- *Create a competition* et *Consult the competitions of the season*, de l'acceptation à l'écran ;
+- *Engage a team in a competition*, jusqu'à la base, sans REST ni écran : une équipe est un club et
+  un numéro ;
+- la Ligue comme seul organisateur modélisé ;
+- des tables propres au contexte (migrations `V14` à `V16`), sans clé étrangère vers celles de
+  `clubmanagement`.
+
+**Décidé, pas implémenté**
+
+- l'adaptateur anticorruption vers Club Management et son port des joueurs alignables ;
+- les rencontres, les compositions et leurs résultats, donc leurs règles : licence A seule, ordre
+  des Elo, couleurs par échiquier ;
+- la slice préalable *Find the league of a committee* ;
+- le traitement des compositions dans `docs/registre-des-traitements.md`.
+
+**Hypothèses à confirmer**
+
+- l'équivalence entre les Ligues de la FFE et les régions de l'INSEE ;
+- le modèle de `Match` ;
+- les questions ouvertes de la section *Compétition* de `docs/slices.md`.
 
 ## Options écartées
 

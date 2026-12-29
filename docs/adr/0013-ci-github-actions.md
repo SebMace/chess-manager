@@ -4,7 +4,8 @@ Date : 2026-09-21 (consignée le 2026-10-05)
 
 ## Statut
 
-Acceptée
+Acceptée. Depuis [0035](0035-analyser-le-code-avec-sonarqube-cloud.md), le workflow utilise un
+secret, `SONAR_TOKEN`.
 
 ## Contexte
 
