@@ -645,8 +645,9 @@ Les parties sont conservées en base, sans lien avec un club ni un utilisateur (
   cases de départ et d'arrivée ; il demande la pièce quand un pion se promeut. Choisir la seule case
   d'arrivée suffit quand une seule pièce peut y aller (`POST /api/games/moves/to`) ; quand plusieurs
   le peuvent, le joueur choisit la pièce, sauf sur la case où le roi roque : choisir cette case
-  (g1, c1, g8 ou c8) joue le roque. « Annuler le
-  dernier coup » et « Nouvelle partie » ne concernent que l'écran.
+  (g1, c1, g8 ou c8) joue le roque. Pas de bouton « Annuler le dernier coup » : le joueur revient en
+  arrière avec les flèches, et un autre coup remplace la suite, même dans une partie terminée, qui
+  est alors rouverte. « Nouvelle partie » ne concerne que l'écran.
 - **État** : livrée. REST (`POST /api/games/moves`), contrat et écran « Saisir une partie ».
 
 ### Go back and forward while entering a game
@@ -667,9 +668,9 @@ Les parties sont conservées en base, sans lien avec un club ni un utilisateur (
   choisi ; les autres étiquettes valent `?`
   (`????.??.??` pour la date). Un nom laissé vide vaut `?`. L'écran propose de conserver une fois
   la partie terminée. La saisie passe par trois états :
-  - **en cours** : jouer, annuler le dernier coup, « Fin de partie » (abandon, nulle convenue) ;
+  - **en cours** : jouer, « Fin de partie » (abandon, nulle convenue) ;
   - **terminée**, par le mat ou par « Fin de partie » : l'échiquier est bloqué, les noms et le
-    résultat sont demandés ; annuler le dernier coup corrige la saisie et rouvre la partie ;
+    résultat sont demandés ; revenir en arrière et jouer un coup rouvre la partie ;
   - **conservée** : figée.
 
   « Nouvelle partie » est disponible à tout moment.

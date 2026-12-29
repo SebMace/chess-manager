@@ -31,7 +31,7 @@ type Keeping = 'ready' | 'keeping' | 'kept' | 'failed';
           <app-chess-board
             [position]="position()"
             [orientation]="orientation()"
-            [movable]="!promoting() && !frozen() && !over()"
+            [movable]="!promoting() && !frozen() && (!over() || shown() < moves().length)"
             [redraw]="redraw()"
             (moved)="play($event)"
             (chosen)="playTo($event)"
@@ -45,7 +45,6 @@ type Keeping = 'ready' | 'keeping' | 'kept' | 'failed';
           }
           <app-game-navigation [played]="shown()" [last]="moves().length" (goTo)="goTo($event)" (turned)="turnAround()" />
           <div class="controls">
-            <button matButton="outlined" type="button" [disabled]="frozen()" (click)="takeBack()">Annuler le dernier coup</button>
             <button matButton="outlined" type="button" (click)="startOver()">Nouvelle partie</button>
             @if (writtenMoves().length && !over()) {
               <button matButton="filled" type="button" (click)="endGame()">Fin de partie</button>
@@ -186,15 +185,6 @@ export class EnterGame {
     this.ended.set(true);
   }
 
-  /** Corrects the entry: a game over is open again, and its result is to be told again. */
-  protected takeBack(): void {
-    this.forgetPending();
-    this.ended.set(false);
-    this.toldResult.set(undefined);
-    this.moves.update((moves) => moves.slice(0, -1));
-    this.keeping.set('ready');
-  }
-
   protected startOver(): void {
     this.forgetPending();
     this.ended.set(false);
@@ -256,8 +246,13 @@ export class EnterGame {
     return this.sans().slice(0, this.shown());
   }
 
-  /** Writes down the game a move leads to: a move other than the next one replaces what followed. */
+  /**
+   * Writes down the game a move leads to: a move other than the next one replaces what followed. A move played on
+   * the board resumes the entry of a game over, whose result is to be told again.
+   */
   private write(game: PlayedMove[]): void {
+    this.ended.set(false);
+    this.toldResult.set(undefined);
     if (game.every((move, index) => move.san === this.moves()[index]?.san)) {
       this.shown.set(game.length);
       return;

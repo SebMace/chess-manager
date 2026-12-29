@@ -93,16 +93,6 @@ describe('EnterGame', () => {
     expect(page.querySelector('ol')!.textContent).toContain('e5');
   });
 
-  it('takes back the last move only', async () => {
-    await enterTwoMoves();
-
-    await press('Annuler le dernier coup');
-
-    expect(board().position()).toBe(AFTER_E4);
-    expect(page.querySelector('ol')!.textContent).not.toContain('e5');
-    expect(page.textContent).toContain('Aux noirs de jouer');
-  });
-
   it('goes back to the starting position to start over, and accepts a new game', async () => {
     await enterTwoMoves();
 
@@ -168,8 +158,8 @@ describe('EnterGame', () => {
   it('replaces what followed with another move played from an earlier position', async () => {
     await enterTwoMoves();
     await press('Début');
-
     await move('d2', 'd4', entered(D4));
+
 
     expect(asked.at(-1)![0]).toEqual([]);
     expect(board().position()).toBe(D4.position);
@@ -272,28 +262,45 @@ describe('EnterGame', () => {
     expect(button('Fin de partie')).toBeUndefined();
 
     await move('e2', 'e4', entered(E4));
-    expect(page.querySelector('form')).toBeNull();
+    expect(page.querySelector('select')).toBeNull();
     await endGame();
 
-    expect(page.querySelector('form')).not.toBeNull();
+    expect(page.querySelector('select')).not.toBeNull();
     expect(page.textContent).toContain('Partie terminée.');
     expect(board().movable()).toBe(false);
     expect(button('Fin de partie')).toBeUndefined();
   });
 
-  it('reopens a game over when its last move is taken back, and keeps the names of its players', async () => {
+  it('leaves no other way than the arrows to take a move back', () => {
+    expect(button('Annuler le dernier coup')).toBeUndefined();
+  });
+
+  it('reopens a game over when an earlier move is replaced, and keeps the names of its players', async () => {
     await enterTwoMoves();
     await endGame();
     await type('Blancs', 'Alice Bernard');
     await type('Résultat', 'DRAW');
 
-    await press('Annuler le dernier coup');
-
-    expect(page.querySelector('form')).toBeNull();
+    await press('Coup précédent');
     expect(board().movable()).toBe(true);
+    await move('d7', 'd5', entered(E4, D4));
+
+    expect(page.querySelector('select')).toBeNull();
+    expect(listed()).toEqual(['1.e4', '1...d4']);
     await endGame();
     expect(page.querySelector<HTMLInputElement>('form input')!.value).toBe('Alice Bernard');
     expect(page.querySelector<HTMLSelectElement>('select')!.value).toBe('');
+  });
+
+  it('reopens a game ended by mistake when a move of it is played again', async () => {
+    await enterTwoMoves();
+    await endGame();
+
+    await press('Coup précédent');
+    await move('e7', 'e5', entered(E4, E5));
+
+    expect(page.querySelector('select')).toBeNull();
+    expect(board().movable()).toBe(true);
   });
 
   it('asks for the result of the game before keeping it', async () => {
@@ -323,7 +330,7 @@ describe('EnterGame', () => {
   const entryTools = () => [
     ...page.querySelectorAll<HTMLInputElement | HTMLSelectElement>('form input, form select'),
     ...Array.from(page.querySelectorAll('button'))
-      .filter((button) => ['Annuler le dernier coup', 'Conserver la partie'].includes(button.textContent!.trim())),
+      .filter((button) => ['Conserver la partie'].includes(button.textContent!.trim())),
   ];
 
   it('freezes the entry of a game kept, which can still be turned around', async () => {
@@ -332,7 +339,7 @@ describe('EnterGame', () => {
     await keepGame();
 
     expect(board().movable()).toBe(false);
-    expect(entryTools().map((tool) => tool.disabled)).toEqual([true, true, true, true, true]);
+    expect(entryTools().map((tool) => tool.disabled)).toEqual([true, true, true, true]);
     await press('Retourner');
     expect(board().orientation()).toBe('black');
   });
@@ -424,13 +431,14 @@ describe('EnterGame', () => {
     expect(keepButton()!.disabled).toBe(false);
   });
 
-  it('lets the checkmate be taken back, when an earlier move was entered wrong', async () => {
+  it('lets a checkmate entered wrong be replaced from the move before', async () => {
     await move('d8', 'h4', mateBy(4));
 
-    await press('Annuler le dernier coup');
-
+    await press('Coup précédent');
     expect(board().movable()).toBe(true);
-    expect(page.querySelector('form')).toBeNull();
+    await move('d8', 'e7', entered(E4, E4, E4, E5));
+
+    expect(page.querySelector('select')).toBeNull();
     expect(page.textContent).not.toContain('Échec et mat');
   });
 
