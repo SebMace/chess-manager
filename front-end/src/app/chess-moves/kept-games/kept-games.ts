@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, ElementRef, afterRenderEffect, inject, signal, viewChild } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { Router } from '@angular/router';
@@ -31,7 +31,7 @@ const RESULTS: Record<GameResult, string> = { WHITE_WINS: '1-0', BLACK_WINS: '0-
         </ul>
       }
       @if (toDelete(); as game) {
-        <div role="alertdialog" aria-labelledby="delete-question" class="notice">
+        <div #confirmation role="alertdialog" tabindex="-1" aria-labelledby="delete-question" class="notice">
           <p id="delete-question">Supprimer la partie {{ game.white }} – {{ game.black }} ?</p>
           <p>Si vous l'avez téléchargée, supprimez aussi {{ fileOf(game) }} dans vos Téléchargements.</p>
           <div class="actions">
@@ -53,8 +53,15 @@ export class KeptGames {
   protected readonly toDelete = signal<KeptGame | undefined>(undefined);
   protected readonly notDeleted = signal(false);
   protected readonly results = RESULTS;
+  private readonly confirmation = viewChild<ElementRef<HTMLElement>>('confirmation');
 
   constructor() {
+    // The confirmation follows the list: without the focus, a long list leaves it out of sight.
+    // Each new question takes the focus, even while an earlier one is still open.
+    afterRenderEffect(() => {
+      this.toDelete();
+      this.confirmation()?.nativeElement.focus();
+    });
     this.source.kept().subscribe({
       next: (games) => this.games.set(games),
       error: () => this.games.set('failed'),
@@ -62,7 +69,7 @@ export class KeptGames {
   }
 
   protected consult(game: KeptGame): void {
-    this.router.navigate(['/games/replay'], { state: { pgn: game.pgn } });
+    this.router.navigate(['/games/consult'], { state: { pgn: game.pgn } });
   }
 
   protected askToDelete(game: KeptGame): void {

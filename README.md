@@ -119,12 +119,13 @@ Club Management nor Competition, and it depends on neither.
 
 chesslib's SAN reader accepts a pawn that moves three squares, so the adapter plays a move only if it
 is among the legal moves of the position. The front-end holds no chess rule (ADR 0009): the
-back-end will return the position after every move.
+back-end returns the position after every move.
 
 **Status.** Validated architectural direction (ADR 0029), and the priority since ADR 0032. The
 use cases are delivered end to end: `GET /api/games` and `DELETE /api/games/{id}` with the screen
-`/games`, `POST /api/games/moves` and `POST /api/games` with the screen `/games/enter`, and `POST /api/games/replay` with the screen `/games/replay`,
-whose board is drawn by [cm-chessboard](https://github.com/shaack/cm-chessboard) (ADR 0033) with
+`/games` (consulting a kept game opens it on `/games/consult`), `POST /api/games/moves` and
+`POST /api/games` with the screen `/games/enter`, and `POST /api/games/replay` with the screen
+`/games/replay`, whose board is drawn by [cm-chessboard](https://github.com/shaack/cm-chessboard) (ADR 0033) with
 the Wikimedia Commons pieces (CC BY-SA 3.0). See `docs/slices.md`.
 
 ## Planned bounded context: Craft Calendar

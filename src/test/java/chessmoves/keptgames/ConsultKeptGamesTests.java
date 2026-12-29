@@ -37,4 +37,13 @@ class ConsultKeptGamesTests {
 
         assertEquals(List.of(aliceAgainstBob, aliceAgainstZoe, hugo), consultKeptGames.keptGames());
     }
+
+    @Test
+    void lists_an_accented_name_where_a_french_reader_looks_for_it() {
+        ListedGame zoe = keep("Zoé", "Alice", GameResult.UNKNOWN);
+        ListedGame eric = keep("Éric", "Alice", GameResult.UNKNOWN);
+        ListedGame alice = keep("Alice", "Bob", GameResult.UNKNOWN);
+
+        assertEquals(List.of(alice, eric, zoe), consultKeptGames.keptGames());
+    }
 }
