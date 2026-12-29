@@ -48,3 +48,4 @@ passe au statut « Remplacée par NNNN ».
 | [0034](0034-conserver-les-parties-en-base.md) | Les parties conservées sont en base, au format PGN | Acceptée |
 | [0035](0035-analyser-le-code-avec-sonarqube-cloud.md) | Analyser le code avec SonarQube Cloud | Acceptée |
 | [0036](0036-angular-material-pour-les-composants-graphiques.md) | Angular Material pour les composants graphiques | Acceptée |
+| [0037](0037-variantes-ecrites-dans-le-pgn.md) | Les variantes d'une partie sont écrites dans son PGN | Proposée |

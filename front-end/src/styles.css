@@ -222,6 +222,23 @@ app-move-list {
   gap: 0.35rem;
 }
 
+/* Black keeps its column after a proposed line took a row of its own. */
+.moves li.black {
+  grid-column: 2;
+}
+
+.moves li.variation {
+  grid-column: 1 / -1;
+  flex-wrap: wrap;
+  padding-inline-start: 2.5rem;
+  color: var(--mat-sys-on-surface-variant);
+  font-size: 0.9em;
+}
+
+.moves li.variation .number {
+  min-width: 0;
+}
+
 .moves li.score {
   grid-column: 1 / -1;
   justify-content: center;
@@ -231,6 +248,11 @@ app-move-list {
 .number {
   min-width: 2.5rem;
   color: var(--mat-sys-on-surface-variant);
+}
+
+.hint {
+  color: var(--mat-sys-on-surface-variant);
+  font-size: 0.9em;
 }
 
 .pgn-field {

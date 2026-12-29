@@ -2,7 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Observable, catchError, map, of, throwError } from 'rxjs';
 import {
-  BoardMove, Entry, Game, GameResult, GameToKeep, Games, Kept, KeptGame, Promotion, Replay,
+  BoardMove, Entry, Game, GameResult, GameToKeep, Games, Kept, KeptGame, Promotion, Proposal, ProposedVariations, Replay,
 } from '../ports/games';
 
 @Injectable()
@@ -31,6 +31,20 @@ export class HttpGames implements Games {
 
   delete(id: string): Observable<null> {
     return this.http.delete<null>(`/api/games/${id}`);
+  }
+
+  variationsOf(id: string): Observable<ProposedVariations> {
+    return this.http.get<ProposedVariations>(`/api/games/${id}/variations`);
+  }
+
+  propose(id: string, insteadOf: number, moves: string[]): Observable<Proposal> {
+    return this.http.put<{ pgn: string }>(`/api/games/${id}/variations/${insteadOf}`, { moves }).pipe(
+      map(({ pgn }): Proposal => ({ kind: 'kept', pgn })),
+      catchError((response: HttpErrorResponse) =>
+        response.error?.refusal === 'same-as-played'
+          ? of<Proposal>({ kind: 'same-as-played' })
+          : throwError(() => response)),
+    );
   }
 
   private entry(url: string, body: object): Observable<Entry> {

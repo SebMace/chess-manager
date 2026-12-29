@@ -59,6 +59,21 @@ export interface KeptGame {
   pgn: string;
 }
 
+/** A line proposed instead of a move of a game, that move named by its place among the half-moves, from 1. */
+export interface Variation {
+  insteadOf: number;
+  moves: PlayedMove[];
+}
+
+/** The lines proposed on a kept game, with the PGN that keeps them. */
+export interface ProposedVariations {
+  pgn: string;
+  variations: Variation[];
+}
+
+/** What comes of a line proposed on a kept game: the PGN that now keeps it, or why it is not kept. */
+export type Proposal = { kind: 'kept'; pgn: string } | { kind: 'same-as-played' };
+
 /** Port: the games. */
 export abstract class Games {
   abstract replay(pgn: string): Observable<Replay>;
@@ -70,4 +85,7 @@ export abstract class Games {
   abstract keepAgain(id: string, game: GameToKeep): Observable<Kept>;
   abstract kept(): Observable<KeptGame[]>;
   abstract delete(id: string): Observable<null>;
+  abstract variationsOf(id: string): Observable<ProposedVariations>;
+  /** Keeps the line proposed instead of a move of a kept game; a line without a move withdraws it. */
+  abstract propose(id: string, insteadOf: number, moves: string[]): Observable<Proposal>;
 }

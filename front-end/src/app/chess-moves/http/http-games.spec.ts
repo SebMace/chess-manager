@@ -184,6 +184,49 @@ describe('HttpGames', () => {
       });
   });
 
+  const AFTER_D4 = 'rnbqkbnr/pppppppp/8/8/3P4/8/PPP1PPPP/RNBQKBNR b KQkq d3 0 1';
+
+  it('gives the lines proposed on a kept game', () => {
+    const proposed = { pgn: '1. e4 (1. d4) 1-0', variations: [{ insteadOf: 1, moves: [{ san: 'd4', position: AFTER_D4 }] }] };
+    return frontEndContract
+      .addInteraction()
+      .given('a line is proposed instead of the first move of a kept game')
+      .uponReceiving('a request for the lines proposed on a kept game')
+      .withRequest('GET', MatchersV3.fromProviderState('/api/games/${gameId}/variations', `/api/games/${GAME_ID}/variations`))
+      .willRespondWith(200, (response) =>
+        response.jsonBody({
+          pgn: MatchersV3.string(proposed.pgn),
+          variations: MatchersV3.eachLike({ insteadOf: 1, moves: MatchersV3.eachLike({ san: 'd4', position: AFTER_D4 }) }),
+        }))
+      .executeTest(async (mockServer) => {
+        await expect(firstValueFrom(adapterAgainst(HttpGames, mockServer.url).variationsOf(GAME_ID))).resolves.toEqual(proposed);
+      });
+  });
+
+  const proposing = (description: string, moves: string[]) =>
+    frontEndContract
+      .addInteraction()
+      .given('a game of Alice Bernard against Hugo Dubois is kept')
+      .uponReceiving(description)
+      .withRequest('PUT', MatchersV3.fromProviderState('/api/games/${gameId}/variations/1', `/api/games/${GAME_ID}/variations/1`),
+        (request) => request.jsonBody({ moves }));
+
+  const propose = (url: string, moves: string[]) => firstValueFrom(adapterAgainst(HttpGames, url).propose(GAME_ID, 1, moves));
+
+  it('keeps the line proposed instead of a move', () =>
+    proposing('a line proposed instead of a move', ['d4'])
+      .willRespondWith(200, (response) => response.jsonBody({ pgn: MatchersV3.string('1. e4 (1. d4) 1-0') }))
+      .executeTest(async (mockServer) => {
+        await expect(propose(mockServer.url, ['d4'])).resolves.toEqual({ kind: 'kept', pgn: '1. e4 (1. d4) 1-0' });
+      }));
+
+  it('tells that the line proposed starts with the move played', () =>
+    proposing('a line that starts with the move played', ['e4'])
+      .willRespondWith(400, (response) => response.jsonBody({ refusal: 'same-as-played' }))
+      .executeTest(async (mockServer) => {
+        await expect(propose(mockServer.url, ['e4'])).resolves.toEqual({ kind: 'same-as-played' });
+      }));
+
   it('deletes a kept game', () =>
     frontEndContract
       .addInteraction()

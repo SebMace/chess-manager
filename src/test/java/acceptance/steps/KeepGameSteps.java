@@ -1,5 +1,6 @@
 package acceptance.steps;
 
+import chessmoves.chesslib.ChesslibPgnReader;
 import chessmoves.chesslib.ChesslibRules;
 import chessmoves.domain.GameResult;
 import chessmoves.domain.Move;
@@ -17,7 +18,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 public class KeepGameSteps {
     private final InMemoryKeptGames keptGames = new InMemoryKeptGames();
-    private final KeepGame keepGame = new KeepGame(new ChesslibRules(), keptGames);
+    private final KeepGame keepGame = new KeepGame(new ChesslibPgnReader(), new ChesslibRules(), keptGames);
     private List<Move> entered = List.of();
 
     @Given("the player has entered the moves {string}")

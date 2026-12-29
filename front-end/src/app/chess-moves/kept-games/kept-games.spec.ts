@@ -74,7 +74,7 @@ describe('KeptGames', () => {
 
     await press('Consulter', rows()[0]);
 
-    expect(navigate).toHaveBeenCalledWith(['/games/consult'], { state: { pgn: 'PGN A' } });
+    expect(navigate).toHaveBeenCalledWith(['/games/consult'], { state: { pgn: 'PGN A', id: 'a' } });
   });
 
   it('takes up again an unfinished game only', async () => {

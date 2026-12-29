@@ -72,7 +72,7 @@ export class KeptGames {
   }
 
   protected consult(game: KeptGame): void {
-    this.router.navigate(['/games/consult'], { state: { pgn: game.pgn } });
+    this.router.navigate(['/games/consult'], { state: { pgn: game.pgn, id: game.id } });
   }
 
   /** Goes on entering an unfinished game. */

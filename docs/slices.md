@@ -629,6 +629,7 @@ Demandé le 23 octobre 2026, devenu la priorité le 26 décembre 2026 (ADR 0032)
 | Keep a game | `chessmoves.keepgame` | livrée | Enter a game move by move |
 | Replay a kept game | `chessmoves.keptgames` | livrée | Keep a game |
 | Delete a kept game | `chessmoves.deletegame` | livrée | Replay a kept game |
+| Add a variation to a game | `chessmoves.addvariation` | livrée | Replay a kept game |
 | Save a game provisionally and take it up again | `chessmoves.keepgame` | livrée | Keep a game |
 
 Plus tard, sans rien construire aujourd'hui : dicter une partie, puis photographier sa feuille.
@@ -655,10 +656,12 @@ Les parties sont conservées en base, sans lien avec un club ni un utilisateur (
 
 - **Intention** : pendant la saisie, le joueur revient sur les coups déjà joués et repart en avant.
 - **Règle** : jouer un autre coup depuis une position antérieure remplace la suite ; rejouer le coup
-  suivant la conserve. Il n'y a pas de variantes. La partie conservée est toujours entière.
+  suivant la conserve. Il n'y a pas de variantes à la saisie. La partie conservée est toujours
+  entière.
 - **Liste des coups** (29 décembre 2026), commune à la saisie et à la relecture : un clic sur un
   demi-coup affiche sa position. La liste a la hauteur de l'échiquier et garde le coup en cours en
-  son milieu, en douceur, sans barre de défilement.
+  son milieu, en douceur, sans barre de défilement. Elle ne bouge pas pour le coup qu'on vient de
+  cliquer, pour qu'un double-clic le retrouve à la même place.
 - **État** : livrée. Écran seul : aucun échange avec le back-end ne change.
 
 ### Save a game provisionally and take it up again
@@ -712,6 +715,30 @@ Les parties sont conservées en base, sans lien avec un club ni un utilisateur (
   Safari ne permet pas à une page d'effacer un fichier : le bandeau donne le nom du PGN à supprimer
   à la main dans les Téléchargements.
 - **État** : livrée. REST (`DELETE /api/games/{id}`), contrat et écran « Mes parties ».
+
+### Add a variation to a game
+
+- **Intention** : sur une partie conservée, le joueur propose d'autres coups à la place d'un coup
+  joué. Les coups joués ne changent pas.
+- **Exemple** : sur « 1. e4 e5 2. Cf3 », proposer Fc4 à la place de 2. Cf3 donne
+  « 1. e4 e5 2. Cf3 (2. Fc4) ».
+- **Décisions** (29 décembre 2026) :
+  - depuis « Consulter », un double-clic sur le coup **remplacé** ; l'échiquier revient juste avant
+    lui ;
+  - chaque coup proposé est enregistré aussitôt, dans le PGN de la partie ; « Annuler le dernier
+    coup » corrige, et une variante sans coup disparaît ;
+  - une variante commence par un autre coup que le coup joué ;
+  - un seul niveau et une seule variante par coup : un nouveau double-clic reprend la variante à sa
+    fin ;
+  - pas encore de nom de commentateur : il viendra avec *Annotate a move*.
+- **Constaté en construisant** : `chesslib` donne les variantes à plat et mal placées ; notre
+  adaptateur lit lui-même les parenthèses
+  ([ADR 0037](adr/0037-variantes-ecrites-dans-le-pgn.md)).
+- **Questions ouvertes** : plusieurs variantes pour un même coup ; variantes dans une variante (3 ou
+  4 niveaux suffiraient) ; les variantes d'un PGN collé, que « Rejouer » ne montre pas.
+- **État** : livrée. REST (`GET /api/games/{id}/variations`,
+  `PUT /api/games/{id}/variations/{insteadOf}`), contrat et écran de consultation. La saisie au
+  plateau est commune à cet écran et à « Saisir une partie ».
 
 ### Replay a game from its PGN
 

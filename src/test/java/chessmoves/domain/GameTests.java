@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 import java.util.Map;
 import java.util.function.BiFunction;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -78,6 +79,85 @@ class GameTests {
         game.playOnBoard(new BoardMove("g1", "f3", BoardMove.Promotion.NONE), rules);
 
         assertEquals(List.of(new PlayedMove(NF3, AFTER_NF3)), game.playedMoves());
+    }
+
+    @Test
+    void should_write_the_line_proposed_instead_of_a_move_in_parentheses_after_it() {
+        Game game = gameOf("Nf3", "Nf6");
+
+        game.propose(moves("e4"), 1, PASSING_THE_TURN);
+
+        assertEquals("1. Nf3 (1. e4) 1... Nf6 *", movetextOf(game));
+    }
+
+    @Test
+    void should_number_a_line_proposed_instead_of_a_black_move_as_a_score_sheet_does() {
+        Game game = gameOf("Nf3", "Nf6", "c4");
+
+        game.propose(moves("d5", "c4", "e6"), 2, PASSING_THE_TURN);
+
+        assertEquals("1. Nf3 Nf6 (1... d5 2. c4 e6) 2. c4 *", movetextOf(game));
+    }
+
+    @Test
+    void should_refuse_a_proposal_that_starts_with_the_move_played() {
+        Game game = gameOf("Nf3", "Nf6");
+
+        SameAsPlayedMove refusal = assertThrows(SameAsPlayedMove.class,
+                () -> game.propose(moves("Nf6", "c4"), 2, PASSING_THE_TURN));
+
+        assertEquals("1... Nf6", refusal.numberedMove());
+        assertEquals(List.of(), game.variations());
+    }
+
+    @Test
+    void should_refuse_a_proposal_instead_of_a_move_that_was_not_played() {
+        Game game = gameOf("Nf3");
+
+        assertThrows(IllegalArgumentException.class, () -> game.propose(moves("e4"), 2, PASSING_THE_TURN));
+    }
+
+    @Test
+    void should_keep_only_the_last_line_proposed_instead_of_a_move() {
+        Game game = gameOf("Nf3", "Nf6");
+
+        game.propose(moves("e4"), 1, PASSING_THE_TURN);
+        game.propose(moves("d4", "d5"), 1, PASSING_THE_TURN);
+
+        assertEquals("1. Nf3 (1. d4 d5) 1... Nf6 *", movetextOf(game));
+    }
+
+    @Test
+    void should_withdraw_a_proposal_when_no_move_is_left_in_it() {
+        Game game = gameOf("Nf3", "Nf6");
+        game.propose(moves("e4"), 1, PASSING_THE_TURN);
+
+        game.propose(List.of(), 1, PASSING_THE_TURN);
+
+        assertEquals("1. Nf3 Nf6 *", movetextOf(game));
+    }
+
+    /** Rules that only pass the turn: enough to see how a line is numbered. */
+    private static final ChessRules PASSING_THE_TURN = leadingTo((position, move) -> {
+        String[] fields = position.fen().split(" ");
+        boolean white = fields[1].equals("w");
+        int number = Integer.parseInt(fields[5]);
+        return new Position(move.san() + " " + (white ? "b" : "w") + " - - 0 " + (white ? number : number + 1));
+    });
+
+    private static List<Move> moves(String... sans) {
+        return Stream.of(sans).map(Move::new).toList();
+    }
+
+    private static Game gameOf(String... sans) {
+        Game game = Game.startingFrom(Position.STANDARD);
+        moves(sans).forEach(move -> game.play(move, PASSING_THE_TURN));
+        return game;
+    }
+
+    private static String movetextOf(Game game) {
+        String pgn = game.pgn(new Players("", ""), GameResult.UNKNOWN);
+        return pgn.substring(pgn.indexOf("\n\n")).strip();
     }
 
     private static ChessRules leadingTo(BiFunction<Position, Move, Position> nextPosition) {

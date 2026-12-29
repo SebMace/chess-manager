@@ -4,18 +4,17 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
-import { ChessBoard, Orientation, SquaresMove } from '../board/chess-board';
+import { ChessBoard, Orientation } from '../board/chess-board';
+import { BoardEntry, PROMOTION_PIECES } from '../board-entry/board-entry';
 import { inFrench, numbered } from '../notation/notation';
 import { pgnFile, pgnFileName as fileNameOf } from '../notation/pgn-file';
 import { DownloadHelp } from '../download-help/download-help';
 import { GameNavigation } from '../navigation/game-navigation';
 import { MoveList } from '../move-list/move-list';
-import { Entry, GameResult, Games, PlayedMove, Promotion } from '../ports/games';
-import { Observable } from 'rxjs';
+import { GameResult, Games, PlayedMove } from '../ports/games';
 
 const STARTING_POSITION = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 
-type Notice = 'none' | 'illegal-move' | 'several-pieces' | 'failed';
 type Keeping = 'ready' | 'keeping' | 'saved' | 'kept' | 'failed';
 
 @Component({
@@ -32,15 +31,15 @@ type Keeping = 'ready' | 'keeping' | 'saved' | 'kept' | 'failed';
           <app-chess-board
             [position]="position()"
             [orientation]="orientation()"
-            [movable]="!promoting() && !frozen() && (!over() || shown() < moves().length)"
-            [redraw]="redraw()"
-            (moved)="play($event)"
-            (chosen)="playTo($event)"
+            [movable]="!entry.promoting() && !frozen() && (!over() || shown() < moves().length)"
+            [redraw]="entry.redraw()"
+            (moved)="entry.play($event)"
+            (chosen)="entry.playTo($event)"
           />
-          @if (promoting()) {
+          @if (entry.promoting()) {
             <div class="controls" role="group" aria-label="Choisissez la pièce de la promotion">
               @for (piece of pieces; track piece.promotion) {
-                <button matButton="tonal" type="button" (click)="promote(piece.promotion)">{{ piece.name }}</button>
+                <button matButton="tonal" type="button" (click)="entry.promote(piece.promotion)">{{ piece.name }}</button>
               }
             </div>
           }
@@ -108,11 +107,11 @@ type Keeping = 'ready' | 'keeping' | 'saved' | 'kept' | 'failed';
       } @else if (keeping() === 'failed') {
         <p role="alert" class="notice">La partie n'a pas pu être conservée. Réessayez.</p>
       }
-      @if (notice() === 'illegal-move') {
+      @if (entry.notice() === 'illegal-move') {
         <p role="alert" class="notice">Ce coup est illégal.</p>
-      } @else if (notice() === 'several-pieces') {
+      } @else if (entry.notice() === 'several-pieces') {
         <p role="alert" class="notice">Plusieurs pièces peuvent aller sur cette case : choisissez la pièce.</p>
-      } @else if (notice() === 'failed') {
+      } @else if (entry.notice() === 'failed') {
         <p role="alert" class="notice">Le coup n'a pas pu être joué. Réessayez.</p>
       }
     </mat-card-content>
@@ -122,10 +121,6 @@ type Keeping = 'ready' | 'keeping' | 'saved' | 'kept' | 'failed';
 export class EnterGame {
   private readonly games = inject(Games);
   protected readonly orientation = signal<Orientation>('white');
-  protected readonly notice = signal<Notice>('none');
-  /** How to play the move of a pawn once the player has chosen the piece it becomes. */
-  protected readonly promoting = signal<((promotion: Promotion) => Observable<Entry>) | undefined>(undefined);
-  protected readonly redraw = signal(0);
   protected readonly moves = signal<PlayedMove[]>([]);
   /** How many moves are on the board: all of them, until the player goes back through the game. */
   protected readonly shown = linkedSignal({ source: this.moves, computation: (moves) => moves.length });
@@ -144,7 +139,6 @@ export class EnterGame {
     () => this.takingUp() || this.keeping() === 'keeping' || this.keeping() === 'kept',
   );
   protected readonly pgnFileName = computed(() => fileNameOf(this.white(), this.black()));
-  private waiting = false;
   private readonly pgn = signal('');
   protected readonly pgnFile = computed(() => pgnFile(this.pgn()));
 
@@ -154,12 +148,8 @@ export class EnterGame {
     { result: 'DRAW', name: '½-½' },
   ];
 
-  protected readonly pieces: { promotion: Promotion; name: string }[] = [
-    { promotion: 'QUEEN', name: 'Dame' },
-    { promotion: 'ROOK', name: 'Tour' },
-    { promotion: 'BISHOP', name: 'Fou' },
-    { promotion: 'KNIGHT', name: 'Cavalier' },
-  ];
+  protected readonly pieces = PROMOTION_PIECES;
+  protected readonly entry = new BoardEntry(this.games, () => this.sansShown(), (moves) => this.write(moves));
 
   protected readonly position = computed(() => this.moves()[this.shown() - 1]?.position ?? STARTING_POSITION);
 
@@ -194,26 +184,14 @@ export class EnterGame {
     if (saved?.id && saved.pgn) this.takeUp(saved.id, saved.pgn, saved.white ?? '', saved.black ?? '');
   }
 
-  protected play(move: SquaresMove): void {
-    this.enter((promotion) => this.games.enter(this.sansShown(), { ...move, promotion }));
-  }
-
-  protected playTo(square: string): void {
-    this.enter((promotion) => this.games.enterTo(this.sansShown(), square, promotion));
-  }
-
-  protected promote(promotion: Promotion): void {
-    this.enter(this.promoting()!, promotion);
-  }
-
   protected endGame(): void {
-    this.forgetPending();
+    this.entry.forgetPending();
     this.shown.set(this.moves().length);
     this.ended.set(true);
   }
 
   protected startOver(): void {
-    this.forgetPending();
+    this.entry.forgetPending();
     this.keptId = undefined;
     this.notTakenUp.set(false);
     this.ended.set(false);
@@ -251,7 +229,7 @@ export class EnterGame {
   }
 
   private store(result: GameResult): void {
-    this.forgetPending();
+    this.entry.forgetPending();
     this.keeping.set('keeping');
     const game = { moves: this.sans(), white: this.white(), black: this.black(), result };
     // An answer that comes after the game has changed says nothing of the game on screen.
@@ -269,7 +247,7 @@ export class EnterGame {
   }
 
   protected goTo(shown: number): void {
-    this.forgetPending();
+    this.entry.forgetPending();
     this.shown.set(shown);
   }
 
@@ -317,38 +295,5 @@ export class EnterGame {
     }
     this.moves.set(game);
     this.keeping.set('ready');
-  }
-
-  private forgetPending(): void {
-    this.notice.set('none');
-    this.promoting.set(undefined);
-    // A piece may stand where the player put it without the game holding that move.
-    this.redraw.update((times) => times + 1);
-  }
-
-  private enter(ask: (promotion: Promotion) => Observable<Entry>, promotion: Promotion = 'NONE'): void {
-    // One move at a time: a second one would be written after a game that does not hold the first yet.
-    if (this.waiting) return;
-    this.waiting = true;
-    this.notice.set('none');
-    this.promoting.set(undefined);
-    ask(promotion).subscribe({
-      next: (entry) => {
-        this.waiting = false;
-        if (entry.kind === 'entered') {
-          this.write(entry.game.moves);
-        } else if (entry.kind === 'promotion-required') this.promoting.set(ask);
-        else this.refuse(entry.kind === 'no-piece' ? 'none' : entry.kind);
-      },
-      error: () => {
-        this.waiting = false;
-        this.refuse('failed');
-      },
-    });
-  }
-
-  private refuse(notice: Notice): void {
-    this.notice.set(notice);
-    this.redraw.update((times) => times + 1);
   }
 }
