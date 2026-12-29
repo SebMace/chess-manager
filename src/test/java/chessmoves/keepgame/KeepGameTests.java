@@ -94,4 +94,24 @@ class KeepGameTests {
 
         assertTrue(keptGames.all().isEmpty());
     }
+
+    private final Players players = new Players("A", "B");
+
+    @Test
+    void keeps_an_unfinished_game_again_under_the_same_identity() {
+        GameId id = keepGame.keep(moves("e4"), players, GameResult.UNKNOWN).id();
+
+        KeptGame again = keepGame.keepAgain(id, moves("e4 e5"), players, GameResult.DRAW).orElseThrow();
+
+        assertEquals(id, again.id());
+        assertEquals(1, keptGames.all().size());
+        assertEquals(again.pgn(), pgnOf(id));
+        assertTrue(again.pgn().endsWith("1. e4 e5 1/2-1/2\n"));
+    }
+
+    @Test
+    void keeps_nothing_again_of_a_game_that_is_not_kept() {
+        assertTrue(keepGame.keepAgain(GameId.random(), moves("e4"), players, GameResult.UNKNOWN).isEmpty());
+        assertTrue(keptGames.all().isEmpty());
+    }
 }

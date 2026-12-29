@@ -1,9 +1,10 @@
-import { Component, input, output } from '@angular/core';
+import { Location } from '@angular/common';
+import { Component, Provider, input, output } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NEVER, Observable, of, throwError } from 'rxjs';
 import { EnterGame } from './enter-game';
 import { ChessBoard, Orientation, SquaresMove } from '../board/chess-board';
-import { BoardMove, Entry, GameToKeep, Games } from '../ports/games';
+import { BoardMove, Entry, GameToKeep, Games, Replay } from '../ports/games';
 
 /** Stands for the drawing of the board, which needs a real browser. */
 @Component({ selector: 'app-chess-board', template: '' })
@@ -29,27 +30,37 @@ describe('EnterGame', () => {
   let fixture: ComponentFixture<EnterGame>;
   let page: HTMLElement;
   let answer: Observable<Entry>;
+  let replayed: Observable<Replay>;
   let asked: [string[], BoardMove][];
   let chosen: [string[], string, string][];
   let kept: GameToKeep[];
-  let keeping: Observable<string>;
+  let keeping: Observable<{ id: string; pgn: string }>;
+  let keptAgain: [string, GameToKeep][];
 
-  beforeEach(async () => {
-    asked = [];
-    chosen = [];
-    kept = [];
-    keeping = of(PGN);
+  const configure = (extra: Provider[] = []) => {
     TestBed.configureTestingModule({
-      providers: [{
+      providers: [...extra, {
         provide: Games,
         useValue: {
           enter: (moves: string[], move: BoardMove) => (asked.push([moves, move]), answer),
           enterTo: (moves: string[], to: string, promotion: string) => (chosen.push([moves, to, promotion]), answer),
           keep: (game: GameToKeep) => (kept.push(game), keeping),
+          keepAgain: (id: string, game: GameToKeep) => (keptAgain.push([id, game]), keeping),
+          replay: () => replayed,
         },
       }],
     });
     TestBed.overrideComponent(EnterGame, { remove: { imports: [ChessBoard] }, add: { imports: [DrawnBoard] } });
+  };
+
+  beforeEach(async () => {
+    asked = [];
+    chosen = [];
+    kept = [];
+    keptAgain = [];
+    keeping = of({ id: 'g1', pgn: PGN });
+    replayed = of<Replay>({ kind: 'replayed', game: { startingPosition: START, moves: [E4, E5] }, result: 'UNKNOWN' });
+    configure();
     fixture = TestBed.createComponent(EnterGame);
     page = fixture.nativeElement;
     await fixture.whenStable();
@@ -480,5 +491,56 @@ describe('EnterGame', () => {
     await keepGame();
 
     expect(download()!.getAttribute('download')).toBe(file);
+  });
+
+  it('saves provisionally a game still going on, with an unknown result', async () => {
+    expect(button('Sauvegarde provisoire')).toBeUndefined();
+    await enterTwoMoves();
+    await type('Blancs', 'Alice Bernard');
+
+    await press('Sauvegarde provisoire');
+
+    expect(kept).toEqual([{ moves: ['e4', 'e5'], white: 'Alice Bernard', black: '', result: 'UNKNOWN' }]);
+    expect(page.textContent).toContain('La partie est sauvegardée provisoirement.');
+    expect(board().movable()).toBe(true);
+  });
+
+  it('keeps the same game again after a provisional save', async () => {
+    await move('e2', 'e4', entered(E4));
+    await press('Sauvegarde provisoire');
+
+    await move('e7', 'e5', entered(E4, E5));
+    expect(page.textContent).not.toContain('sauvegardée provisoirement');
+    await keepGame();
+
+    expect(kept.length).toBe(1);
+    expect(keptAgain).toEqual([['g1', { moves: ['e4', 'e5'], white: '', black: '', result: 'WHITE_WINS' }]]);
+    expect(page.textContent).toContain('La partie a été conservée.');
+  });
+
+  it('keeps a new game apart from the one saved before', async () => {
+    await move('e2', 'e4', entered(E4));
+    await press('Sauvegarde provisoire');
+
+    await press('Nouvelle partie');
+    await move('e2', 'e4', entered(E4));
+    await press('Sauvegarde provisoire');
+
+    expect(kept.length).toBe(2);
+    expect(keptAgain).toEqual([]);
+  });
+
+  it('takes up again a game saved provisionally', async () => {
+    const state = { id: 'g7', pgn: 'PGN', white: 'Alice Bernard', black: '?' };
+    TestBed.resetTestingModule();
+    configure([{ provide: Location, useValue: { getState: () => state } }]);
+    fixture = TestBed.createComponent(EnterGame);
+    page = fixture.nativeElement;
+    await fixture.whenStable();
+
+    expect(board().position()).toBe(AFTER_E5);
+    await press('Sauvegarde provisoire');
+
+    expect(keptAgain).toEqual([['g7', { moves: ['e4', 'e5'], white: 'Alice Bernard', black: '', result: 'UNKNOWN' }]]);
   });
 });

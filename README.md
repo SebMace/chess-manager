@@ -124,7 +124,7 @@ back-end returns the position after every move.
 **Status.** Validated architectural direction (ADR 0029), and the priority since ADR 0032. The
 use cases are delivered end to end: `GET /api/games` and `DELETE /api/games/{id}` with the screen
 `/games` (consulting a kept game opens it on `/games/consult`), `POST /api/games/moves` and
-`POST /api/games` with the screen `/games/enter`, and `POST /api/games/replay` with the screen
+`POST /api/games` and `PUT /api/games/{id}` (an unfinished game saved, then taken up again) with the screen `/games/enter`, and `POST /api/games/replay` with the screen
 `/games/replay`, whose board is drawn by [cm-chessboard](https://github.com/shaack/cm-chessboard) (ADR 0033) with
 the Wikimedia Commons pieces (CC BY-SA 3.0). See `docs/slices.md`.
 

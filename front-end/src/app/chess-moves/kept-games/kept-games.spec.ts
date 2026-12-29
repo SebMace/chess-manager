@@ -77,6 +77,16 @@ describe('KeptGames', () => {
     expect(navigate).toHaveBeenCalledWith(['/games/consult'], { state: { pgn: 'PGN A' } });
   });
 
+  it('takes up again an unfinished game only', async () => {
+    await open();
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    expect(rows()[0].textContent).not.toContain('Reprendre');
+
+    await press('Reprendre', rows()[1]);
+
+    expect(navigate).toHaveBeenCalledWith(['/games/enter'], { state: { id: 'b', pgn: 'PGN B', white: '?', black: '?' } });
+  });
+
   it.each([
     [0, 'Alice Bernard – Hugo Dubois', 'Alice_Bernard_B_Hugo_Dubois_N.pgn'],
     [1, '? – ?', 'Inconnu_B_Inconnu_N.pgn'],

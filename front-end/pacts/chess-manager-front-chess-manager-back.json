@@ -30,6 +30,7 @@
       "response": {
         "body": {
           "content": {
+            "id": "5d3c5b0e-6a52-4f3f-9c57-2a1d8c1b7f10",
             "pgn": "1. e4 1-0"
           },
           "contentType": "application/json",
@@ -42,6 +43,15 @@
         },
         "matchingRules": {
           "body": {
+            "$.id": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                }
+              ]
+            },
             "$.pgn": {
               "combine": "AND",
               "matchers": [
@@ -53,6 +63,91 @@
           }
         },
         "status": 201
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "description": "a kept game to keep again",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "an unfinished game is kept"
+        }
+      ],
+      "request": {
+        "body": {
+          "content": {
+            "black": "Hugo Dubois",
+            "moves": [
+              "e4",
+              "e5"
+            ],
+            "result": "UNKNOWN",
+            "white": "Alice Bernard"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "generators": {
+          "path": {
+            "expression": "/api/games/${gameId}",
+            "type": "ProviderState"
+          }
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "path": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type"
+              }
+            ]
+          }
+        },
+        "method": "PUT",
+        "path": "/api/games/5d3c5b0e-6a52-4f3f-9c57-2a1d8c1b7f10"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "id": "5d3c5b0e-6a52-4f3f-9c57-2a1d8c1b7f10",
+            "pgn": "1. e4 e5 *"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.id": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                }
+              ]
+            },
+            "$.pgn": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
       },
       "type": "Synchronous/HTTP"
     },

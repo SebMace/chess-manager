@@ -629,6 +629,7 @@ Demandé le 23 octobre 2026, devenu la priorité le 26 décembre 2026 (ADR 0032)
 | Keep a game | `chessmoves.keepgame` | livrée | Enter a game move by move |
 | Replay a kept game | `chessmoves.keptgames` | livrée | Keep a game |
 | Delete a kept game | `chessmoves.deletegame` | livrée | Replay a kept game |
+| Save a game provisionally and take it up again | `chessmoves.keepgame` | livrée | Keep a game |
 
 Plus tard, sans rien construire aujourd'hui : dicter une partie, puis photographier sa feuille.
 
@@ -660,6 +661,15 @@ Les parties sont conservées en base, sans lien avec un club ni un utilisateur (
   son milieu, en douceur, sans barre de défilement.
 - **État** : livrée. Écran seul : aucun échange avec le back-end ne change.
 
+### Save a game provisionally and take it up again
+
+- **Intention** : le joueur sauvegarde une partie pas encore terminée et la finit plus tard.
+- **Décisions** (29 décembre 2026) : le résultat écrit est `*` ; les noms peuvent être donnés dès la
+  saisie. Les sauvegardes suivantes et la conservation finale écrivent la **même** partie. Dans
+  « Mes parties », « Reprendre » rouvre une partie au résultat `*`. Une variante reste tant que le
+  coup qu'elle remplace, et ceux d'avant, n'ont pas changé ; sinon elle disparaît.
+- **État** : livrée. REST (`PUT /api/games/{id}`), contrat et écrans.
+
 ### Keep a game
 
 - **Intention** : le joueur conserve la partie saisie, avec le nom des deux joueurs et le résultat.
@@ -668,7 +678,7 @@ Les parties sont conservées en base, sans lien avec un club ni un utilisateur (
   choisi ; les autres étiquettes valent `?`
   (`????.??.??` pour la date). Un nom laissé vide vaut `?`. L'écran propose de conserver une fois
   la partie terminée. La saisie passe par trois états :
-  - **en cours** : jouer, « Fin de partie » (abandon, nulle convenue) ;
+  - **en cours** : jouer, « Sauvegarde provisoire », « Fin de partie » (abandon, nulle convenue) ;
   - **terminée**, par le mat ou par « Fin de partie » : l'échiquier est bloqué, les noms et le
     résultat sont demandés ; revenir en arrière et jouer un coup rouvre la partie ;
   - **conservée** : figée.

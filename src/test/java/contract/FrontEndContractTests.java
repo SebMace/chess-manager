@@ -6,6 +6,7 @@ import au.com.dius.pact.provider.junit5.PactVerificationInvocationContextProvide
 import au.com.dius.pact.provider.junitsupport.Provider;
 import au.com.dius.pact.provider.junitsupport.State;
 import au.com.dius.pact.provider.junitsupport.loader.PactFolder;
+import chessmoves.domain.GameId;
 import chessmoves.domain.GameResult;
 import chessmoves.domain.Move;
 import chessmoves.domain.Players;
@@ -116,6 +117,13 @@ class FrontEndContractTests {
         KeptGame game = keepGame.keep(List.of(new Move("e4")), new Players("Alice Bernard", "Hugo Dubois"),
                 GameResult.WHITE_WINS);
         return Map.of("gameId", game.id().value().toString());
+    }
+
+    @State("an unfinished game is kept")
+    Map<String, Object> anUnfinishedGameIsKept() {
+        GameId id = keepGame.keep(List.of(new Move("e4")), new Players("Alice Bernard", "Hugo Dubois"),
+                GameResult.UNKNOWN).id();
+        return Map.of("gameId", id.value().toString());
     }
 
     /** The states share one database: each creates its club under an FFE identifier of its own. */

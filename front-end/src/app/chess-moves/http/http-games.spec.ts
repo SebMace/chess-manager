@@ -132,13 +132,33 @@ describe('HttpGames', () => {
 
   it('keeps a game', () => {
     const game = { moves: ['e4'], white: 'Alice Bernard', black: 'Hugo Dubois', result: 'WHITE_WINS' } as const;
+    const id = '5d3c5b0e-6a52-4f3f-9c57-2a1d8c1b7f10';
     return frontEndContract
       .addInteraction()
       .uponReceiving('a game to keep')
       .withRequest('POST', '/api/games', (request) => request.jsonBody(game))
-      .willRespondWith(201, (response) => response.jsonBody({ pgn: MatchersV3.string('1. e4 1-0') }))
+      .willRespondWith(201, (response) =>
+        response.jsonBody({ id: MatchersV3.uuid(id), pgn: MatchersV3.string('1. e4 1-0') }))
       .executeTest(async (mockServer) => {
-        await expect(firstValueFrom(adapterAgainst(HttpGames, mockServer.url).keep(game))).resolves.toBe('1. e4 1-0');
+        await expect(firstValueFrom(adapterAgainst(HttpGames, mockServer.url).keep(game)))
+          .resolves.toEqual({ id, pgn: '1. e4 1-0' });
+      });
+  });
+
+  it('keeps again a game kept unfinished', () => {
+    const game = { moves: ['e4', 'e5'], white: 'Alice Bernard', black: 'Hugo Dubois', result: 'UNKNOWN' } as const;
+    const id = '5d3c5b0e-6a52-4f3f-9c57-2a1d8c1b7f10';
+    return frontEndContract
+      .addInteraction()
+      .given('an unfinished game is kept')
+      .uponReceiving('a kept game to keep again')
+      .withRequest('PUT', MatchersV3.fromProviderState('/api/games/${gameId}', `/api/games/${id}`),
+        (request) => request.jsonBody(game))
+      .willRespondWith(200, (response) =>
+        response.jsonBody({ id: MatchersV3.uuid(id), pgn: MatchersV3.string('1. e4 e5 *') }))
+      .executeTest(async (mockServer) => {
+        await expect(firstValueFrom(adapterAgainst(HttpGames, mockServer.url).keepAgain(id, game)))
+          .resolves.toEqual({ id, pgn: '1. e4 e5 *' });
       });
   });
 

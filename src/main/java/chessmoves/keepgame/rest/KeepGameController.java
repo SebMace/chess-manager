@@ -1,12 +1,16 @@
 package chessmoves.keepgame.rest;
 
+import chessmoves.domain.GameId;
 import chessmoves.domain.GameResult;
 import chessmoves.domain.Move;
 import chessmoves.domain.Players;
 import chessmoves.keepgame.KeepGame;
 import chessmoves.keepgame.KeptGame;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
@@ -29,6 +33,14 @@ public class KeepGameController {
         Players players = new Players(request.white(), request.black());
         KeptGame kept = keepGame.keep(moves, players, request.result());
         return new KeptGameResponse(kept.id().value(), kept.pgn());
+    }
+
+    @PutMapping("/games/{id}")
+    public ResponseEntity<KeptGameResponse> keepAgain(@PathVariable UUID id, @RequestBody GameToKeepRequest request) {
+        List<Move> moves = request.moves().stream().map(Move::new).toList();
+        Players players = new Players(request.white(), request.black());
+        return ResponseEntity.of(keepGame.keepAgain(new GameId(id), moves, players, request.result())
+                .map(kept -> new KeptGameResponse(kept.id().value(), kept.pgn())));
     }
 
     public record GameToKeepRequest(List<String> moves, String white, String black, GameResult result) {

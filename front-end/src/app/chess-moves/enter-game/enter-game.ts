@@ -1,4 +1,5 @@
 import { Component, computed, inject, linkedSignal, signal } from '@angular/core';
+import { Location } from '@angular/common';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -15,7 +16,7 @@ import { Observable } from 'rxjs';
 const STARTING_POSITION = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 
 type Notice = 'none' | 'illegal-move' | 'several-pieces' | 'failed';
-type Keeping = 'ready' | 'keeping' | 'kept' | 'failed';
+type Keeping = 'ready' | 'keeping' | 'saved' | 'kept' | 'failed';
 
 @Component({
   selector: 'app-enter-game',
@@ -47,6 +48,9 @@ type Keeping = 'ready' | 'keeping' | 'kept' | 'failed';
           <div class="controls">
             <button matButton="outlined" type="button" (click)="startOver()">Nouvelle partie</button>
             @if (writtenMoves().length && !over()) {
+              <button matButton="outlined" type="button" [disabled]="frozen()" (click)="saveProvisionally()">
+                Sauvegarde provisoire
+              </button>
               <button matButton="filled" type="button" (click)="endGame()">Fin de partie</button>
             }
           </div>
@@ -58,7 +62,7 @@ type Keeping = 'ready' | 'keeping' | 'kept' | 'failed';
         </div>
         <app-move-list [moves]="writtenMoves()" [current]="shown()" (goTo)="goTo($event)" />
       </div>
-      @if (over()) {
+      @if (writtenMoves().length) {
         <form class="keep" aria-label="Conserver la partie" (submit)="keep($event)">
           <div class="fields">
           <mat-form-field appearance="outline">
@@ -69,6 +73,7 @@ type Keeping = 'ready' | 'keeping' | 'kept' | 'failed';
             <mat-label>Noirs</mat-label>
             <input matInput type="text" [disabled]="frozen()" [value]="black()" (input)="nameBlack($event)" />
           </mat-form-field>
+          @if (over()) {
           <mat-form-field appearance="outline">
             <mat-label>Résultat</mat-label>
             <select matNativeControl [disabled]="frozen() || !!checkmate()" (change)="tellResult($event)">
@@ -78,13 +83,23 @@ type Keeping = 'ready' | 'keeping' | 'kept' | 'failed';
               }
             </select>
           </mat-form-field>
+          }
           </div>
-          <div class="actions">
-            <button matButton="filled" type="submit" [disabled]="frozen() || !result()">Conserver la partie</button>
-          </div>
+          @if (over()) {
+            <div class="actions">
+              <button matButton="filled" type="submit" [disabled]="frozen() || !result()">Conserver la partie</button>
+            </div>
+          }
         </form>
       }
-      @if (keeping() === 'kept') {
+      @if (notTakenUp()) {
+        <p role="alert" class="notice">La partie n'a pas pu être reprise. Réessayez depuis « Mes parties ».</p>
+      }
+      @if (keeping() === 'saved') {
+        <p role="status" class="success">
+          La partie est sauvegardée provisoirement. Vous la retrouverez dans « Mes parties ».
+        </p>
+      } @else if (keeping() === 'kept') {
         <p role="status" class="success">
           La partie a été conservée.
           <a matButton [href]="pgnFile()" [download]="pgnFileName()">Télécharger le PGN</a>
@@ -119,8 +134,15 @@ export class EnterGame {
   /** The result the player chooses, when the board does not give it. */
   private readonly toldResult = signal<GameResult | undefined>(undefined);
   protected readonly keeping = signal<Keeping>('ready');
+  /** The identity of the game on screen once it has been kept, even provisionally. */
+  private keptId?: string;
+  /** A saved game is being read back before its entry goes on. */
+  private readonly takingUp = signal(false);
+  protected readonly notTakenUp = signal(false);
   /** A game being kept, or kept, is no longer entered: only a new game gives the entry back. */
-  protected readonly frozen = computed(() => this.keeping() === 'keeping' || this.keeping() === 'kept');
+  protected readonly frozen = computed(
+    () => this.takingUp() || this.keeping() === 'keeping' || this.keeping() === 'kept',
+  );
   protected readonly pgnFileName = computed(() => fileNameOf(this.white(), this.black()));
   private waiting = false;
   private readonly pgn = signal('');
@@ -167,6 +189,11 @@ export class EnterGame {
     }),
   );
 
+  constructor() {
+    const saved = inject(Location).getState() as { id?: string; pgn?: string; white?: string; black?: string } | null;
+    if (saved?.id && saved.pgn) this.takeUp(saved.id, saved.pgn, saved.white ?? '', saved.black ?? '');
+  }
+
   protected play(move: SquaresMove): void {
     this.enter((promotion) => this.games.enter(this.sansShown(), { ...move, promotion }));
   }
@@ -187,6 +214,8 @@ export class EnterGame {
 
   protected startOver(): void {
     this.forgetPending();
+    this.keptId = undefined;
+    this.notTakenUp.set(false);
     this.ended.set(false);
     this.moves.set([]);
     this.white.set('');
@@ -213,17 +242,27 @@ export class EnterGame {
   protected keep(event: Event): void {
     event.preventDefault();
     const result = this.result();
-    if (!result) return;
+    if (this.over() && result) this.store(result);
+  }
+
+  /** Keeps a game still going on, to be finished later. */
+  protected saveProvisionally(): void {
+    this.store('UNKNOWN');
+  }
+
+  private store(result: GameResult): void {
     this.forgetPending();
     this.keeping.set('keeping');
     const game = { moves: this.sans(), white: this.white(), black: this.black(), result };
     // An answer that comes after the game has changed says nothing of the game on screen.
     const stillShown = () => this.keeping() === 'keeping';
-    this.games.keep(game).subscribe({
-      next: (pgn) => {
+    const request = this.keptId ? this.games.keepAgain(this.keptId, game) : this.games.keep(game);
+    request.subscribe({
+      next: ({ id, pgn }) => {
         if (!stillShown()) return;
+        this.keptId = id;
         this.pgn.set(pgn);
-        this.keeping.set('kept');
+        this.keeping.set(result === 'UNKNOWN' ? 'saved' : 'kept');
       },
       error: () => stillShown() && this.keeping.set('failed'),
     });
@@ -236,6 +275,25 @@ export class EnterGame {
 
   protected turnAround(): void {
     this.orientation.update((side) => (side === 'white' ? 'black' : 'white'));
+  }
+
+  private takeUp(id: string, pgn: string, white: string, black: string): void {
+    const known = (name: string) => (name === '?' ? '' : name);
+    this.takingUp.set(true);
+    this.games.replay(pgn).subscribe({
+      next: (replay) => {
+        this.takingUp.set(false);
+        if (replay.kind !== 'replayed') return this.notTakenUp.set(true);
+        this.keptId = id;
+        this.white.set(known(white));
+        this.black.set(known(black));
+        this.moves.set(replay.game.moves);
+      },
+      error: () => {
+        this.takingUp.set(false);
+        this.notTakenUp.set(true);
+      },
+    });
   }
 
   private sans(): string[] {

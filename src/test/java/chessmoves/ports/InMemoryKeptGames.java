@@ -5,6 +5,7 @@ import chessmoves.domain.GameId;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 public class InMemoryKeptGames implements KeptGames {
     private final Map<GameId, String> games = new LinkedHashMap<>();
@@ -22,5 +23,15 @@ public class InMemoryKeptGames implements KeptGames {
     @Override
     public void delete(GameId id) {
         games.remove(id);
+    }
+
+    @Override
+    public Optional<String> pgnOf(GameId id) {
+        return Optional.ofNullable(games.get(id));
+    }
+
+    @Override
+    public void rewrite(GameId id, String pgn) {
+        games.replace(id, pgn);
     }
 }

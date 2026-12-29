@@ -44,6 +44,12 @@ export interface GameToKeep {
   result: GameResult;
 }
 
+/** A game once kept: its identity and the PGN that was kept. */
+export interface Kept {
+  id: string;
+  pgn: string;
+}
+
 /** A game found in the list of those kept, with the PGN that replays it. */
 export interface KeptGame {
   id: string;
@@ -59,8 +65,9 @@ export abstract class Games {
   abstract enter(moves: string[], move: BoardMove): Observable<Entry>;
   /** Moves the only piece that can go to the square chosen. */
   abstract enterTo(moves: string[], to: string, promotion: Promotion): Observable<Entry>;
-  /** Keeps the game and answers with the PGN kept. */
-  abstract keep(game: GameToKeep): Observable<string>;
+  abstract keep(game: GameToKeep): Observable<Kept>;
+  /** Writes over a game already kept, which keeps its identity. */
+  abstract keepAgain(id: string, game: GameToKeep): Observable<Kept>;
   abstract kept(): Observable<KeptGame[]>;
   abstract delete(id: string): Observable<null>;
 }

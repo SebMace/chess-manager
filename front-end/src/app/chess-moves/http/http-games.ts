@@ -1,7 +1,9 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Observable, catchError, map, of, throwError } from 'rxjs';
-import { BoardMove, Entry, Game, GameToKeep, Games, KeptGame, Promotion, Replay, GameResult } from '../ports/games';
+import {
+  BoardMove, Entry, Game, GameResult, GameToKeep, Games, Kept, KeptGame, Promotion, Replay,
+} from '../ports/games';
 
 @Injectable()
 export class HttpGames implements Games {
@@ -15,8 +17,12 @@ export class HttpGames implements Games {
     return this.entry('/api/games/moves/to', { moves, to, promotion });
   }
 
-  keep(game: GameToKeep): Observable<string> {
-    return this.http.post<{ pgn: string }>('/api/games', game).pipe(map((kept) => kept.pgn));
+  keep(game: GameToKeep): Observable<Kept> {
+    return this.http.post<Kept>('/api/games', game);
+  }
+
+  keepAgain(id: string, game: GameToKeep): Observable<Kept> {
+    return this.http.put<Kept>(`/api/games/${id}`, game);
   }
 
   kept(): Observable<KeptGame[]> {
