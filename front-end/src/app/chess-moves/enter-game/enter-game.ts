@@ -1,4 +1,4 @@
-import { Component, computed, inject, linkedSignal, signal } from '@angular/core';
+import { Component, ElementRef, afterRenderEffect, computed, inject, linkedSignal, signal, viewChild } from '@angular/core';
 import { Location } from '@angular/common';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
@@ -31,7 +31,7 @@ type Keeping = 'ready' | 'keeping' | 'saved' | 'kept' | 'failed';
           <app-chess-board
             [position]="position()"
             [orientation]="orientation()"
-            [movable]="!entry.promoting() && !frozen() && (!over() || shown() < moves().length)"
+            [movable]="!entry.promoting() && !replacement() && !frozen() && (!over() || shown() < moves().length)"
             [redraw]="entry.redraw()"
             (moved)="entry.play($event)"
             (chosen)="entry.playTo($event)"
@@ -41,6 +41,16 @@ type Keeping = 'ready' | 'keeping' | 'saved' | 'kept' | 'failed';
               @for (piece of pieces; track piece.promotion) {
                 <button matButton="tonal" type="button" (click)="entry.promote(piece.promotion)">{{ piece.name }}</button>
               }
+            </div>
+          }
+          @if (replacement()) {
+            <div #confirmation role="alertdialog" tabindex="-1" aria-labelledby="replace-question" class="notice">
+              <p id="replace-question">Remplacer les coups suivants ?</p>
+              <p>Les variantes se feront une fois la partie terminée.</p>
+              <div class="actions">
+                <button matButton="filled" type="button" (click)="replace()">Remplacer</button>
+                <button matButton type="button" (click)="forgetPending()">Annuler</button>
+              </div>
             </div>
           }
           <app-game-navigation [played]="shown()" [last]="moves().length" (goTo)="goTo($event)" (turned)="turnAround()" />
@@ -148,6 +158,10 @@ export class EnterGame {
     { result: 'DRAW', name: '½-½' },
   ];
 
+  /** The game another move leads to, waiting for the player to agree to lose the moves that followed. */
+  protected readonly replacement = signal<PlayedMove[] | undefined>(undefined);
+  private readonly confirmation = viewChild<ElementRef<HTMLElement>>('confirmation');
+
   protected readonly pieces = PROMOTION_PIECES;
   protected readonly entry = new BoardEntry(this.games, () => this.sansShown(), (moves) => this.write(moves));
 
@@ -180,18 +194,29 @@ export class EnterGame {
   );
 
   constructor() {
+    afterRenderEffect(() => this.confirmation()?.nativeElement.focus());
     const saved = inject(Location).getState() as { id?: string; pgn?: string; white?: string; black?: string } | null;
     if (saved?.id && saved.pgn) this.takeUp(saved.id, saved.pgn, saved.white ?? '', saved.black ?? '');
   }
 
-  protected endGame(): void {
+  protected forgetPending(): void {
+    this.replacement.set(undefined);
     this.entry.forgetPending();
+  }
+
+  protected replace(): void {
+    this.enterGame(this.replacement()!);
+    this.replacement.set(undefined);
+  }
+
+  protected endGame(): void {
+    this.forgetPending();
     this.shown.set(this.moves().length);
     this.ended.set(true);
   }
 
   protected startOver(): void {
-    this.entry.forgetPending();
+    this.forgetPending();
     this.keptId = undefined;
     this.notTakenUp.set(false);
     this.ended.set(false);
@@ -229,7 +254,7 @@ export class EnterGame {
   }
 
   private store(result: GameResult): void {
-    this.entry.forgetPending();
+    this.forgetPending();
     this.keeping.set('keeping');
     const game = { moves: this.sans(), white: this.white(), black: this.black(), result };
     // An answer that comes after the game has changed says nothing of the game on screen.
@@ -247,7 +272,7 @@ export class EnterGame {
   }
 
   protected goTo(shown: number): void {
-    this.entry.forgetPending();
+    this.forgetPending();
     this.shown.set(shown);
   }
 
@@ -283,10 +308,20 @@ export class EnterGame {
   }
 
   /**
-   * Writes down the game a move leads to: a move other than the next one replaces what followed. A move played on
-   * the board resumes the entry of a game over, whose result is to be told again.
+   * Writes down the game a move leads to. A move other than the next one replaces what followed, which the player is
+   * asked about first: this is how a mistake is corrected, but variations wait for the game to be over.
    */
   private write(game: PlayedMove[]): void {
+    if (this.moves().some((move, index) => index < game.length && move.san !== game[index].san)) {
+      this.entry.forgetPending();
+      this.replacement.set(game);
+      return;
+    }
+    this.enterGame(game);
+  }
+
+  /** A move played on the board resumes the entry of a game over, whose result is to be told again. */
+  private enterGame(game: PlayedMove[]): void {
     this.ended.set(false);
     this.toldResult.set(undefined);
     if (game.every((move, index) => move.san === this.moves()[index]?.san)) {

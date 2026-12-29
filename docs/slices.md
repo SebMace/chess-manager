@@ -655,7 +655,8 @@ Les parties sont conservées en base, sans lien avec un club ni un utilisateur (
 ### Go back and forward while entering a game
 
 - **Intention** : pendant la saisie, le joueur revient sur les coups déjà joués et repart en avant.
-- **Règle** : jouer un autre coup depuis une position antérieure remplace la suite ; rejouer le coup
+- **Règle** : jouer un autre coup depuis une position antérieure remplace la suite, après accord du
+  joueur, à qui l'on rappelle que les variantes se feront une fois la partie terminée ; rejouer le coup
   suivant la conserve. Il n'y a pas de variantes à la saisie. La partie conservée est toujours
   entière.
 - **Liste des coups** (29 décembre 2026), commune à la saisie et à la relecture : un clic sur un

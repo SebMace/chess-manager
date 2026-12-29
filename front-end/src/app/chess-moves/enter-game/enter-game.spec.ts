@@ -166,11 +166,52 @@ describe('EnterGame', () => {
     expect(page.querySelector('.moves [aria-current="step"]')!.textContent!.trim()).toBe('e4');
   });
 
+  const question = () => page.querySelector('[role="alertdialog"]')?.textContent!.replace(/\s+/g, ' ');
+
+  it('warns before another move replaces what followed', async () => {
+    await enterTwoMoves();
+    await press('Début');
+    const drawn = board().redraw();
+
+    await move('d2', 'd4', entered(D4));
+
+    expect(question()).toContain('Remplacer les coups suivants ?');
+    expect(question()).toContain('Les variantes se feront une fois la partie terminée.');
+    expect(listed()).toEqual(['1.e4', '1...e5']);
+    expect(board().position()).toBe(START);
+    expect(board().movable()).toBe(false);
+    expect(board().redraw()).toBeGreaterThan(drawn);
+  });
+
+  it('keeps the game as it was when the replacement is given up', async () => {
+    await enterTwoMoves();
+    await press('Début');
+    await move('d2', 'd4', entered(D4));
+
+    await press('Annuler');
+
+    expect(question()).toBeUndefined();
+    expect(listed()).toEqual(['1.e4', '1...e5']);
+    expect(board().movable()).toBe(true);
+  });
+
+  it('forgets the replacement asked when the player walks through the game', async () => {
+    await enterTwoMoves();
+    await press('Début');
+    await move('d2', 'd4', entered(D4));
+
+    await press('Coup suivant');
+
+    expect(question()).toBeUndefined();
+    expect(listed()).toEqual(['1.e4', '1...e5']);
+  });
+
   it('replaces what followed with another move played from an earlier position', async () => {
     await enterTwoMoves();
     await press('Début');
     await move('d2', 'd4', entered(D4));
 
+    await press('Remplacer');
 
     expect(asked.at(-1)![0]).toEqual([]);
     expect(board().position()).toBe(D4.position);
@@ -295,6 +336,7 @@ describe('EnterGame', () => {
     await press('Coup précédent');
     expect(board().movable()).toBe(true);
     await move('d7', 'd5', entered(E4, D4));
+    await press('Remplacer');
 
     expect(page.querySelector('select')).toBeNull();
     expect(listed()).toEqual(['1.e4', '1...d4']);
@@ -448,6 +490,7 @@ describe('EnterGame', () => {
     await press('Coup précédent');
     expect(board().movable()).toBe(true);
     await move('d8', 'e7', entered(E4, E4, E4, E5));
+    await press('Remplacer');
 
     expect(page.querySelector('select')).toBeNull();
     expect(page.textContent).not.toContain('Échec et mat');
