@@ -99,7 +99,7 @@ describe('ReplayGame', () => {
 
     expect(board()!.position()).toBe(AFTER_NF6);
     expect(page.textContent).toContain('Après 1... Cf6');
-    expect(button('Cf6').getAttribute('aria-pressed')).toBe('true');
+    expect(button('Cf6').getAttribute('aria-current')).toBe('step');
   });
 
   it.each<[GameResult, string]>([
@@ -199,18 +199,37 @@ describe('ReplayGame', () => {
     expect(button('Rejouer')).toBeDefined();
   });
 
-  it('replays at once the game it is opened with', async () => {
+  const openWith = async (pgn: string) => {
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
       providers: [
         { provide: Games, useValue: { replay: (pgn: string) => (replayed.push(pgn), answer) } },
-        { provide: Location, useValue: { getState: () => ({ pgn: '1. Nf3 *' }) } },
+        { provide: Location, useValue: { getState: () => ({ pgn }) } },
       ],
     });
     TestBed.overrideComponent(ReplayGame, { remove: { imports: [ChessBoard] }, add: { imports: [DrawnBoard] } });
     fixture = TestBed.createComponent(ReplayGame);
     page = fixture.nativeElement;
     await fixture.whenStable();
+  };
+
+  const comesBefore = (first: string, then: string) =>
+    !!(page.querySelector(first)!.compareDocumentPosition(page.querySelector(then)!) & Node.DOCUMENT_POSITION_FOLLOWING);
+
+  it('keeps the PGN field above the game the player pastes', async () => {
+    await replay();
+
+    expect(comesBefore('textarea', '.game')).toBe(true);
+  });
+
+  it('shows the board of a consulted game before its PGN', async () => {
+    await openWith('1. Nf3 *');
+
+    expect(comesBefore('.game', 'textarea')).toBe(true);
+  });
+
+  it('replays at once the game it is opened with', async () => {
+    await openWith('1. Nf3 *');
 
     expect(replayed).toEqual(['1. Nf3 *']);
     expect(page.querySelector('textarea')!.value).toBe('1. Nf3 *');

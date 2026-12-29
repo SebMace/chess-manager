@@ -8,6 +8,7 @@ import { inFrench, numbered } from '../notation/notation';
 import { pgnFile, pgnFileName as fileNameOf } from '../notation/pgn-file';
 import { DownloadHelp } from '../download-help/download-help';
 import { GameNavigation } from '../navigation/game-navigation';
+import { MoveList } from '../move-list/move-list';
 import { Entry, GameResult, Games, PlayedMove, Promotion } from '../ports/games';
 import { Observable } from 'rxjs';
 
@@ -18,7 +19,7 @@ type Keeping = 'ready' | 'keeping' | 'kept' | 'failed';
 
 @Component({
   selector: 'app-enter-game',
-  imports: [ChessBoard, DownloadHelp, GameNavigation, MatButtonModule, MatCardModule, MatFormFieldModule, MatInputModule],
+  imports: [ChessBoard, DownloadHelp, GameNavigation, MoveList, MatButtonModule, MatCardModule, MatFormFieldModule, MatInputModule],
   template: `
     <mat-card appearance="outlined" class="page-card" role="region" aria-labelledby="enter-game-title">
       <mat-card-content>
@@ -56,14 +57,7 @@ type Keeping = 'ready' | 'keeping' | 'kept' | 'failed';
             CC BY-SA 3.0
           </p>
         </div>
-        <ol class="moves" aria-label="Coups">
-          @for (move of writtenMoves(); track $index) {
-            <li>
-              <span class="number">{{ move.number }}</span>
-              <span [attr.aria-current]="shown() === $index + 1 ? 'step' : null">{{ move.san }}</span>
-            </li>
-          }
-        </ol>
+        <app-move-list [moves]="writtenMoves()" [current]="shown()" (goTo)="goTo($event)" />
       </div>
       @if (over()) {
         <form class="keep" aria-label="Conserver la partie" (submit)="keep($event)">

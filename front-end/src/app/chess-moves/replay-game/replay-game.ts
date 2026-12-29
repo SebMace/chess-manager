@@ -3,12 +3,13 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
-import { Location } from '@angular/common';
+import { Location, NgTemplateOutlet } from '@angular/common';
 import { ChessBoard, Orientation } from '../board/chess-board';
 import { inFrench, numbered } from '../notation/notation';
 import { pgnFile, pgnFileNameOf } from '../notation/pgn-file';
 import { DownloadHelp } from '../download-help/download-help';
 import { GameNavigation } from '../navigation/game-navigation';
+import { MoveList } from '../move-list/move-list';
 import { GameResult, Games, Replay } from '../ports/games';
 
 const FINAL_SCORES: Record<GameResult, string | undefined> = {
@@ -22,11 +23,47 @@ type Outcome = Replay | { kind: 'none' } | { kind: 'empty' } | { kind: 'failed' 
 
 @Component({
   selector: 'app-replay-game',
-  imports: [ChessBoard, DownloadHelp, GameNavigation, MatButtonModule, MatCardModule, MatFormFieldModule, MatInputModule],
+  imports: [NgTemplateOutlet, ChessBoard, DownloadHelp, GameNavigation, MoveList, MatButtonModule, MatCardModule, MatFormFieldModule, MatInputModule],
   template: `
     <mat-card appearance="outlined" class="page-card" role="region" aria-labelledby="replay-game-title">
       <mat-card-content>
       <h2 id="replay-game-title">Rejouer une partie</h2>
+      <!-- A game is pasted above its board; a consulted one is read on its board first, its PGN after. -->
+      @if (!openedWith) {
+        <ng-container [ngTemplateOutlet]="pgnPanel" />
+      }
+
+      @let result = outcome();
+      @if (result.kind === 'replayed') {
+        <div class="game">
+          <div class="board">
+            <app-chess-board [position]="position()" [orientation]="orientation()" />
+            <app-game-navigation [played]="played()" [last]="moves().length" (goTo)="goTo($event)" (turned)="turnAround()" />
+            <p aria-live="polite">{{ caption() }}</p>
+            <p class="credit">
+              Pièces : <a href="https://commons.wikimedia.org/wiki/Category:SVG_chess_pieces/Standard">Wikimedia Commons</a>,
+              CC BY-SA 3.0
+            </p>
+          </div>
+          <app-move-list [moves]="moves()" [current]="played()" [score]="finalScore()" (goTo)="goTo($event)" />
+        </div>
+      } @else if (result.kind === 'empty') {
+        <p role="alert" class="notice">Collez une partie avant de la rejouer.</p>
+      } @else if (result.kind === 'illegal-move') {
+        <p role="alert" class="notice">Le coup {{ result.move }} est illégal.</p>
+      } @else if (result.kind === 'unreadable') {
+        <p role="alert" class="notice">Ce texte n'est pas lisible comme une partie.</p>
+      } @else if (result.kind === 'failed') {
+        <p role="alert" class="notice">La partie n'a pas pu être rejouée. Réessayez.</p>
+      }
+
+      @if (openedWith) {
+        <ng-container [ngTemplateOutlet]="pgnPanel" />
+      }
+    </mat-card-content>
+    </mat-card>
+
+    <ng-template #pgnPanel>
       <form novalidate (submit)="replay($event, pgn.value)">
         <div class="pgn-field">
           <mat-form-field appearance="outline">
@@ -44,9 +81,7 @@ type Outcome = Replay | { kind: 'none' } | { kind: 'empty' } | { kind: 'failed' 
           <button matButton="filled" type="submit">Rejouer</button>
         }
       </form>
-
-      @let result = outcome();
-      @if (result.kind === 'replayed') {
+      @if (outcome().kind === 'replayed') {
         <div class="save">
           <a matButton="outlined" [href]="file()" [download]="fileName()">Télécharger le PGN</a>
           <app-download-help />
@@ -55,40 +90,8 @@ type Outcome = Replay | { kind: 'none' } | { kind: 'empty' } | { kind: 'failed' 
         @if (copied() === 'failed') {
           <p role="alert" class="notice">Le PGN n'a pas pu être copié. Réessayez.</p>
         }
-        <div class="game">
-          <div class="board">
-            <app-chess-board [position]="position()" [orientation]="orientation()" />
-            <app-game-navigation [played]="played()" [last]="moves().length" (goTo)="goTo($event)" (turned)="turnAround()" />
-            <p aria-live="polite">{{ caption() }}</p>
-            <p class="credit">
-              Pièces : <a href="https://commons.wikimedia.org/wiki/Category:SVG_chess_pieces/Standard">Wikimedia Commons</a>,
-              CC BY-SA 3.0
-            </p>
-          </div>
-          <ol class="moves" aria-label="Coups">
-            @for (move of moves(); track $index) {
-              <li>
-                <span class="number">{{ move.number }}</span>
-                <button [matButton]="played() === $index + 1 ? 'filled' : 'text'" type="button" [attr.aria-pressed]="played() === $index + 1"
-                  (click)="goTo($index + 1)">{{ move.san }}</button>
-              </li>
-            }
-            @if (finalScore(); as score) {
-              <li class="score">{{ score }}</li>
-            }
-          </ol>
-        </div>
-      } @else if (result.kind === 'empty') {
-        <p role="alert" class="notice">Collez une partie avant de la rejouer.</p>
-      } @else if (result.kind === 'illegal-move') {
-        <p role="alert" class="notice">Le coup {{ result.move }} est illégal.</p>
-      } @else if (result.kind === 'unreadable') {
-        <p role="alert" class="notice">Ce texte n'est pas lisible comme une partie.</p>
-      } @else if (result.kind === 'failed') {
-        <p role="alert" class="notice">La partie n'a pas pu être rejouée. Réessayez.</p>
       }
-    </mat-card-content>
-    </mat-card>
+    </ng-template>
   `,
 })
 export class ReplayGame {

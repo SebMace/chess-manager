@@ -156,6 +156,15 @@ describe('EnterGame', () => {
     expect(listed().length).toBe(2);
   });
 
+  it('shows the position after the move clicked in the list', async () => {
+    await enterTwoMoves();
+
+    await press('e4');
+
+    expect(board().position()).toBe(AFTER_E4);
+    expect(page.querySelector('.moves [aria-current="step"]')!.textContent!.trim()).toBe('e4');
+  });
+
   it('replaces what followed with another move played from an earlier position', async () => {
     await enterTwoMoves();
     await press('Début');

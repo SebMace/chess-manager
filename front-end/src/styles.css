@@ -191,8 +191,11 @@ abbr.badge {
   margin-top: 0.75rem;
 }
 
-.moves {
+app-move-list {
   flex: 1 1 12rem;
+}
+
+.moves {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   align-content: start;
@@ -200,6 +203,17 @@ abbr.badge {
   margin: 0;
   padding: 0;
   list-style: none;
+  /* As high as the board beside it, at its largest. It follows the game by itself: no scrollbar is drawn. */
+  max-height: 26rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .moves {
+    scroll-behavior: smooth;
+  }
 }
 
 .moves li {
@@ -211,13 +225,6 @@ abbr.badge {
 .moves li.score {
   grid-column: 1 / -1;
   justify-content: center;
-  font-weight: 600;
-}
-
-.moves [aria-current] {
-  padding: 0 0.4rem;
-  border-radius: var(--mat-sys-corner-extra-small);
-  background: var(--mat-sys-secondary-container);
   font-weight: 600;
 }
 

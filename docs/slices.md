@@ -653,6 +653,9 @@ Les parties sont conservées en base, sans lien avec un club ni un utilisateur (
 - **Intention** : pendant la saisie, le joueur revient sur les coups déjà joués et repart en avant.
 - **Règle** : jouer un autre coup depuis une position antérieure remplace la suite ; rejouer le coup
   suivant la conserve. Il n'y a pas de variantes. La partie conservée est toujours entière.
+- **Liste des coups** (29 décembre 2026), commune à la saisie et à la relecture : un clic sur un
+  demi-coup affiche sa position. La liste a la hauteur de l'échiquier et garde le coup en cours en
+  son milieu, en douceur, sans barre de défilement.
 - **État** : livrée. Écran seul : aucun échange avec le back-end ne change.
 
 ### Keep a game
@@ -685,7 +688,8 @@ Les parties sont conservées en base, sans lien avec un club ni un utilisateur (
   dans l'ordre alphabétique français : sans tenir compte des accents ni des majuscules (aucune date
   n'est conservée). « Consulter » rejoue la partie dans l'écran « Rejouer une partie », à partir de
   son PGN, sans le mettre dans l'adresse. Cet écran a alors son propre chemin, `/games/consult` : le
-  menu « Rejouer une partie » ouvre ainsi un écran vide.
+  menu « Rejouer une partie » ouvre ainsi un écran vide. En consultation, la partie s'affiche avant
+  son PGN, pour que l'échiquier et les flèches tiennent dans la fenêtre.
 - **État** : livrée. REST (`GET /api/games`), contrat et écran « Mes parties ».
 
 ### Delete a kept game
