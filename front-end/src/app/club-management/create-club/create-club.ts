@@ -1,9 +1,15 @@
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { MatButtonModule } from '@angular/material/button';
+import { MatCardModule } from '@angular/material/card';
+import { MatCheckboxModule } from '@angular/material/checkbox';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { catchError, filter, of } from 'rxjs';
 import { Clubs, FfeClubIdAlreadyUsed, NewClub } from '../ports/clubs';
 import { Commune, Communes } from '../ports/communes';
 import { DeliveryTown, Towns } from '../ports/towns';
+import { Invalid } from '../../shared/invalid';
 import { communesMatching } from './commune-search';
 import { PostalAddressFields } from '../postal-address/postal-address-fields';
 import { AddressProblem, NO_ADDRESS, PostalAddress, problemsOf } from '../postal-address/postal-address';
@@ -19,10 +25,10 @@ type CreationOutcome =
 
 @Component({
   selector: 'app-create-club',
-  styleUrl: './create-club.css',
-  imports: [PostalAddressFields],
+  imports: [PostalAddressFields, Invalid, MatButtonModule, MatCardModule, MatCheckboxModule, MatFormFieldModule, MatInputModule],
   template: `
-    <section class="card" aria-labelledby="create-club-title">
+    <mat-card appearance="outlined" class="page-card" role="region" aria-labelledby="create-club-title">
+      <mat-card-content>
       <h2 id="create-club-title">Créer un club</h2>
       <form
         novalidate
@@ -38,56 +44,63 @@ type CreationOutcome =
         <fieldset>
           <legend>Identité</legend>
           <div class="fields">
-            <div class="field field--wide">
-              <label for="club-name">Nom du club</label>
-              <input id="club-name" #clubName autocomplete="organization" placeholder="ex. U.S. Orléans.Echecs" />
-            </div>
-            <div class="field">
-              <label for="committee-code" class="required">Code du comité</label>
-              <input
+            <mat-form-field appearance="outline" class="field field--wide">
+              <mat-label>Nom du club</mat-label>
+              <input matInput id="club-name" #clubName autocomplete="organization" placeholder="ex. U.S. Orléans.Echecs" />
+            </mat-form-field>
+            <mat-form-field appearance="outline" class="field required">
+              <mat-label>Code du comité</mat-label>
+              <input matInput
                 id="committee-code"
                 #committeeCode
                 aria-required="true"
                 placeholder="ex. 45"
-                [attr.aria-invalid]="missing().has('committeeCode') || null"
-                [attr.aria-describedby]="missing().has('committeeCode') ? 'committee-code-error' : null"
+                [appInvalid]="missing().has('committeeCode')"
+                [aria-describedby]="missing().has('committeeCode') ? 'committee-code-error' : ''"
               />
               @if (missing().has('committeeCode')) {
-                <p id="committee-code-error" class="field-error">Le code du comité est obligatoire.</p>
+                <mat-error id="committee-code-error">Le code du comité est obligatoire.</mat-error>
               }
-            </div>
-            <div class="field">
-              <label for="ffe-club-id" class="required">Identifiant FFE</label>
-              <input
+            </mat-form-field>
+            <mat-form-field appearance="outline" class="field required">
+              <mat-label>Identifiant FFE</mat-label>
+              <input matInput
                 id="ffe-club-id"
                 #ffeClubId
                 aria-required="true"
                 placeholder="ex. G45001"
-                [attr.aria-invalid]="missing().has('ffeClubId') || null"
-                [attr.aria-describedby]="missing().has('ffeClubId') ? 'ffe-club-id-error' : null"
+                [appInvalid]="missing().has('ffeClubId')"
+                [aria-describedby]="missing().has('ffeClubId') ? 'ffe-club-id-error' : ''"
               />
               @if (missing().has('ffeClubId')) {
-                <p id="ffe-club-id-error" class="field-error">L'identifiant FFE est obligatoire.</p>
+                <mat-error id="ffe-club-id-error">L'identifiant FFE est obligatoire.</mat-error>
               }
-            </div>
-            <div class="field field--wide commune">
-              <label for="commune" class="required">Commune</label>
-              <input
-                id="commune"
-                #commune
-                role="combobox"
-                aria-required="true"
-                aria-autocomplete="list"
-                aria-controls="commune-options"
-                autocomplete="off"
-                placeholder="ex. Orléans"
-                [attr.aria-expanded]="offeredCommunes().length > 0"
-                [attr.aria-activedescendant]="activeCommune() >= 0 ? 'commune-option-' + activeCommune() : null"
-                [attr.aria-invalid]="missing().has('communeCode') || null"
-                [attr.aria-describedby]="missing().has('communeCode') ? 'commune-error' : null"
-                (input)="typeCommune(commune.value, committeeCode.value)"
-                (keydown)="browseCommunes($event, commune)"
-              />
+            </mat-form-field>
+            <div class="field--wide commune">
+              <mat-form-field appearance="outline" class="field field--wide required">
+                <mat-label>Commune</mat-label>
+                <input matInput
+                  id="commune"
+                  #commune
+                  role="combobox"
+                  aria-required="true"
+                  aria-autocomplete="list"
+                  aria-controls="commune-options"
+                  autocomplete="off"
+                  placeholder="ex. Orléans"
+                  [attr.aria-expanded]="offeredCommunes().length > 0"
+                  [attr.aria-activedescendant]="activeCommune() >= 0 ? 'commune-option-' + activeCommune() : null"
+                  [appInvalid]="missing().has('communeCode')"
+                  [aria-describedby]="missing().has('communeCode') ? 'commune-error' : ''"
+                  (input)="typeCommune(commune.value, committeeCode.value)"
+                  (keydown)="browseCommunes($event, commune)"
+                />
+                @if (missing().has('communeCode')) {
+                  <mat-error id="commune-error">
+                    {{ communeWritten() ? 'Choisissez la commune parmi celles proposées.' : 'La commune est obligatoire.' }}
+                  </mat-error>
+                }
+              </mat-form-field>
               <ul
                 id="commune-options"
                 role="listbox"
@@ -106,11 +119,6 @@ type CreationOutcome =
                   </li>
                 }
               </ul>
-              @if (missing().has('communeCode')) {
-                <p id="commune-error" class="field-error">
-                  {{ communeWritten() ? 'Choisissez la commune parmi celles proposées.' : 'La commune est obligatoire.' }}
-                </p>
-              }
             </div>
           </div>
         </fieldset>
@@ -128,16 +136,8 @@ type CreationOutcome =
         <fieldset>
           <legend>Salle de jeu</legend>
           <div class="fields">
-            <div class="field field--wide field--check">
-              <input
-                id="venue-at-office"
-                type="checkbox"
-                #venueAtOfficeBox
-                [checked]="venueAtOffice()"
-                (change)="venueAtOffice.set(venueAtOfficeBox.checked)"
-              />
-              <label for="venue-at-office">La salle de jeu est au siège social</label>
-            </div>
+            <mat-checkbox class="field--wide" id="venue-at-office" [checked]="venueAtOffice()"
+              (change)="venueAtOffice.set($event.checked)">La salle de jeu est au siège social</mat-checkbox>
             @if (!venueAtOffice()) {
               <app-postal-address-fields
                 idPrefix="venue"
@@ -149,7 +149,7 @@ type CreationOutcome =
           </div>
         </fieldset>
         <div class="actions">
-          <button type="submit">Créer le club</button>
+          <button matButton="filled" type="submit">Créer le club</button>
         </div>
       </form>
       @let result = outcome();
@@ -162,7 +162,8 @@ type CreationOutcome =
           Un club avec l'identifiant FFE {{ result.ffeClubId }} existe déjà.
         </p>
       }
-    </section>
+    </mat-card-content>
+    </mat-card>
   `,
 })
 export class CreateClub {

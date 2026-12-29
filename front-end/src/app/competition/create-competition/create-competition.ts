@@ -1,5 +1,10 @@
 import { Component, inject, signal } from '@angular/core';
+import { MatButtonModule } from '@angular/material/button';
+import { MatCardModule } from '@angular/material/card';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
 import { Competitions, NewCompetition } from '../ports/competitions';
+import { Invalid } from '../../shared/invalid';
 
 type Problem = 'name' | 'organizingLeague' | 'boards';
 
@@ -10,9 +15,10 @@ type CreationOutcome =
 
 @Component({
   selector: 'app-create-competition',
-  styleUrl: './create-competition.css',
+  imports: [Invalid, MatButtonModule, MatCardModule, MatFormFieldModule, MatInputModule],
   template: `
-    <section class="card" aria-labelledby="create-competition-title">
+    <mat-card appearance="outlined" class="page-card" role="region" aria-labelledby="create-competition-title">
+      <mat-card-content>
       <h2 id="create-competition-title">Créer une compétition</h2>
       <form
         novalidate
@@ -23,53 +29,53 @@ type CreationOutcome =
         })"
       >
         <div class="fields">
-          <div class="field field--wide">
-            <label for="competition-name" class="required">Nom de la compétition</label>
-            <input
+          <mat-form-field appearance="outline" class="field field--wide required">
+            <mat-label>Nom de la compétition</mat-label>
+            <input matInput
               id="competition-name"
               #competitionName
               aria-required="true"
               placeholder="ex. Nationale 4"
-              [attr.aria-invalid]="problems().has('name') || null"
-              [attr.aria-describedby]="problems().has('name') ? 'competition-name-error' : null"
+              [appInvalid]="problems().has('name')"
+              [aria-describedby]="problems().has('name') ? 'competition-name-error' : ''"
             />
             @if (problems().has('name')) {
-              <p id="competition-name-error" class="field-error">Le nom de la compétition est obligatoire.</p>
+              <mat-error id="competition-name-error">Le nom de la compétition est obligatoire.</mat-error>
             }
-          </div>
-          <div class="field">
-            <label for="organizing-league" class="required">Ligue organisatrice</label>
-            <input
+          </mat-form-field>
+          <mat-form-field appearance="outline" class="field required">
+            <mat-label>Ligue organisatrice</mat-label>
+            <input matInput
               id="organizing-league"
               #organizingLeague
               aria-required="true"
               placeholder="ex. Centre-Val de Loire"
-              [attr.aria-invalid]="problems().has('organizingLeague') || null"
-              [attr.aria-describedby]="problems().has('organizingLeague') ? 'organizing-league-error' : null"
+              [appInvalid]="problems().has('organizingLeague')"
+              [aria-describedby]="problems().has('organizingLeague') ? 'organizing-league-error' : ''"
             />
             @if (problems().has('organizingLeague')) {
-              <p id="organizing-league-error" class="field-error">La ligue organisatrice est obligatoire.</p>
+              <mat-error id="organizing-league-error">La ligue organisatrice est obligatoire.</mat-error>
             }
-          </div>
-          <div class="field">
-            <label for="boards" class="required">Nombre d'échiquiers</label>
-            <input
+          </mat-form-field>
+          <mat-form-field appearance="outline" class="field required">
+            <mat-label>Nombre d'échiquiers</mat-label>
+            <input matInput
               id="boards"
               #boards
               type="number"
               min="1"
               aria-required="true"
               placeholder="ex. 6"
-              [attr.aria-invalid]="problems().has('boards') || null"
-              [attr.aria-describedby]="problems().has('boards') ? 'boards-error' : null"
+              [appInvalid]="problems().has('boards')"
+              [aria-describedby]="problems().has('boards') ? 'boards-error' : ''"
             />
             @if (problems().has('boards')) {
-              <p id="boards-error" class="field-error">Le nombre d'échiquiers doit être un entier d'au moins 1.</p>
+              <mat-error id="boards-error">Le nombre d'échiquiers doit être un entier d'au moins 1.</mat-error>
             }
-          </div>
+          </mat-form-field>
         </div>
         <div class="actions">
-          <button type="submit">Créer la compétition</button>
+          <button matButton="filled" type="submit">Créer la compétition</button>
         </div>
       </form>
       @let result = outcome();
@@ -78,7 +84,8 @@ type CreationOutcome =
       } @else if (result.kind === 'failed') {
         <p role="status" class="notice notice--failure">La compétition n'a pas pu être créée. Réessayez.</p>
       }
-    </section>
+    </mat-card-content>
+    </mat-card>
   `,
 })
 export class CreateCompetition {

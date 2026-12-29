@@ -1,4 +1,9 @@
 import { Component, inject, signal } from '@angular/core';
+import { MatButtonModule } from '@angular/material/button';
+import { MatCardModule } from '@angular/material/card';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatTableModule } from '@angular/material/table';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { FideTitle, LicenseType, Member, Members } from '../ports/members';
 
@@ -23,48 +28,48 @@ interface MemberDraft {
 
 @Component({
   selector: 'app-members-of-club',
-  imports: [RouterLink],
-  styleUrl: './members-of-club.css',
+  imports: [RouterLink, MatButtonModule, MatCardModule, MatFormFieldModule, MatInputModule, MatTableModule],
   template: `
-    <section class="card" aria-labelledby="members-title">
+    <mat-card appearance="outlined" class="page-card" role="region" aria-labelledby="members-title">
+      <mat-card-content>
       <h2 id="members-title">Membres du club</h2>
       @if (shownMembers(); as members) {
         @if (members.length === 0) {
           <p class="notice" role="status">Ce club n'a pas encore de membre.</p>
         } @else {
           <div class="table-scroll">
-            <table>
-              <thead>
-                <tr>
-                  <th scope="col">Nom</th>
-                  <th scope="col">Prénom</th>
-                  <th scope="col" class="numeric">Elo</th>
-                  <th scope="col">Identifiant FFE</th>
-                  <th scope="col">Licence</th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (member of members; track member.ffeId) {
-                  <tr>
-                    <th scope="row">
+            <table mat-table [dataSource]="$any(members)">
+              <ng-container matColumnDef="column0">
+                <th mat-header-cell *matHeaderCellDef scope="col">Nom</th>
+                <th mat-cell *matCellDef="let member" scope="row">
                       {{ member.lastName }}
                       @if (member.fideTitle; as title) {
                         <abbr class="badge" [title]="titleName(title)">{{ title }}</abbr>
-                      }
-                    </th>
-                    <td>{{ member.firstName }}</td>
-                    <td class="numeric">
+                      }</th>
+              </ng-container>
+              <ng-container matColumnDef="column1">
+                <th mat-header-cell *matHeaderCellDef scope="col">Prénom</th>
+                <td mat-cell *matCellDef="let member">{{ member.firstName }}</td>
+              </ng-container>
+              <ng-container matColumnDef="column2">
+                <th mat-header-cell *matHeaderCellDef scope="col" class="numeric">Elo</th>
+                <td mat-cell *matCellDef="let member" class="numeric">
                       @if (member.elo !== null) {
                         {{ member.elo }}
                       } @else {
                         <abbr title="non classé">NC</abbr>
-                      }
-                    </td>
-                    <td>{{ member.ffeId }}</td>
-                    <td>{{ member.licenseType }}</td>
-                  </tr>
-                }
-              </tbody>
+                      }</td>
+              </ng-container>
+              <ng-container matColumnDef="column3">
+                <th mat-header-cell *matHeaderCellDef scope="col">Identifiant FFE</th>
+                <td mat-cell *matCellDef="let member">{{ member.ffeId }}</td>
+              </ng-container>
+              <ng-container matColumnDef="column4">
+                <th mat-header-cell *matHeaderCellDef scope="col">Licence</th>
+                <td mat-cell *matCellDef="let member">{{ member.licenseType }}</td>
+              </ng-container>
+              <tr mat-header-row *matHeaderRowDef="['column0', 'column1', 'column2', 'column3', 'column4']"></tr>
+              <tr mat-row *matRowDef="let row; columns: ['column0', 'column1', 'column2', 'column3', 'column4']"></tr>
             </table>
           </div>
         }
@@ -73,32 +78,32 @@ interface MemberDraft {
         <fieldset>
           <legend>Inscrire un joueur licencié</legend>
           <div class="fields">
-            <div class="field">
-              <label for="first-name">Prénom</label>
-              <input id="first-name" required autocomplete="off" [value]="draft().firstName"
+            <mat-form-field appearance="outline" class="field">
+              <mat-label>Prénom</mat-label>
+              <input matInput id="first-name" required autocomplete="off" [value]="draft().firstName"
                      (input)="update({ firstName: valueOf($event) })" />
-            </div>
-            <div class="field">
-              <label for="last-name">Nom</label>
-              <input id="last-name" required autocomplete="off" [value]="draft().lastName"
+            </mat-form-field>
+            <mat-form-field appearance="outline" class="field">
+              <mat-label>Nom</mat-label>
+              <input matInput id="last-name" required autocomplete="off" [value]="draft().lastName"
                      (input)="update({ lastName: valueOf($event) })" />
-            </div>
-            <div class="field">
-              <label for="ffe-id">Identifiant FFE</label>
-              <input id="ffe-id" required autocomplete="off" placeholder="ex. K58213" [value]="draft().ffeId"
+            </mat-form-field>
+            <mat-form-field appearance="outline" class="field">
+              <mat-label>Identifiant FFE</mat-label>
+              <input matInput id="ffe-id" required autocomplete="off" placeholder="ex. K58213" [value]="draft().ffeId"
                      (input)="update({ ffeId: valueOf($event) })" />
-            </div>
-            <div class="field">
-              <label for="license-type">Licence</label>
-              <select id="license-type" (change)="update({ licenseType: licenseOf($event) })">
+            </mat-form-field>
+            <mat-form-field appearance="outline" class="field">
+              <mat-label>Licence</mat-label>
+              <select matNativeControl id="license-type" (change)="update({ licenseType: licenseOf($event) })">
                 @for (type of licenseTypes; track type) {
                   <option [value]="type" [selected]="type === draft().licenseType">{{ type }}</option>
                 }
               </select>
-            </div>
-            <div class="field">
-              <label for="fide-title">Titre FIDE</label>
-              <select id="fide-title" (change)="update({ fideTitle: titleOf($event) })">
+            </mat-form-field>
+            <mat-form-field appearance="outline" class="field">
+              <mat-label>Titre FIDE</mat-label>
+              <select matNativeControl id="fide-title" (change)="update({ fideTitle: titleOf($event) })">
                 <option value="" [selected]="draft().fideTitle === ''">Aucun</option>
                 @for (title of fideTitles; track title.code) {
                   <option [value]="title.code" [selected]="title.code === draft().fideTitle">
@@ -106,15 +111,15 @@ interface MemberDraft {
                   </option>
                 }
               </select>
-            </div>
-            <div class="field">
-              <label for="elo">Elo</label>
-              <input id="elo" type="number" min="0" step="1" autocomplete="off" placeholder="facultatif"
+            </mat-form-field>
+            <mat-form-field appearance="outline" class="field">
+              <mat-label>Elo</mat-label>
+              <input matInput id="elo" type="number" min="0" step="1" autocomplete="off" placeholder="facultatif"
                      [value]="draft().elo" (input)="update({ elo: valueOf($event) })" />
-            </div>
+            </mat-form-field>
           </div>
           <div class="actions">
-            <button type="submit">Inscrire le joueur</button>
+            <button matButton="filled" type="submit">Inscrire le joueur</button>
           </div>
         </fieldset>
         @if (outcome(); as outcome) {
@@ -127,8 +132,9 @@ interface MemberDraft {
           }
         }
       </form>
-      <a routerLink="/">Retour aux clubs</a>
-    </section>
+      <a matButton routerLink="/">Retour aux clubs</a>
+    </mat-card-content>
+    </mat-card>
   `,
 })
 export class MembersOfClub {

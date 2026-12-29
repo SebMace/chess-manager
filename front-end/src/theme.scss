@@ -1,0 +1,19 @@
+/* Angular Material theme, generated from the walnut of the board (see _theme-colors.scss). */
+@use '@angular/material' as mat;
+@use './theme-colors' as colors;
+
+html {
+  @include mat.theme(
+    (
+      color: (
+        primary: colors.$primary-palette,
+        tertiary: colors.$tertiary-palette,
+      ),
+      typography: (
+        plain-family: 'system-ui, sans-serif',
+        brand-family: 'Georgia, serif',
+      ),
+      density: 0,
+    )
+  );
+}

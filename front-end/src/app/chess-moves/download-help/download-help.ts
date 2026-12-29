@@ -1,11 +1,14 @@
 import { Component, signal } from '@angular/core';
+import { MatButtonModule } from '@angular/material/button';
 
 /** The bubble that tells, next to each way of saving a game, where the file goes. */
 @Component({
   selector: 'app-download-help',
+  imports: [MatButtonModule],
   styleUrl: './download-help.css',
   template: `
     <button
+      matButton="outlined"
       type="button"
       aria-label="Aide : où sont enregistrées les parties"
       aria-describedby="download-help"

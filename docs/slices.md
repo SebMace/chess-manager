@@ -648,6 +648,13 @@ Les parties sont conservées en base, sans lien avec un club ni un utilisateur (
   dernier coup » et « Nouvelle partie » ne concernent que l'écran.
 - **État** : livrée. REST (`POST /api/games/moves`), contrat et écran « Saisir une partie ».
 
+### Go back and forward while entering a game
+
+- **Intention** : pendant la saisie, le joueur revient sur les coups déjà joués et repart en avant.
+- **Règle** : jouer un autre coup depuis une position antérieure remplace la suite ; rejouer le coup
+  suivant la conserve. Il n'y a pas de variantes. La partie conservée est toujours entière.
+- **État** : livrée. Écran seul : aucun échange avec le back-end ne change.
+
 ### Keep a game
 
 - **Intention** : le joueur conserve la partie saisie, avec le nom des deux joueurs et le résultat.

@@ -1,4 +1,9 @@
 import { Component, inject, signal } from '@angular/core';
+import { MatButtonModule } from '@angular/material/button';
+import { MatCardModule } from '@angular/material/card';
+import { MatCheckboxModule } from '@angular/material/checkbox';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Day, OpeningHours, Session } from '../ports/opening-hours';
 
@@ -28,10 +33,10 @@ const PROPOSED_ACTIVITIES = ['jeu libre', 'cours adultes', 'cours enfants'];
 
 @Component({
   selector: 'app-define-opening-hours',
-  imports: [RouterLink],
-  styleUrl: './define-opening-hours.css',
+  imports: [RouterLink, MatButtonModule, MatCardModule, MatCheckboxModule, MatFormFieldModule, MatInputModule],
   template: `
-    <section class="card" aria-labelledby="opening-hours-title">
+    <mat-card appearance="outlined" class="page-card" role="region" aria-labelledby="opening-hours-title">
+      <mat-card-content>
       <h2 id="opening-hours-title">Horaires d'ouverture du club</h2>
       @if (sessions(); as sessions) {
         <form novalidate (submit)="save($event)">
@@ -47,59 +52,56 @@ const PROPOSED_ACTIVITIES = ['jeu libre', 'cours adultes', 'cours enfants'];
             <fieldset>
               <legend>Session {{ i + 1 }}</legend>
               <div class="fields">
-                <div class="field">
-                  <label [for]="'day-' + i">Jour</label>
-                  <select [id]="'day-' + i" (change)="update(i, { day: dayOf($event) })">
+                <mat-form-field appearance="outline" class="field">
+                  <mat-label>Jour</mat-label>
+                  <select matNativeControl [id]="'day-' + i" (change)="update(i, { day: dayOf($event) })">
                     @for (day of days; track day.code) {
                       <option [value]="day.code" [selected]="day.code === session.day">{{ day.name }}</option>
                     }
                   </select>
-                </div>
-                <div class="field">
-                  <label [for]="'activity-' + i">Activité</label>
-                  <input [id]="'activity-' + i" list="proposed-activities" placeholder="ex. jeu libre"
+                </mat-form-field>
+                <mat-form-field appearance="outline" class="field">
+                  <mat-label>Activité</mat-label>
+                  <input matInput [id]="'activity-' + i" list="proposed-activities" placeholder="ex. jeu libre"
                          [value]="session.activity" (input)="update(i, { activity: valueOf($event) })" />
-                </div>
-                <div class="field">
-                  <label [for]="'from-' + i">De</label>
-                  <input [id]="'from-' + i" type="time" [value]="session.from"
+                </mat-form-field>
+                <mat-form-field appearance="outline" class="field">
+                  <mat-label>De</mat-label>
+                  <input matInput [id]="'from-' + i" type="time" [value]="session.from"
                          (input)="update(i, { from: valueOf($event) })" />
-                </div>
-                <div class="field">
-                  <label [for]="'to-' + i">À</label>
-                  <input [id]="'to-' + i" type="time" [value]="session.to"
+                </mat-form-field>
+                <mat-form-field appearance="outline" class="field">
+                  <mat-label>À</mat-label>
+                  <input matInput [id]="'to-' + i" type="time" [value]="session.to"
                          (input)="update(i, { to: valueOf($event) })" />
-                </div>
-                <div class="field field--wide field--check">
-                  <input [id]="'at-playing-venue-' + i" type="checkbox" [checked]="session.atPlayingVenue"
-                         (change)="update(i, { atPlayingVenue: checkedOf($event) })" />
-                  <label [for]="'at-playing-venue-' + i">À la salle de jeu du club</label>
-                </div>
+                </mat-form-field>
+                <mat-checkbox class="field--wide" [id]="'at-playing-venue-' + i" [checked]="session.atPlayingVenue"
+                  (change)="update(i, { atPlayingVenue: $event.checked })">À la salle de jeu du club</mat-checkbox>
                 @if (!session.atPlayingVenue) {
-                  <div class="field field--wide">
-                    <label [for]="'street-' + i">Numéro et voie</label>
-                    <input [id]="'street-' + i" [value]="session.street"
+                  <mat-form-field appearance="outline" class="field field--wide">
+                    <mat-label>Numéro et voie</mat-label>
+                    <input matInput [id]="'street-' + i" [value]="session.street"
                            (input)="update(i, { street: valueOf($event) })" />
-                  </div>
-                  <div class="field">
-                    <label [for]="'postcode-' + i">Code postal</label>
-                    <input [id]="'postcode-' + i" inputmode="numeric" [value]="session.postcode"
+                  </mat-form-field>
+                  <mat-form-field appearance="outline" class="field">
+                    <mat-label>Code postal</mat-label>
+                    <input matInput [id]="'postcode-' + i" inputmode="numeric" [value]="session.postcode"
                            (input)="update(i, { postcode: valueOf($event) })" />
-                  </div>
-                  <div class="field">
-                    <label [for]="'town-' + i">Localité</label>
-                    <input [id]="'town-' + i" [value]="session.town"
+                  </mat-form-field>
+                  <mat-form-field appearance="outline" class="field">
+                    <mat-label>Localité</mat-label>
+                    <input matInput [id]="'town-' + i" [value]="session.town"
                            (input)="update(i, { town: valueOf($event) })" />
-                  </div>
+                  </mat-form-field>
                 }
               </div>
-              <button type="button" class="secondary" [attr.aria-label]="'Retirer la session ' + (i + 1)"
+              <button matButton type="button" [attr.aria-label]="'Retirer la session ' + (i + 1)"
                       (click)="remove(i)">Retirer</button>
             </fieldset>
           }
           <div class="actions">
-            <button type="button" class="secondary" (click)="add()">Ajouter une session</button>
-            <button type="submit">Enregistrer les horaires</button>
+            <button matButton="outlined" type="button" (click)="add()">Ajouter une session</button>
+            <button matButton="filled" type="submit">Enregistrer les horaires</button>
           </div>
           @if (outcome() === 'saved') {
             <p class="notice notice--success" role="status">Les horaires d'ouverture ont été enregistrés.</p>
@@ -111,8 +113,9 @@ const PROPOSED_ACTIVITIES = ['jeu libre', 'cours adultes', 'cours enfants'];
           }
         </form>
       }
-      <a routerLink="/">Retour aux clubs</a>
-    </section>
+      <a matButton routerLink="/">Retour aux clubs</a>
+    </mat-card-content>
+    </mat-card>
   `,
 })
 export class DefineOpeningHours {
@@ -153,10 +156,6 @@ export class DefineOpeningHours {
 
   protected dayOf(event: Event): Day {
     return (event.target as HTMLSelectElement).value as Day;
-  }
-
-  protected checkedOf(event: Event): boolean {
-    return (event.target as HTMLInputElement).checked;
   }
 
   private change(edit: (sessions: readonly SessionDraft[]) => readonly SessionDraft[]): void {

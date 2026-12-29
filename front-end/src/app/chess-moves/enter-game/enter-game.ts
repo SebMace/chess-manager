@@ -1,8 +1,13 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, linkedSignal, signal } from '@angular/core';
+import { MatButtonModule } from '@angular/material/button';
+import { MatCardModule } from '@angular/material/card';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
 import { ChessBoard, Orientation, SquaresMove } from '../board/chess-board';
 import { inFrench, numbered } from '../notation/notation';
 import { pgnFile, pgnFileName as fileNameOf } from '../notation/pgn-file';
 import { DownloadHelp } from '../download-help/download-help';
+import { GameNavigation } from '../navigation/game-navigation';
 import { Entry, GameResult, Games, PlayedMove, Promotion } from '../ports/games';
 import { Observable } from 'rxjs';
 
@@ -13,10 +18,10 @@ type Keeping = 'ready' | 'keeping' | 'kept' | 'failed';
 
 @Component({
   selector: 'app-enter-game',
-  imports: [ChessBoard, DownloadHelp],
-  styleUrl: '../replay-game/replay-game.css',
+  imports: [ChessBoard, DownloadHelp, GameNavigation, MatButtonModule, MatCardModule, MatFormFieldModule, MatInputModule],
   template: `
-    <section class="card" aria-labelledby="enter-game-title">
+    <mat-card appearance="outlined" class="page-card" role="region" aria-labelledby="enter-game-title">
+      <mat-card-content>
       <h2 id="enter-game-title">Saisir une partie</h2>
       <p>Jouez un coup : glissez une pièce, ou cliquez sa case de départ puis sa case d'arrivée. Si une seule pièce peut
         aller sur une case, cliquez simplement cette case.</p>
@@ -33,17 +38,17 @@ type Keeping = 'ready' | 'keeping' | 'kept' | 'failed';
           @if (promoting()) {
             <div class="controls" role="group" aria-label="Choisissez la pièce de la promotion">
               @for (piece of pieces; track piece.promotion) {
-                <button type="button" (click)="promote(piece.promotion)">{{ piece.name }}</button>
+                <button matButton="tonal" type="button" (click)="promote(piece.promotion)">{{ piece.name }}</button>
               }
             </div>
           }
+          <app-game-navigation [played]="shown()" [last]="moves().length" (goTo)="goTo($event)" (turned)="turnAround()" />
           <div class="controls">
-            <button type="button" [disabled]="frozen()" (click)="takeBack()">Annuler le dernier coup</button>
-            <button type="button" (click)="startOver()">Nouvelle partie</button>
+            <button matButton="outlined" type="button" [disabled]="frozen()" (click)="takeBack()">Annuler le dernier coup</button>
+            <button matButton="outlined" type="button" (click)="startOver()">Nouvelle partie</button>
             @if (writtenMoves().length && !over()) {
-              <button type="button" (click)="endGame()">Fin de partie</button>
+              <button matButton="filled" type="button" (click)="endGame()">Fin de partie</button>
             }
-            <button type="button" (click)="turnAround()">Retourner</button>
           </div>
           <p aria-live="polite">{{ sideToMove() }}</p>
           <p class="credit">
@@ -55,30 +60,41 @@ type Keeping = 'ready' | 'keeping' | 'kept' | 'failed';
           @for (move of writtenMoves(); track $index) {
             <li>
               <span class="number">{{ move.number }}</span>
-              <span>{{ move.san }}</span>
+              <span [attr.aria-current]="shown() === $index + 1 ? 'step' : null">{{ move.san }}</span>
             </li>
           }
         </ol>
       </div>
       @if (over()) {
         <form class="keep" aria-label="Conserver la partie" (submit)="keep($event)">
-          <label>Blancs <input type="text" [disabled]="frozen()" [value]="white()" (input)="nameWhite($event)" /></label>
-          <label>Noirs <input type="text" [disabled]="frozen()" [value]="black()" (input)="nameBlack($event)" /></label>
-          <label>Résultat
-            <select [disabled]="frozen() || !!checkmate()" (change)="tellResult($event)">
+          <div class="fields">
+          <mat-form-field appearance="outline">
+            <mat-label>Blancs</mat-label>
+            <input matInput type="text" [disabled]="frozen()" [value]="white()" (input)="nameWhite($event)" />
+          </mat-form-field>
+          <mat-form-field appearance="outline">
+            <mat-label>Noirs</mat-label>
+            <input matInput type="text" [disabled]="frozen()" [value]="black()" (input)="nameBlack($event)" />
+          </mat-form-field>
+          <mat-form-field appearance="outline">
+            <mat-label>Résultat</mat-label>
+            <select matNativeControl [disabled]="frozen() || !!checkmate()" (change)="tellResult($event)">
               <option value="" disabled [selected]="!result()">Choisir…</option>
               @for (choice of results; track choice.result) {
                 <option [value]="choice.result" [selected]="choice.result === result()">{{ choice.name }}</option>
               }
             </select>
-          </label>
-          <button type="submit" [disabled]="frozen() || !result()">Conserver la partie</button>
+          </mat-form-field>
+          </div>
+          <div class="actions">
+            <button matButton="filled" type="submit" [disabled]="frozen() || !result()">Conserver la partie</button>
+          </div>
         </form>
       }
       @if (keeping() === 'kept') {
         <p role="status" class="success">
           La partie a été conservée.
-          <a [href]="pgnFile()" [download]="pgnFileName()">Télécharger le PGN</a>
+          <a matButton [href]="pgnFile()" [download]="pgnFileName()">Télécharger le PGN</a>
           <app-download-help />
         </p>
       } @else if (keeping() === 'failed') {
@@ -91,7 +107,8 @@ type Keeping = 'ready' | 'keeping' | 'kept' | 'failed';
       } @else if (notice() === 'failed') {
         <p role="alert" class="notice">Le coup n'a pas pu être joué. Réessayez.</p>
       }
-    </section>
+    </mat-card-content>
+    </mat-card>
   `,
 })
 export class EnterGame {
@@ -101,7 +118,9 @@ export class EnterGame {
   /** How to play the move of a pawn once the player has chosen the piece it becomes. */
   protected readonly promoting = signal<((promotion: Promotion) => Observable<Entry>) | undefined>(undefined);
   protected readonly redraw = signal(0);
-  private readonly moves = signal<PlayedMove[]>([]);
+  protected readonly moves = signal<PlayedMove[]>([]);
+  /** How many moves are on the board: all of them, until the player goes back through the game. */
+  protected readonly shown = linkedSignal({ source: this.moves, computation: (moves) => moves.length });
   protected readonly white = signal('');
   protected readonly black = signal('');
   /** The result the player chooses, when the board does not give it. */
@@ -127,7 +146,7 @@ export class EnterGame {
     { promotion: 'KNIGHT', name: 'Cavalier' },
   ];
 
-  protected readonly position = computed(() => this.moves().at(-1)?.position ?? STARTING_POSITION);
+  protected readonly position = computed(() => this.moves()[this.shown() - 1]?.position ?? STARTING_POSITION);
 
   /** The winner of a game ended by checkmate, which the notation of its last move marks with #. */
   protected readonly checkmate = computed<GameResult | undefined>(() => {
@@ -144,7 +163,7 @@ export class EnterGame {
     const winner = this.checkmate();
     if (winner) return `Échec et mat : les ${winner === 'WHITE_WINS' ? 'blancs' : 'noirs'} gagnent.`;
     if (this.ended()) return 'Partie terminée.';
-    return this.moves().length % 2 === 0 ? 'Aux blancs de jouer' : 'Aux noirs de jouer';
+    return this.shown() % 2 === 0 ? 'Aux blancs de jouer' : 'Aux noirs de jouer';
   });
 
   protected readonly writtenMoves = computed(() =>
@@ -156,11 +175,11 @@ export class EnterGame {
   );
 
   protected play(move: SquaresMove): void {
-    this.enter((promotion) => this.games.enter(this.sans(), { ...move, promotion }));
+    this.enter((promotion) => this.games.enter(this.sansShown(), { ...move, promotion }));
   }
 
   protected playTo(square: string): void {
-    this.enter((promotion) => this.games.enterTo(this.sans(), square, promotion));
+    this.enter((promotion) => this.games.enterTo(this.sansShown(), square, promotion));
   }
 
   protected promote(promotion: Promotion): void {
@@ -169,6 +188,7 @@ export class EnterGame {
 
   protected endGame(): void {
     this.forgetPending();
+    this.shown.set(this.moves().length);
     this.ended.set(true);
   }
 
@@ -225,12 +245,31 @@ export class EnterGame {
     });
   }
 
+  protected goTo(shown: number): void {
+    this.forgetPending();
+    this.shown.set(shown);
+  }
+
   protected turnAround(): void {
     this.orientation.update((side) => (side === 'white' ? 'black' : 'white'));
   }
 
   private sans(): string[] {
     return this.moves().map((played) => played.san);
+  }
+
+  private sansShown(): string[] {
+    return this.sans().slice(0, this.shown());
+  }
+
+  /** Writes down the game a move leads to: a move other than the next one replaces what followed. */
+  private write(game: PlayedMove[]): void {
+    if (game.every((move, index) => move.san === this.moves()[index]?.san)) {
+      this.shown.set(game.length);
+      return;
+    }
+    this.moves.set(game);
+    this.keeping.set('ready');
   }
 
   private forgetPending(): void {
@@ -250,8 +289,7 @@ export class EnterGame {
       next: (entry) => {
         this.waiting = false;
         if (entry.kind === 'entered') {
-          this.moves.set(entry.game.moves);
-          this.keeping.set('ready');
+          this.write(entry.game.moves);
         } else if (entry.kind === 'promotion-required') this.promoting.set(ask);
         else this.refuse(entry.kind === 'no-piece' ? 'none' : entry.kind);
       },

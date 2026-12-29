@@ -81,6 +81,17 @@ describe('ReplayGame', () => {
     expect(board()!.position()).toBe(START);
   });
 
+  it('offers to go back only after a move, and forward only before the last one', async () => {
+    await replay();
+    const offered = () => ['Début', 'Coup précédent', 'Coup suivant', 'Fin'].filter((name) => !button(name).disabled);
+
+    expect(offered()).toEqual(['Coup suivant', 'Fin']);
+    await press('Coup suivant');
+    expect(offered()).toEqual(['Début', 'Coup précédent', 'Coup suivant', 'Fin']);
+    await press('Fin');
+    expect(offered()).toEqual(['Début', 'Coup précédent']);
+  });
+
   it('writes the moves in French and jumps to the one chosen', async () => {
     await replay();
 
