@@ -242,7 +242,8 @@ describe('ReplayGame', () => {
   };
 
   /** A kept game consulted from the list, which comes with its identifier. */
-  const consultKept = async (games: Partial<Games> = {}) => {
+  const consultKept = async (games: Partial<Games> = {}, result: 'WHITE_WINS' | 'UNKNOWN' = 'WHITE_WINS') => {
+    answer = of<Replay>({ ...REPLAYED, result } as Replay);
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
       providers: [
@@ -422,6 +423,16 @@ describe('ReplayGame', () => {
     expect(alerts()).toContain('Ce coup est illégal.');
     expect(board()!.redraw()).toBeGreaterThan(redrawn);
     expect(proposedLine()).toBeUndefined();
+  });
+
+  it('asks to finish entering a game before proposing a line on it', async () => {
+    await consultKept({}, 'UNKNOWN');
+
+    await doubleClick('Cf6');
+
+    expect(alerts()).toEqual(['Terminez la saisie de la partie avant d\'ajouter des variantes.']);
+    expect(board()!.movable()).toBe(false);
+    expect(page.textContent).not.toContain('Double-cliquez');
   });
 
   it('goes back to the game from a proposed line', async () => {

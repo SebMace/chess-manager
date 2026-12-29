@@ -23,6 +23,8 @@ quatrième.
 
 - Les variantes appartiennent à la partie (`Game`), qui n'en accepte que de légales, à la place
   d'un coup joué.
+- Aucune variante sur une partie en cours (sans résultat, sauvegardée provisoirement) : le joueur
+  termine d'abord sa saisie.
 - Elles sont conservées dans le PGN de la partie : ni table ni migration.
 - Notre adaptateur lit la structure des parenthèses ; la légalité des coups reste aux règles.
 

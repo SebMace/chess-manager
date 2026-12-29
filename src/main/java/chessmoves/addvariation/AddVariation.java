@@ -3,6 +3,7 @@ package chessmoves.addvariation;
 import chessmoves.domain.ChessRules;
 import chessmoves.domain.Game;
 import chessmoves.domain.GameId;
+import chessmoves.domain.GameResult;
 import chessmoves.domain.Move;
 import chessmoves.domain.Pgn;
 import chessmoves.ports.KeptGames;
@@ -34,6 +35,9 @@ public class AddVariation {
     public Optional<String> propose(GameId id, int insteadOfMove, List<Move> line) {
         return keptGames.pgnOf(id).map(pgn -> {
             RecordedGame recorded = pgnReader.read(pgn);
+            if (recorded.result() == GameResult.UNKNOWN) {
+                throw new GameStillInProgress();
+            }
             Game game = gameWithItsVariations(pgn, recorded);
             game.propose(line, insteadOfMove, rules);
             String rewritten = game.pgn(Pgn.playersOf(pgn), recorded.result());

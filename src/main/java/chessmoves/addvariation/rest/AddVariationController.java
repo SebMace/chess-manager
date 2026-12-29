@@ -1,10 +1,12 @@
 package chessmoves.addvariation.rest;
 
 import chessmoves.addvariation.AddVariation;
+import chessmoves.addvariation.GameStillInProgress;
 import chessmoves.addvariation.ProposedVariations;
 import chessmoves.domain.GameId;
 import chessmoves.domain.Move;
 import chessmoves.domain.SameAsPlayedMove;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -40,6 +42,11 @@ public class AddVariationController {
     @ExceptionHandler(SameAsPlayedMove.class)
     public ResponseEntity<RefusalResponse> refuseTheMovePlayed() {
         return ResponseEntity.badRequest().body(new RefusalResponse("same-as-played"));
+    }
+
+    @ExceptionHandler(GameStillInProgress.class)
+    public ResponseEntity<RefusalResponse> refuseAGameStillInProgress() {
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(new RefusalResponse("game-in-progress"));
     }
 
     private static ProposedVariationsResponse response(ProposedVariations proposed) {

@@ -1,6 +1,7 @@
 package acceptance.steps;
 
 import chessmoves.addvariation.AddVariation;
+import chessmoves.addvariation.GameStillInProgress;
 import chessmoves.chesslib.ChesslibPgnReader;
 import chessmoves.chesslib.ChesslibRules;
 import chessmoves.domain.GameId;
@@ -16,6 +17,7 @@ import io.cucumber.java.en.When;
 import java.util.Arrays;
 import java.util.List;
 
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 public class AddVariationSteps {
@@ -23,15 +25,30 @@ public class AddVariationSteps {
     private final KeepGame keepGame = new KeepGame(new ChesslibPgnReader(), new ChesslibRules(), keptGames);
     private final AddVariation addVariation = new AddVariation(new ChesslibPgnReader(), new ChesslibRules(), keptGames);
     private GameId kept;
+    private GameStillInProgress refusal;
 
     @Given("the player has kept the game {string}")
     public void playerHasKept(String moves) {
         kept = keepGame.keep(movesOf(moves), new Players("Alice Bernard", "Hugo Dubois"), GameResult.WHITE_WINS).id();
     }
 
+    @Given("the player has saved for later the game {string}")
+    public void playerHasSavedForLater(String moves) {
+        kept = keepGame.keep(movesOf(moves), new Players("Alice Bernard", "Hugo Dubois"), GameResult.UNKNOWN).id();
+    }
+
     @When("the player proposes {string} instead of {string}")
     public void playerProposes(String line, String playedMove) {
-        addVariation.propose(kept, halfMoveOf(playedMove), movesOf(line));
+        try {
+            addVariation.propose(kept, halfMoveOf(playedMove), movesOf(line));
+        } catch (GameStillInProgress refusal) {
+            this.refusal = refusal;
+        }
+    }
+
+    @Then("the player is told to finish entering the game first")
+    public void playerIsToldToFinishFirst() {
+        assertNotNull(refusal);
     }
 
     @Then("the kept game reads {string}")

@@ -18,6 +18,7 @@ import java.util.Optional;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class AddVariationTests {
     private final InMemoryKeptGames keptGames = new InMemoryKeptGames();
@@ -59,6 +60,16 @@ class AddVariationTests {
     void should_answer_nothing_when_no_game_has_this_identifier() {
         assertEquals(Optional.empty(), addVariation.propose(GameId.random(), 1, moves("d4")));
         assertEquals(List.of(), keptGames.all());
+    }
+
+    @Test
+    void should_refuse_a_line_on_a_game_still_being_entered() {
+        KeepGame keepGame = new KeepGame(new ChesslibPgnReader(), new ChesslibRules(), keptGames);
+        GameId id = keepGame.keep(moves("e4", "e5"), new Players("Alice Bernard", "Hugo Dubois"), GameResult.UNKNOWN).id();
+        String saved = keptGames.all().getFirst().pgn();
+
+        assertThrows(GameStillInProgress.class, () -> addVariation.propose(id, 1, moves("d4")));
+        assertEquals(saved, keptGames.all().getFirst().pgn());
     }
 
     @Test

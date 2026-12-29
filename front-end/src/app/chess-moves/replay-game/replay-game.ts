@@ -23,7 +23,7 @@ const FINAL_SCORES: Record<GameResult, string | undefined> = {
 type Outcome = Replay | { kind: 'none' } | { kind: 'empty' } | { kind: 'failed' };
 
 /** Why the move proposed on the board is not kept. */
-type Refusal = 'none' | 'same-as-played' | 'not-kept';
+type Refusal = 'none' | 'still-entered' | 'same-as-played' | 'not-kept';
 
 /** A proposed line as a score sheet writes it: black's answer follows without repeating the number. */
 const writtenLine = (from: string, line: PlayedMove[]) =>
@@ -68,7 +68,7 @@ const writtenLine = (from: string, line: PlayedMove[]) =>
               </div>
             }
             <p aria-live="polite">{{ caption() }}</p>
-            @if (keptId && !proposing()) {
+            @if (keptId && over() && !proposing()) {
               <p class="hint">Double-cliquez sur un coup pour proposer un autre coup à sa place.</p>
             }
             @if (entry.notice() === 'illegal-move') {
@@ -78,7 +78,9 @@ const writtenLine = (from: string, line: PlayedMove[]) =>
             } @else if (entry.notice() === 'failed') {
               <p role="alert" class="notice">Le coup n'a pas pu être joué. Réessayez.</p>
             }
-            @if (refusal() === 'same-as-played') {
+            @if (refusal() === 'still-entered') {
+              <p role="alert" class="notice">Terminez la saisie de la partie avant d'ajouter des variantes.</p>
+            } @else if (refusal() === 'same-as-played') {
               <p role="alert" class="notice">C'est le coup de la partie : proposez-en un autre.</p>
             } @else if (refusal() === 'not-kept') {
               <p role="alert" class="notice">La variante n'a pas été enregistrée. Réessayez.</p>
@@ -196,6 +198,12 @@ export class ReplayGame {
     return result.kind === 'replayed' ? FINAL_SCORES[result.result] : undefined;
   });
 
+  /** A game without a result is still being entered: lines are proposed once it is over. */
+  protected readonly over = computed(() => {
+    const result = this.outcome();
+    return result.kind === 'replayed' && result.result !== 'UNKNOWN';
+  });
+
   private readonly positions = computed(() => {
     const game = this.game();
     return game ? [game.startingPosition, ...game.moves.map((move) => move.position)] : [];
@@ -295,6 +303,7 @@ export class ReplayGame {
   /** Writes a line instead of this move of the game, from the end of the one already proposed. */
   protected propose(insteadOf: number): void {
     if (!this.keptId) return;
+    if (!this.over()) return this.refusal.set('still-entered');
     this.showLine({ insteadOf, step: this.lineAt(insteadOf).length });
     this.proposing.set(true);
   }
