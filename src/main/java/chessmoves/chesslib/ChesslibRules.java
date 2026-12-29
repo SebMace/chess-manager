@@ -11,6 +11,7 @@ import chessmoves.domain.PromotionChoiceMissing;
 import chessmoves.domain.SeveralPiecesReach;
 import com.github.bhlangonijr.chesslib.Board;
 import com.github.bhlangonijr.chesslib.Piece;
+import com.github.bhlangonijr.chesslib.PieceType;
 import com.github.bhlangonijr.chesslib.move.MoveConversionException;
 import com.github.bhlangonijr.chesslib.move.MoveList;
 
@@ -54,8 +55,16 @@ public class ChesslibRules implements ChessRules {
     public String onlyOriginReaching(Position position, String square) {
         Board board = new Board();
         board.loadFromFen(position.fen());
-        List<String> origins = board.legalMoves().stream()
+        List<com.github.bhlangonijr.chesslib.move.Move> reaching = board.legalMoves().stream()
                 .filter(legal -> legal.getTo().value().equalsIgnoreCase(square))
+                .toList();
+        // The square the king castles to says castling, whatever else could go there.
+        List<String> origins = reaching.stream()
+                .filter(legal -> castles(board, legal))
+                .findFirst()
+                .map(List::of)
+                .orElse(reaching)
+                .stream()
                 .map(legal -> legal.getFrom().value().toLowerCase(Locale.ROOT))
                 .distinct()
                 .toList();
@@ -66,6 +75,12 @@ public class ChesslibRules implements ChessRules {
             throw new SeveralPiecesReach(square);
         }
         return origins.getFirst();
+    }
+
+    /** Castling is the only move that takes a king two files away. */
+    private static boolean castles(Board board, com.github.bhlangonijr.chesslib.move.Move move) {
+        return board.getPiece(move.getFrom()).getPieceType() == PieceType.KING
+                && Math.abs(move.getFrom().getFile().ordinal() - move.getTo().getFile().ordinal()) == 2;
     }
 
     private static com.github.bhlangonijr.chesslib.move.Move chosenAmong(

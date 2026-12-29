@@ -644,7 +644,8 @@ Les parties sont conservées en base, sans lien avec un club ni un utilisateur (
 - **Décisions** : le back-end écrit et contrôle chaque coup à partir des coups déjà saisis et des
   cases de départ et d'arrivée ; il demande la pièce quand un pion se promeut. Choisir la seule case
   d'arrivée suffit quand une seule pièce peut y aller (`POST /api/games/moves/to`) ; quand plusieurs
-  le peuvent, le joueur choisit la pièce. « Annuler le
+  le peuvent, le joueur choisit la pièce, sauf sur la case où le roi roque : choisir cette case
+  (g1, c1, g8 ou c8) joue le roque. « Annuler le
   dernier coup » et « Nouvelle partie » ne concernent que l'écran.
 - **État** : livrée. REST (`POST /api/games/moves`), contrat et écran « Saisir une partie ».
 
