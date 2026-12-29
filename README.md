@@ -42,14 +42,38 @@ back-end does not reload itself, so every change to the Java code needs a restar
    club: go back to the home page and pick the club again. The front-end reloads its own changes
    by itself and does not need a restart.
 
-## Product direction: games on a board
+## Product direction: an MVP about games
 
-Since 26 December 2026 the priority of Chess Manager is to read and write chess games on a board
-(ADR 0032): replay a game from its PGN, enter it move by move, keep it. Dictating a game and
-photographing its score sheet may come later; nothing is built for them.
+The current priority is an MVP that can be shown and then deployed quickly, built on games on a board
+(ADR [0032](docs/adr/0032-les-parties-sur-echiquier-deviennent-la-priorite.md) and
+[0038](docs/adr/0038-un-mvp-des-parties-montrable-et-deployable.md)):
 
-The club-life features already delivered stay (clubs, opening hours, members, competitions), but no
-new slice is planned for them. See `docs/slices.md` for the backlog.
+1. enter a game;
+2. keep it;
+3. list the games kept;
+4. consult and replay a game;
+5. download or copy its PGN;
+6. delete a game.
+
+All six are delivered. Deployment is not: nothing packages or configures the application for a server
+yet. The MVP depends on no real club, on neither the FFE nor Lichess, on no club management and on no
+user account. Dictating a game and photographing its score sheet may come later; nothing is built for
+them.
+
+The long-term vision remains the life of chess clubs. The club features already delivered stay
+(clubs, opening hours, members, competitions), with no new slice planned for now. Games will be
+linked to users, clubs and matches progressively, each link with its own use case. See
+`docs/slices.md` for the backlog.
+
+### Current limits
+
+- A kept game belongs to no user.
+- It is linked to no club, player record or match.
+- The API is not secured: anyone who reaches it can list, keep and delete games.
+
+This is acceptable for a local MVP or a private demonstration with fictitious names. It must be dealt
+with before the application is opened to the public or to several users (ADR
+[0019](docs/adr/0019-authentification-differee.md)).
 
 Chess Decision, a personal chess-improvement tool that confronts the reasoning a player submits
 about a position with the concrete resources of that position, was the product direction from
@@ -960,5 +984,6 @@ Adding this workflow does not itself enable that repository setting.
 
 ## License and authorship
 
-MIT License. Created by Sébastien Macé.
+MIT License. Created by Sébastien Macé. The licence stays MIT as long as no GPL or AGPL dependency
+is integrated (ADR [0038](docs/adr/0038-un-mvp-des-parties-montrable-et-deployable.md)).
 Human contributors remain responsible for reviewing and understanding their contributions.

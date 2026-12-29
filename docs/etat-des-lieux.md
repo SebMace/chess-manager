@@ -6,10 +6,18 @@ Au 29 décembre 2026. Décrit `main`.
 
 - Une application web autour des échecs : un back-end Java, un front-end Angular, une base
   PostgreSQL.
-- La priorité est aux parties : on les rejoue depuis leur PGN, on les saisit coup par coup, on les
-  conserve, on les consulte et on les supprime (ADR 0032).
+- La priorité est un MVP des parties (ADR 0032 et 0038) : on les saisit coup par coup, on les
+  conserve, on les liste, on les consulte et les rejoue, on télécharge ou copie leur PGN, on les
+  supprime. Ces fonctions sont livrées ; le déploiement ne l'est pas.
 - La gestion de club fonctionne en grande partie. Les compétitions sont commencées. Aucune nouvelle
   slice n'y est planifiée.
+
+## Limites actuelles
+
+- Les parties conservées ne sont liées ni à un utilisateur, ni à un club, ni à une rencontre.
+- L'API n'est pas sécurisée : toute personne qui la joint lit, conserve et supprime les parties.
+- C'est acceptable pour un MVP local ou une démonstration privée avec des noms fictifs. Il faudra la
+  sécuriser avant une ouverture publique ou à plusieurs utilisateurs (ADR 0019 et 0038).
 
 ## Ce que l'on peut faire à l'écran
 
@@ -67,11 +75,12 @@ autres ; ArchUnit le vérifie.
 
 | Quoi | Où | État |
 |---|---|---|
-| Recentrage sur la vie des clubs (ADR 0030, licence AGPL 0031) | PR 31 | ouverte, en conflit avec `main` |
+| Recentrage sur la vie des clubs (ADR 0030, licence AGPL 0031) | PR 31 | fermée sans fusion, non reprise (ADR 0038) |
 | Rencontres, calendrier, résultats | branche `feat/create-competition` | poussée, sans PR |
 | Confronter des coups candidats (Chess Decision, ADR 0026) | branche `feat/confront-candidate-moves` | documents seulement, sans PR |
 
 ## La suite
 
-Les prochaines slices portent sur les parties ; elles se choisissent dans `docs/slices.md`. La dictée
+Pour montrer le MVP à distance, il reste à choisir un hébergement avec un accès réservé. Les
+prochaines slices portent sur les parties ; elles se choisissent dans `docs/slices.md`. La dictée
 et la photo de la feuille de partie viendront peut-être plus tard.
