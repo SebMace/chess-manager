@@ -136,8 +136,7 @@ function choose(field: HTMLInputElement, value: string): void {
 }
 
 function uncheck(field: HTMLInputElement): void {
-  field.checked = false;
-  field.dispatchEvent(new Event('change'));
+  if (field.checked) field.click();
 }
 
 function buttonNamed(page: HTMLElement, name: string): HTMLButtonElement {

@@ -1,15 +1,12 @@
-<header class="masthead">
-  <h1><span class="brand-piece" aria-hidden="true">♞</span> Chess Manager</h1>
+<mat-toolbar class="masthead">
+  <h1><span aria-hidden="true">♞</span> Chess Manager</h1>
   <nav aria-label="Navigation principale">
-    <a routerLink="/">Clubs</a>
-    <a routerLink="/clubs/new">Créer un club</a>
-    <a routerLink="/competitions">Compétitions</a>
-    <a routerLink="/competitions/new">Créer une compétition</a>
-    <a routerLink="/games/replay">Rejouer une partie</a>
-    <a routerLink="/games/enter">Saisir une partie</a>
-    <a routerLink="/games">Mes parties</a>
+    @for (link of links; track link.path) {
+      <a matButton [routerLink]="link.path" routerLinkActive="current" [routerLinkActiveOptions]="{ exact: true }"
+        ariaCurrentWhenActive="page">{{ link.name }}</a>
+    }
   </nav>
-</header>
+</mat-toolbar>
 <main class="page">
   <router-outlet />
 </main>

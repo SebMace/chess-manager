@@ -1,8 +1,11 @@
 import { Component, DestroyRef, WritableSignal, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { catchError, filter, of } from 'rxjs';
 import { AddressProblem, PostalAddress, isPostcode } from './postal-address';
 import { DeliveryTown, Towns } from '../ports/towns';
+import { Invalid } from '../../shared/invalid';
 
 /**
  * The fields of a postal address, always laid out the same way. The problems are shown as given:
@@ -10,29 +13,29 @@ import { DeliveryTown, Towns } from '../ports/towns';
  */
 @Component({
   selector: 'app-postal-address-fields',
-  styleUrl: './postal-address-fields.css',
+  imports: [Invalid, MatFormFieldModule, MatInputModule],
   template: `
     @let id = idPrefix();
-    <div class="field field--wide">
-      <label [for]="id + '-street'" class="required">Numéro et voie</label>
-      <input
+    <mat-form-field appearance="outline" class="field field--wide required">
+      <mat-label>Numéro et voie</mat-label>
+      <input matInput
         [id]="id + '-street'"
         aria-required="true"
         [attr.autocomplete]="'section-' + id + ' address-line1'"
         placeholder="ex. 12 rue des Échecs"
         [value]="given().street"
-        [attr.aria-invalid]="problems().has('missingStreet') || null"
-        [attr.aria-describedby]="problems().has('missingStreet') ? id + '-street-error' : null"
+        [appInvalid]="problems().has('missingStreet')"
+        [aria-describedby]="problems().has('missingStreet') ? id + '-street-error' : ''"
         (input)="describe({ street: street.value })"
         #street
       />
       @if (problems().has('missingStreet')) {
-        <p [id]="id + '-street-error'" class="field-error">Le numéro et la voie sont obligatoires.</p>
+        <mat-error [id]="id + '-street-error'">Le numéro et la voie sont obligatoires.</mat-error>
       }
-    </div>
-    <div class="field">
-      <label [for]="id + '-postcode'" class="required">Code postal</label>
-      <input
+    </mat-form-field>
+    <mat-form-field appearance="outline" class="field required">
+      <mat-label>Code postal</mat-label>
+      <input matInput
         [id]="id + '-postcode'"
         aria-required="true"
         [attr.autocomplete]="'section-' + id + ' postal-code'"
@@ -40,45 +43,45 @@ import { DeliveryTown, Towns } from '../ports/towns';
         [attr.list]="id + '-postcodes'"
         placeholder="ex. 45000"
         [value]="given().postcode"
-        [attr.aria-invalid]="problems().has('missingPostcode') || problems().has('malformedPostcode') || null"
-        [attr.aria-describedby]="problems().has('missingPostcode') || problems().has('malformedPostcode') ? id + '-postcode-error' : null"
+        [appInvalid]="problems().has('missingPostcode') || problems().has('malformedPostcode')"
+        [aria-describedby]="problems().has('missingPostcode') || problems().has('malformedPostcode') ? id + '-postcode-error' : ''"
         (input)="typePostcode(postcode.value)"
         #postcode
       />
       @if (problems().has('missingPostcode')) {
-        <p [id]="id + '-postcode-error'" class="field-error">Le code postal est obligatoire.</p>
+        <mat-error [id]="id + '-postcode-error'">Le code postal est obligatoire.</mat-error>
       } @else if (problems().has('malformedPostcode')) {
-        <p [id]="id + '-postcode-error'" class="field-error">Le code postal doit comporter 5 chiffres.</p>
+        <mat-error [id]="id + '-postcode-error'">Le code postal doit comporter 5 chiffres.</mat-error>
       }
+    </mat-form-field>
       <datalist [id]="id + '-postcodes'">
         @for (serving of servingPostcodes(); track serving) {
           <option [value]="serving"></option>
         }
       </datalist>
-    </div>
-    <div class="field">
-      <label [for]="id + '-town'" class="required">Localité</label>
-      <input
+    <mat-form-field appearance="outline" class="field required">
+      <mat-label>Localité</mat-label>
+      <input matInput
         [id]="id + '-town'"
         aria-required="true"
         [attr.autocomplete]="'section-' + id + ' address-level2'"
         [attr.list]="id + '-towns'"
         placeholder="ex. Orléans"
         [value]="given().town"
-        [attr.aria-invalid]="problems().has('missingTown') || null"
-        [attr.aria-describedby]="problems().has('missingTown') ? id + '-town-error' : null"
+        [appInvalid]="problems().has('missingTown')"
+        [aria-describedby]="problems().has('missingTown') ? id + '-town-error' : ''"
         (input)="typeTown(town.value)"
         #town
       />
       @if (problems().has('missingTown')) {
-        <p [id]="id + '-town-error'" class="field-error">La localité est obligatoire.</p>
+        <mat-error [id]="id + '-town-error'">La localité est obligatoire.</mat-error>
       }
+    </mat-form-field>
       <datalist [id]="id + '-towns'">
         @for (served of servedTowns(); track served) {
           <option [value]="served"></option>
         }
       </datalist>
-    </div>
   `,
 })
 export class PostalAddressFields {

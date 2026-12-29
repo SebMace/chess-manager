@@ -1,4 +1,8 @@
 import { Component, computed, inject, signal } from '@angular/core';
+import { MatButtonModule } from '@angular/material/button';
+import { MatCardModule } from '@angular/material/card';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
 import { Location } from '@angular/common';
 import { ChessBoard, Orientation } from '../board/chess-board';
 import { inFrench, numbered } from '../notation/notation';
@@ -18,37 +22,33 @@ type Outcome = Replay | { kind: 'none' } | { kind: 'empty' } | { kind: 'failed' 
 
 @Component({
   selector: 'app-replay-game',
-  imports: [ChessBoard, DownloadHelp, GameNavigation],
-  styleUrl: './replay-game.css',
+  imports: [ChessBoard, DownloadHelp, GameNavigation, MatButtonModule, MatCardModule, MatFormFieldModule, MatInputModule],
   template: `
-    <section class="card" aria-labelledby="replay-game-title">
+    <mat-card appearance="outlined" class="page-card" role="region" aria-labelledby="replay-game-title">
+      <mat-card-content>
       <h2 id="replay-game-title">Rejouer une partie</h2>
       <form novalidate (submit)="replay($event, pgn.value)">
-        <label for="pgn">{{ openedWith ? 'PGN' : 'Collez la partie (PGN)' }}</label>
         <div class="pgn-field">
-          <textarea
-            id="pgn"
-            #pgn
-            rows="4"
-            [value]="openedWith"
-            [readOnly]="!!openedWith"
-            placeholder="1. e4 e5 2. Nf3 Nc6 *"
-          ></textarea>
+          <mat-form-field appearance="outline">
+            <mat-label>{{ openedWith ? 'PGN' : 'Collez la partie (PGN)' }}</mat-label>
+            <textarea matInput id="pgn" #pgn rows="4" [value]="openedWith" [readonly]="!!openedWith"
+              placeholder="1. e4 e5 2. Nf3 Nc6 *"></textarea>
+          </mat-form-field>
           @if (outcome().kind === 'replayed') {
-            <button type="button" class="copy" aria-label="Copier le PGN" title="Copier le PGN" (click)="copy()">
+            <button matButton type="button" class="copy" aria-label="Copier le PGN" title="Copier le PGN" (click)="copy()">
               ⧉ Copier
             </button>
           }
         </div>
         @if (!openedWith) {
-          <button type="submit">Rejouer</button>
+          <button matButton="filled" type="submit">Rejouer</button>
         }
       </form>
 
       @let result = outcome();
       @if (result.kind === 'replayed') {
         <div class="save">
-          <a [href]="file()" [download]="fileName()">Télécharger le PGN</a>
+          <a matButton="outlined" [href]="file()" [download]="fileName()">Télécharger le PGN</a>
           <app-download-help />
           <span role="status">{{ copied() === 'done' ? 'PGN copié dans le presse-papiers.' : '' }}</span>
         </div>
@@ -69,7 +69,8 @@ type Outcome = Replay | { kind: 'none' } | { kind: 'empty' } | { kind: 'failed' 
             @for (move of moves(); track $index) {
               <li>
                 <span class="number">{{ move.number }}</span>
-                <button type="button" [attr.aria-pressed]="played() === $index + 1" (click)="goTo($index + 1)">{{ move.san }}</button>
+                <button [matButton]="played() === $index + 1 ? 'filled' : 'text'" type="button" [attr.aria-pressed]="played() === $index + 1"
+                  (click)="goTo($index + 1)">{{ move.san }}</button>
               </li>
             }
             @if (finalScore(); as score) {
@@ -86,7 +87,8 @@ type Outcome = Replay | { kind: 'none' } | { kind: 'empty' } | { kind: 'failed' 
       } @else if (result.kind === 'failed') {
         <p role="alert" class="notice">La partie n'a pas pu être rejouée. Réessayez.</p>
       }
-    </section>
+    </mat-card-content>
+    </mat-card>
   `,
 })
 export class ReplayGame {

@@ -20,16 +20,19 @@ Nous utilisons Angular Material (avec le CDK, licence MIT) pour les composants g
 front-end. Le thème Material 3 est généré à partir du brun de l'échiquier
 (`front-end/src/_theme-colors.scss`) et appliqué par `front-end/src/theme.scss`.
 
-Les écrans sont migrés un par un, à l'occasion d'une évolution ou sur demande. L'échiquier reste
-`cm-chessboard` (ADR [0033](0033-cm-chessboard-pour-l-echiquier.md)).
+Tous les écrans utilisent ses composants. `front-end/src/styles.css` ne garde que ce que Material
+ne fournit pas : la mise en page, les avis et les écrans d'échecs, avec les couleurs du thème.
+L'échiquier reste `cm-chessboard` (ADR [0033](0033-cm-chessboard-pour-l-echiquier.md)).
 
 ## Conséquences
 
 - Deux dépendances de production de plus, à faire évoluer avec la version d'Angular.
-- Tant que la migration n'est pas finie, des écrans Material côtoient des écrans au CSS actuel ;
-  les couleurs de `styles.css` et du thème sont à tenir d'accord.
-- Le poids du bundle initial augmentera à mesure des composants utilisés, à surveiller avec les
-  budgets d'`angular.json`.
+- Ces écrans n'utilisent pas les formulaires d'Angular : `shared/invalid.ts` met en erreur un champ
+  Material quand l'écran le décide.
+- La liste des communes et la bulle d'aide du téléchargement restent écrites par nous, habillées
+  aux couleurs du thème.
+- Le bundle initial dépasse le budget d'alerte d'`angular.json` (736 kB pour 500 kB, erreur à
+  1 MB). Le chargement différé des routes est le levier à essayer en premier.
 
 ## Options écartées
 

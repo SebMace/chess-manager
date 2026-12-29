@@ -237,9 +237,9 @@ describe('EnterGame', () => {
   });
 
   const type = async (label: string, value: string) => {
-    const field = Array.from(page.querySelectorAll('label'))
-      .find((candidate) => candidate.textContent?.trim().startsWith(label))!
-      .querySelector<HTMLInputElement | HTMLSelectElement>('input, select')!;
+    const named = Array.from(page.querySelectorAll('label'))
+      .find((candidate) => candidate.textContent?.trim().startsWith(label))!;
+    const field = page.querySelector<HTMLInputElement | HTMLSelectElement>(`#${named.htmlFor}`)!;
     field.value = value;
     field.dispatchEvent(new Event(field instanceof HTMLSelectElement ? 'change' : 'input'));
     await fixture.whenStable();
