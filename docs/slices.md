@@ -633,7 +633,7 @@ Demandé le 23 octobre 2026, devenu la priorité le 26 décembre 2026 (ADR 0032)
 Plus tard, sans rien construire aujourd'hui : dicter une partie, puis photographier sa feuille.
 
 **Lire avec tolérance, écrire strictement.** Un PGN collé sans résultat est accepté à la lecture.
-Une partie conservée (*Keep a game*) devra s'écrire au format PGN complet : la suite des coups se
+Une partie conservée (*Keep a game*) s'écrit au format PGN complet : la suite des coups se
 termine toujours par son résultat (`1-0`, `0-1`, `1/2-1/2`), ou `*` s'il est inconnu.
 Les parties sont conservées en base, sans lien avec un club ni un utilisateur (ADR 0034).
 
@@ -681,15 +681,18 @@ Les parties sont conservées en base, sans lien avec un club ni un utilisateur (
 ### Replay a kept game
 
 - **Intention** : le joueur voit la liste des parties conservées et en consulte une.
-- **Décisions** : la liste donne les joueurs et le résultat, triée par nom des blancs puis des noirs
-  (aucune date n'est conservée). « Consulter » rejoue la partie dans l'écran « Rejouer une partie »,
-  à partir de son PGN, sans le mettre dans l'adresse.
+- **Décisions** : la liste donne les joueurs et le résultat, triée par nom des blancs puis des noirs,
+  dans l'ordre alphabétique français : sans tenir compte des accents ni des majuscules (aucune date
+  n'est conservée). « Consulter » rejoue la partie dans l'écran « Rejouer une partie », à partir de
+  son PGN, sans le mettre dans l'adresse. Cet écran a alors son propre chemin, `/games/consult` : le
+  menu « Rejouer une partie » ouvre ainsi un écran vide.
 - **État** : livrée. REST (`GET /api/games`), contrat et écran « Mes parties ».
 
 ### Delete a kept game
 
 - **Intention** : le joueur supprime une partie dont il ne veut plus.
 - **Décisions** : un bandeau demande confirmation avant la suppression en base, qui est définitive.
+  Il prend le focus : une longue liste le laisserait sinon hors de l'écran.
   Safari ne permet pas à une page d'effacer un fichier : le bandeau donne le nom du PGN à supprimer
   à la main dans les Téléchargements.
 - **État** : livrée. REST (`DELETE /api/games/{id}`), contrat et écran « Mes parties ».
@@ -737,8 +740,6 @@ Les parties sont conservées en base, sans lien avec un club ni un utilisateur (
     possible (`e3` après 1.e4) : nous gardons ce comportement par défaut de la bibliothèque, qui
     semble suivre la FEN d'origine, ce que nous n'avons pas vérifié dans sa spécification.
 - **Questions ouvertes** :
-  - le résultat écrit dans le PGN : l'afficher tel quel, ou l'ignorer, puisqu'on ne détecte ni le
-    mat ni la nulle ?
   - un coup de pièce illégal est refusé par le lecteur de `chesslib` avec un message qui ne le
     nomme pas, alors qu'un pion illégal l'est par nos règles (« 2. e5 »). Écrire notre propre
     lecture du texte des coups, pour que les règles disent toujours laquelle est illégale ?
@@ -756,9 +757,9 @@ demandé.
   dirigeants (président, secrétaire, trésorier), visiteurs.
 - **Droits et autorisations** : authentification, accès des visiteurs et des joueurs externes.
 - **Compétitions** : tournois, rondes, appariements, résultats, compétitions par équipes.
-- **ChessMoves** : les coups et le déroulement d'une partie, PGN et FEN. Rejouer une partie est
-  découpé plus haut (ADR 0029) ; enregistrer, importer et analyser des parties attendent un cas
-  d'usage.
+- **ChessMoves** : les coups et le déroulement d'une partie, PGN et FEN. Rejouer, saisir, conserver
+  et supprimer une partie sont découpés plus haut (ADR 0029) ; importer et analyser des parties
+  attendent un cas d'usage.
 - **Intégrations** : Lichess, chess.com, retransmission en direct, moteur Stockfish.
 - **Entraînement** : tactique, stratégie, finales, ouvertures, jeu depuis une position.
 - **Notifications** des utilisateurs intéressés.

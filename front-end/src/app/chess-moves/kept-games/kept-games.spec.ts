@@ -74,7 +74,7 @@ describe('KeptGames', () => {
 
     await press('Consulter', rows()[0]);
 
-    expect(navigate).toHaveBeenCalledWith(['/games/replay'], { state: { pgn: 'PGN A' } });
+    expect(navigate).toHaveBeenCalledWith(['/games/consult'], { state: { pgn: 'PGN A' } });
   });
 
   it.each([
@@ -88,6 +88,26 @@ describe('KeptGames', () => {
     expect(confirmation()!.textContent).toContain(`Supprimer la partie ${players} ?`);
     expect(confirmation()!.textContent).toContain(file);
     expect(deleted).toEqual([]);
+  });
+
+  it('takes the player to the confirmation, which a long list would leave out of sight', async () => {
+    await open();
+
+    await press('Supprimer', rows()[0]);
+
+    expect(document.activeElement).toBe(confirmation());
+  });
+
+  it('takes them there again when they then ask about another game', async () => {
+    await open();
+    await press('Supprimer', rows()[0]);
+    const other = Array.from(rows()[1].querySelectorAll('button')).at(-1)!;
+
+    other.focus();
+    other.click();
+    await fixture.whenStable();
+
+    expect(document.activeElement).toBe(confirmation());
   });
 
   it('deletes the game once confirmed', async () => {

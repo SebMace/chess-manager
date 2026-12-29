@@ -78,6 +78,27 @@ describe('App', () => {
     expect(labels(page)).toContain('Numéro de votre département');
   });
 
+  it('lets the player paste another game after consulting one they keep', async () => {
+    const fixture = await openApplication();
+    const page = fixture.nativeElement as HTMLElement;
+    linkNamed(page, 'Mes parties').click();
+    await fixture.whenStable();
+    const http = TestBed.inject(HttpTestingController);
+    http.expectOne({ method: 'GET', url: '/api/games' })
+      .flush([{ id: 'a', white: 'Alice', black: 'Hugo', result: 'UNKNOWN', pgn: '*' }]);
+    await fixture.whenStable();
+    buttonNamed(page, 'Consulter').click();
+    await fixture.whenStable();
+    http.expectOne({ method: 'POST', url: '/api/games/replay' });
+
+    linkNamed(page, 'Rejouer une partie').click();
+    await fixture.whenStable();
+
+    expect(page.querySelector('textarea')!.readOnly).toBe(false);
+    expect(page.querySelector('textarea')!.value).toBe('');
+    expect(buttonNamed(page, 'Rejouer')).toBeTruthy();
+  });
+
   it('lets the administrator define the opening hours of a club', async () => {
     const fixture = TestBed.createComponent(App);
     await TestBed.inject(Router).navigateByUrl('/clubs/club-1/opening-hours');
@@ -90,6 +111,12 @@ describe('App', () => {
 
 function labels(page: HTMLElement): (string | undefined)[] {
   return Array.from(page.querySelectorAll('label')).map(label => label.textContent?.trim());
+}
+
+function buttonNamed(page: HTMLElement, text: string): HTMLButtonElement {
+  const button = Array.from(page.querySelectorAll('button')).find(b => b.textContent?.trim() === text);
+  if (!button) throw new Error(`No button named "${text}"`);
+  return button;
 }
 
 function linkNamed(page: HTMLElement, text: string): HTMLAnchorElement {

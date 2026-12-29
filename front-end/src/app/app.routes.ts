@@ -22,5 +22,7 @@ export const routes: Routes = [
   { path: 'competitions/new', component: CreateCompetition, title: 'Créer une compétition — Chess Manager' },
   { path: 'games', component: KeptGames, title: 'Mes parties — Chess Manager' },
   { path: 'games/replay', component: ReplayGame, title: 'Rejouer une partie — Chess Manager' },
+  // A kept game is consulted on its own route: the menu then opens a fresh, empty replay.
+  { path: 'games/consult', component: ReplayGame, title: 'Rejouer une partie — Chess Manager' },
   { path: 'games/enter', component: EnterGame, title: 'Saisir une partie — Chess Manager' },
 ];
