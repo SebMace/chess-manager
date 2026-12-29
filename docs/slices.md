@@ -16,10 +16,26 @@ Statuts :
 
 Seule la prochaine slice est détaillée ; les autres le seront quand on les démarrera.
 
-## Priorité : les parties sur échiquier
+## Priorité : le MVP des parties
 
 Depuis le 26 décembre 2026, la priorité est de lire et d'écrire des parties sur un échiquier (ADR
-0032). Ses slices sont découpées dans la section *ChessMoves*. La section suivante est
+0032). Le 29 décembre 2026, elle est précisée par un MVP montrable et déployable rapidement (ADR
+0038) :
+
+| Capacité du MVP | Slice | État |
+|---|---|---|
+| Saisir une partie | *Enter a game move by move* | livrée |
+| La conserver | *Keep a game* | livrée |
+| Afficher la liste des parties | *Replay a kept game* | livrée |
+| Consulter et rejouer une partie | *Replay a kept game*, *Replay a game from its PGN* | livrée |
+| Télécharger ou copier son PGN | *Keep a game*, *Replay a game from its PGN* | livrée |
+| Supprimer une partie | *Delete a kept game* | livrée |
+
+Reste le déploiement, qui n'est pas une slice métier : aucun emballage ni configuration de serveur
+n'existe, et l'hébergement est à décider. Le MVP ne dépend d'aucun club, de la FFE, de Lichess ni
+d'un compte utilisateur. La vie des clubs reste la vision à long terme.
+
+Les slices des parties sont découpées dans la section *ChessMoves*. La section suivante est
 l'historique de la priorité précédente.
 
 ## Priorité précédente : la vie du club et les compétitions
@@ -270,8 +286,11 @@ haut.
 ## Compétition : la Nationale 4 de la Ligue du Centre-Val de Loire
 
 Depuis le 23 octobre 2026, le thème *Compétitions* est découpé pour un premier besoin : un
-bounded context `competition` à part (ADR 0027, proposé), des slices nommées d'après leur cas
+bounded context `competition` à part (ADR 0027), des slices nommées d'après leur cas
 d'usage, chacune passée au crible YAGNI.
+
+Depuis l'ADR 0032, aucune nouvelle slice de compétition n'est planifiée : les slices « à venir » de
+cette section attendent.
 
 **Le besoin.** Les clubs créés dans l'application engagent chacun une équipe dans le championnat
 interclubs de Nationale 4 de la Ligue du Centre-Val de Loire, dont le Loiret est l'un des six
@@ -372,7 +391,7 @@ l'écriture d'un commentaire et d'un récit : seul leur affichage a un écran.
 | Print the match sheet | `competition.printmatchsheet` | à venir | Compose a team for a match |
 | Consult the standings of a competition | `competition.standingsofcompetition` | à venir | Record the results of a match |
 
-Ordre proposé : la démonstration de la ronde 1, ci-dessous, passe par les sept premières slices du
+Ordre proposé : la démonstration de la ronde 1, ci-dessous, passe par sept slices du
 tableau, de *Engage a team in a competition* à *Write the report of a match* (le contrôle de la
 Ligue d'un club attend *Find the league of a committee* : les huit clubs de démonstration sont du
 Loiret). *Compose a team for a match*, *Print the match sheet* et le classement suivent. Les slices
@@ -433,7 +452,8 @@ Hypothèses retenues, sauf avis contraire :
   viennent plus tard, le classement les exigeant toutes ;
 - le récit s'appelle `MatchReport` dans le code (à valider) ;
 - la date du 11 octobre 2026 vient du calendrier fédéral et ne vit que dans le jeu d'essais, jamais
-  dans le domaine (ADR 0029 à écrire : l'ADR 0018 vise les données de référence, pas sept dates
+  dans le domaine (décision à consigner dans un ADR : l'ADR 0018 vise les données de référence,
+  pas sept dates
   d'événement ; la lecture juridique est au porteur du projet) ;
 - chaque slice qui stocke des données a sa migration Flyway, validée par le porteur du projet, et
   les textes libres (commentaires, récits) ajoutent un traitement au registre des traitements.
@@ -639,6 +659,12 @@ Une partie conservée (*Keep a game*) s'écrit au format PGN complet : la suite 
 termine toujours par son résultat (`1-0`, `0-1`, `1/2-1/2`), ou `*` s'il est inconnu.
 Les parties sont conservées en base, sans lien avec un club ni un utilisateur (ADR 0034).
 
+**Limites actuelles.** Une partie conservée n'est liée ni à un utilisateur, ni à un club, ni à une
+rencontre, et l'API n'est pas sécurisée : toute personne qui la joint lit, conserve et supprime les
+parties. C'est acceptable pour un MVP local ou une démonstration privée avec des noms fictifs, pas
+pour une ouverture publique (ADR 0019 et 0038). Ces rattachements viendront progressivement, chacun
+avec son cas d'usage.
+
 ### Enter a game move by move
 
 - **Intention** : le joueur joue les coups des deux camps sur un échiquier et voit la partie
@@ -794,7 +820,7 @@ Les parties sont conservées en base, sans lien avec un club ni un utilisateur (
 ## Thèmes, à découper le moment venu
 
 Les thèmes de la gestion de club (Craft Calendar, joueurs et relations avec les clubs, droits et
-autorisations, compétitions) restent indivis : on ne découpe un thème que lorsqu'un cas d'usage est
+autorisations) restent indivis : on ne découpe un thème que lorsqu'un cas d'usage est
 demandé.
 
 - **Craft Calendar** : bounded context de calendrier générique, indépendant des échecs et
@@ -803,7 +829,7 @@ demandé.
 - **Joueurs et relations avec les clubs** : prospects, licences, partenariats, club quitté,
   dirigeants (président, secrétaire, trésorier), visiteurs.
 - **Droits et autorisations** : authentification, accès des visiteurs et des joueurs externes.
-- **Compétitions** : tournois, rondes, appariements, résultats, compétitions par équipes.
+- **Compétitions** : les compétitions par équipes sont découpées plus haut ; les tournois ne le sont pas.
 - **ChessMoves** : les coups et le déroulement d'une partie, PGN et FEN. Rejouer, saisir, conserver
   et supprimer une partie sont découpés plus haut (ADR 0029) ; importer et analyser des parties
   attendent un cas d'usage.

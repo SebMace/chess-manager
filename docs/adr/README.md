@@ -13,6 +13,10 @@ Pour une nouvelle décision : copier [`template.md`](template.md) sous le numér
 accepté n'est plus réécrit : une décision qui change fait l'objet d'un nouvel ADR, et l'ancien
 passe au statut « Remplacée par NNNN ».
 
+Le numéro 0026 manque : il est porté par un travail non fusionné. Les numéros 0030 et
+0031, proposés par la PR #31, ne sont pas repris (voir
+[0038](0038-un-mvp-des-parties-montrable-et-deployable.md)).
+
 | # | Décision | Statut |
 |---|---|---|
 | [0001](0001-enregistrer-les-decisions-d-architecture.md) | Enregistrer les décisions d'architecture | Acceptée |
@@ -26,8 +30,8 @@ passe au statut « Remplacée par NNNN ».
 | [0009](0009-front-end-angular-separe.md) | Un front-end Angular séparé, sans règle métier | Acceptée |
 | [0010](0010-contrat-pact-front-back.md) | Un contrat consumer-driven avec Pact | Acceptée |
 | [0011](0011-acceptation-cucumber-en-langage-metier.md) | Acceptation Cucumber en langage métier | Acceptée |
-| [0012](0012-couverture-et-mutation-sans-seuil.md) | Couverture et mutation, sans seuil | Acceptée |
-| [0013](0013-ci-github-actions.md) | Intégration continue avec GitHub Actions | Acceptée |
+| [0012](0012-couverture-et-mutation-sans-seuil.md) | Couverture et mutation, sans seuil | Acceptée, périmètre étendu par 0027 et 0035 |
+| [0013](0013-ci-github-actions.md) | Intégration continue avec GitHub Actions | Acceptée, précisée par 0035 |
 | [0014](0014-trois-agregats-de-la-gestion-de-club.md) | Trois agrégats pour la gestion de club | Acceptée |
 | [0015](0015-identifiant-ffe-de-la-personne.md) | L'identifiant FFE appartient à la personne | Acceptée |
 | [0016](0016-craft-calendar-contexte-generique.md) | Craft Calendar, un contexte générique | Acceptée |
@@ -40,7 +44,7 @@ passe au statut « Remplacée par NNNN ».
 | [0023](0023-relire-un-agregat-par-ses-operations.md) | Relire un agrégat en rejouant ses opérations | Acceptée |
 | [0024](0024-port-de-lecture-pour-une-liste.md) | Un port de lecture pour une liste qui joint plusieurs agrégats | Acceptée |
 | [0025](0025-saison-courante-en-configuration.md) | La saison courante est une constante de configuration | Acceptée |
-| [0027](0027-competition-contexte-distinct.md) | Compétition, un bounded context distinct de la gestion de club | Proposée |
+| [0027](0027-competition-contexte-distinct.md) | Compétition, un bounded context distinct de la gestion de club | Acceptée |
 | [0028](0028-retour-a-la-vie-du-club.md) | Retour à la vie du club et aux compétitions | Acceptée, priorité remplacée par 0032 |
 | [0029](0029-chessmoves-contexte-distinct.md) | ChessMoves, un bounded context pour les coups et le déroulement d'une partie | Acceptée |
 | [0032](0032-les-parties-sur-echiquier-deviennent-la-priorite.md) | Les parties sur échiquier deviennent la priorité | Acceptée |
@@ -49,3 +53,5 @@ passe au statut « Remplacée par NNNN ».
 | [0035](0035-analyser-le-code-avec-sonarqube-cloud.md) | Analyser le code avec SonarQube Cloud | Acceptée |
 | [0036](0036-angular-material-pour-les-composants-graphiques.md) | Angular Material pour les composants graphiques | Acceptée |
 | [0037](0037-variantes-ecrites-dans-le-pgn.md) | Les variantes d'une partie sont écrites dans son PGN | Proposée |
+| [0038](0038-un-mvp-des-parties-montrable-et-deployable.md) | Un MVP des parties, montrable et déployable | Acceptée |
+| [0039](0039-un-agent-par-bounded-context.md) | Un agent Claude Code par bounded context | Acceptée |

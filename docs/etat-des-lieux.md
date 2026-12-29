@@ -1,14 +1,23 @@
 # État des lieux de Chess Manager
 
-Au 26 décembre 2026. Décrit `main`, avec la première slice des parties d'échecs.
+Au 29 décembre 2026. Décrit `main`.
 
 ## En une minute
 
-- Une application web pour la vie d'un club d'échecs : un back-end Java, un front-end Angular, une
-  base PostgreSQL.
-- La gestion de club fonctionne en grande partie. Les compétitions sont commencées.
-- On peut rejouer une partie d'échecs sur un échiquier à partir de son PGN, et en saisir une coup par
-  coup (sans la conserver).
+- Une application web autour des échecs : un back-end Java, un front-end Angular, une base
+  PostgreSQL.
+- La priorité est un MVP des parties (ADR 0032 et 0038) : on les saisit coup par coup, on les
+  conserve, on les liste, on les consulte et les rejoue, on télécharge ou copie leur PGN, on les
+  supprime. Ces fonctions sont livrées ; le déploiement ne l'est pas.
+- La gestion de club fonctionne en grande partie. Les compétitions sont commencées. Aucune nouvelle
+  slice n'y est planifiée.
+
+## Limites actuelles
+
+- Les parties conservées ne sont liées ni à un utilisateur, ni à un club, ni à une rencontre.
+- L'API n'est pas sécurisée : toute personne qui la joint lit, conserve et supprime les parties.
+- C'est acceptable pour un MVP local ou une démonstration privée avec des noms fictifs. Il faudra la
+  sécuriser avant une ouverture publique ou à plusieurs utilisateurs (ADR 0019 et 0038).
 
 ## Ce que l'on peut faire à l'écran
 
@@ -20,11 +29,13 @@ Au 26 décembre 2026. Décrit `main`, avec la première slice des parties d'éch
 | `/clubs/<id>/members` | inscrire un membre et voir les membres |
 | `/competitions` | voir les compétitions de la saison |
 | `/competitions/new` | créer une compétition |
-| `/games/replay` | rejouer une partie |
-| `/games/enter` | saisir une partie |
+| `/games/replay` | rejouer une partie depuis son PGN |
+| `/games/enter` | saisir une partie et la conserver |
+| `/games` | voir les parties conservées, en supprimer |
+| `/games/consult` | consulter une partie conservée |
 
-Existent dans le code, sans écran : enregistrer et modifier une personne, un prospect, une licence,
-un partenariat ; reconnaître un joueur externe.
+Existent dans le code, sans écran : engager une équipe ; enregistrer et modifier une personne, un
+prospect, une licence, un partenariat ; reconnaître un joueur externe.
 
 ## Lancer l'application
 
@@ -41,49 +52,35 @@ cd front-end && npm start
 ```
 
 Ouvrir <http://localhost:4200>. À chaque démarrage, les données de démonstration sont remises à
-zéro : huit clubs fictifs de dix joueurs.
+zéro : huit clubs fictifs de dix joueurs et la Nationale 4. Les parties conservées restent.
 
 ## Comment le code est rangé
 
 | Dossier | Contenu |
 |---|---|
-| `src/main/java/clubmanagement` | clubs, personnes, licences, horaires, communes |
-| `src/main/java/competition` | compétitions |
-| `src/main/java/chessmoves` | coups et déroulement d'une partie |
+| `src/main/java/clubmanagement` | clubs, personnes, licences, horaires, communes, codes postaux |
+| `src/main/java/competition` | compétitions et équipes engagées |
+| `src/main/java/chessmoves` | coups, déroulement et conservation des parties |
 | `src/main/java/infrastructure` | démarrage, câblage Spring, données de démonstration |
-| `src/main/resources/db/migration` | schéma de la base (Flyway, V1 à V15) |
+| `src/main/resources/db/migration` | schéma de la base (Flyway, V1 à V17) |
 | `front-end/` | écrans Angular |
 | `front-end/pacts/` | contrat entre le front et le back |
 | `docs/adr/` | décisions d'architecture |
 | `docs/slices.md` | ce qui est fait et ce qui reste |
 
-Dans chaque contexte : `domain` porte les règles, un dossier par cas d'usage (par exemple
-`createclub`, avec son REST), `ports` les interfaces, puis les adaptateurs (`persistence`, `insee`,
-`laposte`). Le domaine ne dépend ni de Spring ni de la base ; ArchUnit le vérifie.
+Le domaine ne dépend ni de Spring ni de la base, et les trois contextes ne dépendent pas les uns des
+autres ; ArchUnit le vérifie.
 
-## Travail non terminé
+## Travail hors de `main`
 
 | Quoi | Où | État |
 |---|---|---|
-| Recentrage sur la vie des clubs (ADR 0030, licence AGPL 0031) | PR 31 | ouverte, non fusionnée |
-| Engager une équipe | PR 30 | ouverte |
-| Confronter des coups candidats (Chess Decision) | branche `feat/confront-candidate-moves` | documents seulement, non poussée |
-| Alignement des documents sur les compétitions | branche `docs/align-competition-records` | un commit, sans PR |
+| Recentrage sur la vie des clubs (ADR 0030, licence AGPL 0031) | PR 31 | fermée sans fusion, non reprise (ADR 0038) |
+| Rencontres, calendrier, résultats | branche `feat/create-competition` | poussée, sans PR |
+| Confronter des coups candidats (Chess Decision, ADR 0026) | branche `feat/confront-candidate-moves` | documents seulement, sans PR |
 
-## La partie « échecs »
+## La suite
 
-- `Game` : une position de départ et les coups joués. Un coup n'est ajouté que s'il est légal.
-- `ReplayGame` : lit un PGN et donne la position après chaque coup. Rien n'est conservé.
-- `EnterGame` : écrit le coup joué sur l'échiquier après ceux déjà saisis. Rien n'est conservé.
-- La bibliothèque `chesslib` fait les règles, derrière un adaptateur.
-- L'échiquier à l'écran est `cm-chessboard` (ADR 0033).
-
-## La priorité
-
-Décidé le 26 décembre 2026 (ADR 0032) : lire
-et écrire des parties sur un échiquier.
-
-1. Rejouer une partie à partir de son PGN (fait).
-2. Saisir une partie coup par coup (fait).
-3. Conserver une partie.
-4. Plus tard : dicter, puis photographier la feuille de partie.
+Pour montrer le MVP à distance, il reste à choisir un hébergement avec un accès réservé. Les
+prochaines slices portent sur les parties ; elles se choisissent dans `docs/slices.md`. La dictée
+et la photo de la feuille de partie viendront peut-être plus tard.

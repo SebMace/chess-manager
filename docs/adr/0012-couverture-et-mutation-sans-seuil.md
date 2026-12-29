@@ -4,7 +4,10 @@ Date : 2026-09-20 (consignée le 2026-10-05)
 
 ## Statut
 
-Acceptée
+Acceptée. Le périmètre de PIT couvre aussi `competition` (voir
+[0027](0027-competition-contexte-distinct.md)) et `chessmoves`, et la destination de l'analyse Sonar
+est choisie par [0035](0035-analyser-le-code-avec-sonarqube-cloud.md). Le principe, aucun seuil,
+demeure.
 
 ## Contexte
 
