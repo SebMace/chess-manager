@@ -601,6 +601,22 @@ describe('EnterGame', () => {
     expect(keptAgain).toEqual([]);
   });
 
+  /** The names written above and below the board, in the order of the page. */
+  const aroundTheBoard = () => Array.from(page.querySelectorAll('.board .player, .board app-chess-board'),
+    (element) => element.tagName === 'APP-CHESS-BOARD' ? 'board' : element.textContent!.trim());
+
+  it('names each player on their side of the board as soon as the name is given', async () => {
+    await move('e2', 'e4', entered(E4));
+    expect(aroundTheBoard()).toEqual(['board']);
+
+    await type('Blancs', 'Alice Bernard');
+    await type('Noirs', 'Hugo Dubois');
+    expect(aroundTheBoard()).toEqual(['Hugo Dubois (noirs)', 'board', 'Alice Bernard (blancs)']);
+
+    await press('Retourner');
+    expect(aroundTheBoard()).toEqual(['Alice Bernard (blancs)', 'board', 'Hugo Dubois (noirs)']);
+  });
+
   it('takes up again a game saved provisionally', async () => {
     const state = { id: 'g7', pgn: 'PGN', white: 'Alice Bernard', black: '?' };
     TestBed.resetTestingModule();
@@ -610,6 +626,7 @@ describe('EnterGame', () => {
     await fixture.whenStable();
 
     expect(board().position()).toBe(AFTER_E5);
+    expect(aroundTheBoard()).toEqual(['board', 'Alice Bernard (blancs)']);
     await press('Sauvegarde provisoire');
 
     expect(keptAgain).toEqual([['g7', { moves: ['e4', 'e5'], white: 'Alice Bernard', black: '', result: 'UNKNOWN' }]]);

@@ -471,6 +471,27 @@ describe('ReplayGame', () => {
     expect(button('Revenir à la partie')).toBeUndefined();
   });
 
+  /** The names written above and below the board, in the order of the page. */
+  const aroundTheBoard = () => Array.from(page.querySelectorAll('.board .player, .board app-chess-board'),
+    (element) => element.tagName === 'APP-CHESS-BOARD' ? 'board' : element.textContent!.trim());
+
+  const BETWEEN = '[White "Martin"]\n[Black "Dupont"]\n\n1. Nf3 *';
+
+  it('names each player on their side of the board, which follows the board turned around', async () => {
+    await openWith(BETWEEN);
+    expect(aroundTheBoard()).toEqual(['Dupont (noirs)', 'board', 'Martin (blancs)']);
+
+    await press('Retourner');
+
+    expect(aroundTheBoard()).toEqual(['Martin (blancs)', 'board', 'Dupont (noirs)']);
+  });
+
+  it('writes nothing on the side of a player the game does not name', async () => {
+    await openWith('[White "?"]\n[Black "Dupont"]\n\n1. Nf3 *');
+
+    expect(aroundTheBoard()).toEqual(['Dupont (noirs)', 'board']);
+  });
+
   it('replays at once the game it is opened with', async () => {
     await openWith('1. Nf3 *');
 

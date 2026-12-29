@@ -250,6 +250,11 @@ app-move-list {
   color: var(--mat-sys-on-surface-variant);
 }
 
+.player {
+  margin: 0.25rem 0;
+  font-weight: 500;
+}
+
 .hint {
   color: var(--mat-sys-on-surface-variant);
   font-size: 0.9em;

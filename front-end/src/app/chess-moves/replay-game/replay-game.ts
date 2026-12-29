@@ -7,7 +7,8 @@ import { Location, NgTemplateOutlet } from '@angular/common';
 import { ChessBoard, Orientation } from '../board/chess-board';
 import { BoardEntry, PROMOTION_PIECES } from '../board-entry/board-entry';
 import { inFrench, numbered } from '../notation/notation';
-import { pgnFile, pgnFileNameOf } from '../notation/pgn-file';
+import { playersAround } from '../notation/players';
+import { pgnFile, pgnFileNameOf, tagOf } from '../notation/pgn-file';
 import { DownloadHelp } from '../download-help/download-help';
 import { GameNavigation } from '../navigation/game-navigation';
 import { MoveList, VariationStep } from '../move-list/move-list';
@@ -49,8 +50,14 @@ const writtenLine = (from: string, line: PlayedMove[]) =>
       @if (result.kind === 'replayed') {
         <div class="game">
           <div class="board">
+            @if (players().above; as player) {
+              <p class="player">{{ player }}</p>
+            }
             <app-chess-board [position]="position()" [orientation]="orientation()" [movable]="movable()"
               [redraw]="entry.redraw()" (moved)="entry.play($event)" (chosen)="entry.playTo($event)" />
+            @if (players().below; as player) {
+              <p class="player">{{ player }}</p>
+            }
             @if (entry.promoting()) {
               <div class="controls" role="group" aria-label="Choisissez la pièce de la promotion">
                 @for (piece of pieces; track piece.promotion) {
@@ -203,6 +210,9 @@ export class ReplayGame {
     const result = this.outcome();
     return result.kind === 'replayed' && result.result !== 'UNKNOWN';
   });
+
+  protected readonly players = computed(() =>
+    playersAround(tagOf(this.shown(), 'White'), tagOf(this.shown(), 'Black'), this.orientation()));
 
   private readonly positions = computed(() => {
     const game = this.game();

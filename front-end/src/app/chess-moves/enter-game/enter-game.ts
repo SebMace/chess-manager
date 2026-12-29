@@ -7,6 +7,7 @@ import { MatInputModule } from '@angular/material/input';
 import { ChessBoard, Orientation } from '../board/chess-board';
 import { BoardEntry, PROMOTION_PIECES } from '../board-entry/board-entry';
 import { inFrench, numbered } from '../notation/notation';
+import { playersAround } from '../notation/players';
 import { pgnFile, pgnFileName as fileNameOf } from '../notation/pgn-file';
 import { DownloadHelp } from '../download-help/download-help';
 import { GameNavigation } from '../navigation/game-navigation';
@@ -28,6 +29,9 @@ type Keeping = 'ready' | 'keeping' | 'saved' | 'kept' | 'failed';
         aller sur une case, cliquez simplement cette case.</p>
       <div class="game">
         <div class="board">
+          @if (players().above; as player) {
+            <p class="player">{{ player }}</p>
+          }
           <app-chess-board
             [position]="position()"
             [orientation]="orientation()"
@@ -36,6 +40,9 @@ type Keeping = 'ready' | 'keeping' | 'saved' | 'kept' | 'failed';
             (moved)="entry.play($event)"
             (chosen)="entry.playTo($event)"
           />
+          @if (players().below; as player) {
+            <p class="player">{{ player }}</p>
+          }
           @if (entry.promoting()) {
             <div class="controls" role="group" aria-label="Choisissez la pièce de la promotion">
               @for (piece of pieces; track piece.promotion) {
@@ -174,6 +181,8 @@ export class EnterGame {
 
   protected readonly pieces = PROMOTION_PIECES;
   protected readonly entry = new BoardEntry(this.games, () => this.sansShown(), (moves) => this.write(moves));
+
+  protected readonly players = computed(() => playersAround(this.white(), this.black(), this.orientation()));
 
   protected readonly position = computed(() => this.moves()[this.shown() - 1]?.position ?? STARTING_POSITION);
 

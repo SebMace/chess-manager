@@ -749,6 +749,9 @@ Les parties sont conservées en base, sans lien avec un club ni un utilisateur (
 - **Score final** : sous la liste des coups, l'écran écrit « 1-0 · Victoire des blancs »,
   « 0-1 · Victoire des noirs » ou « ½-½ · Partie nulle » ; rien quand le résultat est inconnu. Le
   résultat écrit après le dernier coup l'emporte sur l'étiquette `Result`.
+- **Noms des joueurs** : chacun est écrit de son côté de l'échiquier, au-dessus et au-dessous, et suit
+  l'échiquier retourné ; un nom inconnu (`?`) n'écrit rien. À la saisie et à la reprise, il apparaît
+  dès qu'il est donné ; à la relecture, il est lu dans les étiquettes du PGN. Écran seul.
 - **Enregistrer et copier** : la partie rejouée se télécharge (`blanc_B_noir_N.pgn`) ou se copie
   dans le presse-papiers. Une bulle d'aide dit, à côté de chaque téléchargement, que le fichier va
   dans le dossier « Téléchargements ».
