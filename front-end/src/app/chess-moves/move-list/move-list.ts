@@ -38,7 +38,7 @@ export interface VariationStep {
                 <span class="number">{{ proposed.number }}</span>
               }
               <button [matButton]="shown ? 'filled' : 'text'" type="button" [attr.aria-current]="shown ? 'step' : null"
-                (click)="choose($event); goToVariation.emit({ insteadOf: ply, step })">{{ proposed.san }}</button>
+                (click)="choose($event); goToVariation.emit({ insteadOf: ply, step })" (dblclick)="vary.emit(ply)">{{ proposed.san }}</button>
             }
             <span>)</span>
           </li>
@@ -60,7 +60,7 @@ export class MoveList {
   readonly score = input<string>();
   readonly goTo = output<number>();
   readonly goToVariation = output<VariationStep>();
-  /** The player asks to propose another line instead of this move of the game. */
+  /** The player asks to propose another line instead of this move of the game, or to go on with it. */
   readonly vary = output<number>();
 
   private readonly list = viewChild.required<ElementRef<HTMLOListElement>>('list');

@@ -729,8 +729,8 @@ Les parties sont conservées en base, sans lien avec un club ni un utilisateur (
   - chaque coup proposé est enregistré aussitôt, dans le PGN de la partie ; « Annuler le dernier
     coup » corrige, et une variante sans coup disparaît ;
   - une variante commence par un autre coup que le coup joué ;
-  - un seul niveau et une seule variante par coup : un nouveau double-clic reprend la variante à sa
-    fin ;
+  - un seul niveau et une seule variante par coup : un nouveau double-clic, sur le coup remplacé ou
+    sur un coup de la variante, reprend la variante à sa fin ;
   - pas encore de nom de commentateur : il viendra avec *Annotate a move*.
 - **Constaté en construisant** : `chesslib` donne les variantes à plat et mal placées ; notre
   adaptateur lit lui-même les parenthèses

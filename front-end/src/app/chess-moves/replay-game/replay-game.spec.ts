@@ -349,6 +349,31 @@ describe('ReplayGame', () => {
     expect(page.querySelector('textarea')!.value).toBe(D5.pgn);
   });
 
+  it('goes on with a proposed line from a double-click on one of its moves', async () => {
+    const entered: string[][] = [];
+    const proposed: string[][] = [];
+    await consultKept({
+      variationsOf: () => of(D5),
+      enter: (moves) => (entered.push(moves), of({
+        kind: 'entered' as const,
+        game: {
+          startingPosition: START,
+          moves: [
+            { san: 'Nf3', position: AFTER_NF3 }, { san: 'd5', position: AFTER_D5 }, { san: 'c4', position: AFTER_C4 },
+          ],
+        },
+      })),
+      propose: (_, __, moves) => (proposed.push(moves), of({ kind: 'kept', pgn: NONE.pgn })),
+    });
+
+    await doubleClick('d5');
+    board()!.moved.emit({ from: 'c2', to: 'c4' });
+    await fixture.whenStable();
+
+    expect(entered).toEqual([['Nf3', 'd5']]);
+    expect(proposed).toEqual([['d5', 'c4']]);
+  });
+
   it('takes back the last move of a proposed line, which goes away with its last move', async () => {
     const proposed: string[][] = [];
     await consultKept({

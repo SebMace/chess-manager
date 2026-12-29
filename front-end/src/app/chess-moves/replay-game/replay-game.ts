@@ -69,7 +69,7 @@ const writtenLine = (from: string, line: PlayedMove[]) =>
             }
             <p aria-live="polite">{{ caption() }}</p>
             @if (keptId && over() && !proposing()) {
-              <p class="hint">Double-cliquez sur un coup pour proposer une variante à sa place. Elle sera enregistrée automatiquement dans la partie.</p>
+              <p class="hint">Double-cliquez sur un coup de la partie pour proposer une variante, ou sur un coup d'une variante pour la continuer. Tout est enregistré automatiquement.</p>
             }
             @if (entry.notice() === 'illegal-move') {
               <p role="alert" class="notice">Ce coup est illégal.</p>
