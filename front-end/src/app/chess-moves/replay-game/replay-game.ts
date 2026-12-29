@@ -1,13 +1,10 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { Location } from '@angular/common';
-import { DomSanitizer } from '@angular/platform-browser';
-import { MatButtonModule } from '@angular/material/button';
-import { MatIconModule, MatIconRegistry } from '@angular/material/icon';
-import { MatTooltipModule } from '@angular/material/tooltip';
 import { ChessBoard, Orientation } from '../board/chess-board';
 import { inFrench, numbered } from '../notation/notation';
 import { pgnFile, pgnFileNameOf } from '../notation/pgn-file';
 import { DownloadHelp } from '../download-help/download-help';
+import { GameNavigation } from '../navigation/game-navigation';
 import { GameResult, Games, Replay } from '../ports/games';
 
 const FINAL_SCORES: Record<GameResult, string | undefined> = {
@@ -17,20 +14,11 @@ const FINAL_SCORES: Record<GameResult, string | undefined> = {
   UNKNOWN: undefined,
 };
 
-/** Drawn here so that no icon font is fetched from a third party. */
-const ICONS = {
-  first: 'M18.4 16.6 13.8 12l4.6-4.6L17 6l-6 6 6 6zM6 6h2v12H6z',
-  previous: 'M15.4 7.4 14 6l-6 6 6 6 1.4-1.4L10.8 12z',
-  next: 'M10 6 8.6 7.4 13.2 12l-4.6 4.6L10 18l6-6z',
-  last: 'M5.6 7.4 10.2 12l-4.6 4.6L7 18l6-6-6-6zM16 6h2v12h-2z',
-  flip: 'M16 17V10h-2v7h-3l4 4 4-4zM9 3 5 7h3v7h2V7h3z',
-};
-
 type Outcome = Replay | { kind: 'none' } | { kind: 'empty' } | { kind: 'failed' };
 
 @Component({
   selector: 'app-replay-game',
-  imports: [ChessBoard, DownloadHelp, MatButtonModule, MatIconModule, MatTooltipModule],
+  imports: [ChessBoard, DownloadHelp, GameNavigation],
   styleUrl: './replay-game.css',
   template: `
     <section class="card" aria-labelledby="replay-game-title">
@@ -70,18 +58,7 @@ type Outcome = Replay | { kind: 'none' } | { kind: 'empty' } | { kind: 'failed' 
         <div class="game">
           <div class="board">
             <app-chess-board [position]="position()" [orientation]="orientation()" />
-            <div class="controls">
-              <button matIconButton type="button" aria-label="Début" matTooltip="Début" [disabled]="played() === 0"
-                (click)="goTo(0)"><mat-icon svgIcon="first" /></button>
-              <button matIconButton type="button" class="step" aria-label="Coup précédent" matTooltip="Coup précédent" [disabled]="played() === 0"
-                (click)="goTo(played() - 1)"><mat-icon svgIcon="previous" /></button>
-              <button matIconButton type="button" class="step" aria-label="Coup suivant" matTooltip="Coup suivant" [disabled]="played() === moves().length"
-                (click)="goTo(played() + 1)"><mat-icon svgIcon="next" /></button>
-              <button matIconButton type="button" aria-label="Fin" matTooltip="Fin" [disabled]="played() === moves().length"
-                (click)="goTo(moves().length)"><mat-icon svgIcon="last" /></button>
-              <button matIconButton type="button" aria-label="Retourner" matTooltip="Retourner l'échiquier"
-                (click)="turnAround()"><mat-icon svgIcon="flip" /></button>
-            </div>
+            <app-game-navigation [played]="played()" [last]="moves().length" (goTo)="goTo($event)" (turned)="turnAround()" />
             <p aria-live="polite">{{ caption() }}</p>
             <p class="credit">
               Pièces : <a href="https://commons.wikimedia.org/wiki/Category:SVG_chess_pieces/Standard">Wikimedia Commons</a>,
@@ -127,12 +104,6 @@ export class ReplayGame {
   protected readonly openedWith = (inject(Location).getState() as { pgn?: string } | null)?.pgn ?? '';
 
   constructor() {
-    const icons = inject(MatIconRegistry);
-    const sanitizer = inject(DomSanitizer);
-    for (const [name, path] of Object.entries(ICONS)) {
-      const svg = `<svg viewBox="0 0 24 24"><path d="${path}"/></svg>`;
-      icons.addSvgIconLiteral(name, sanitizer.bypassSecurityTrustHtml(svg));
-    }
     if (this.openedWith) this.show(this.openedWith);
   }
 

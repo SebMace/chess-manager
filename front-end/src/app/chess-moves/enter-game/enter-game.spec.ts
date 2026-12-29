@@ -66,7 +66,7 @@ describe('EnterGame', () => {
 
   const press = async (name: string) => {
     Array.from(page.querySelectorAll('button'))
-      .find((candidate) => candidate.textContent?.trim() === name)!
+      .find((candidate) => (candidate.getAttribute('aria-label') ?? candidate.textContent?.trim()) === name)!
       .click();
     await fixture.whenStable();
   };
@@ -136,6 +136,60 @@ describe('EnterGame', () => {
 
     expect(asked.at(-1)![1]).toEqual({ from: 'b7', to: 'a8', promotion: 'KNIGHT' });
     expect(board().movable()).toBe(true);
+  });
+
+  const D4 = { san: 'd4', position: 'rnbqkbnr/pppppppp/8/8/3P4/8/PPP1PPPP/RNBQKBNR b KQkq d3 0 1' };
+  const listed = () => Array.from(page.querySelectorAll('.moves li'), (item) => item.textContent!.replace(/\s+/g, ' ').trim());
+
+  it('goes back and forward through the moves entered', async () => {
+    await enterTwoMoves();
+
+    await press('Coup précédent');
+    expect(board().position()).toBe(AFTER_E4);
+    expect(page.textContent).toContain('Aux noirs de jouer');
+    await press('Début');
+    expect(board().position()).toBe(START);
+    await press('Coup suivant');
+    expect(board().position()).toBe(AFTER_E4);
+    await press('Fin');
+    expect(board().position()).toBe(AFTER_E5);
+    expect(listed().length).toBe(2);
+  });
+
+  it('replaces what followed with another move played from an earlier position', async () => {
+    await enterTwoMoves();
+    await press('Début');
+
+    await move('d2', 'd4', entered(D4));
+
+    expect(asked.at(-1)![0]).toEqual([]);
+    expect(board().position()).toBe(D4.position);
+    expect(listed()).toEqual(['1.d4']);
+  });
+
+  it('keeps what followed when the next move is played again', async () => {
+    await enterTwoMoves();
+    await press('Début');
+
+    await move('e2', 'e4', entered(E4));
+
+    expect(board().position()).toBe(AFTER_E4);
+    await press('Coup suivant');
+    expect(board().position()).toBe(AFTER_E5);
+  });
+
+  it('keeps the whole game while an earlier move is shown', async () => {
+    await enterTwoMoves();
+    await press('Fin de partie');
+    await press('Début');
+    const result = page.querySelector('select')!;
+    result.value = 'DRAW';
+    result.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+
+    await press('Conserver la partie');
+
+    expect(kept[0].moves).toEqual(['e4', 'e5']);
   });
 
   it('turns the board around', async () => {

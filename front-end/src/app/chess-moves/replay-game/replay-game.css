@@ -76,10 +76,6 @@ textarea:focus-visible {
   max-width: 26rem;
 }
 
-.controls .step:not(:disabled) {
-  background: var(--mat-sys-secondary-container);
-}
-
 .controls {
   display: flex;
   flex-wrap: wrap;
@@ -108,6 +104,13 @@ textarea:focus-visible {
 .moves li.score {
   grid-column: 1 / -1;
   justify-content: center;
+  font-weight: 600;
+}
+
+.moves [aria-current] {
+  padding: 0 0.4rem;
+  border-radius: 6px;
+  background: var(--square-light);
   font-weight: 600;
 }
 
