@@ -69,6 +69,13 @@ class ChesslibPgnReaderTests {
     }
 
     @Test
+    void should_read_the_proposed_lines_of_a_game_with_a_very_long_player_name() {
+        String pgn = "[White \"" + "a".repeat(100_000) + "\"]\n\n1. e4 (1. d4) *";
+
+        assertEquals(List.of(new RecordedVariation(1, List.of(new Move("d4")))), reader.variationsOf(pgn));
+    }
+
+    @Test
     void should_refuse_a_text_that_tells_no_game() {
         assertThrows(UnreadablePgn.class, () -> reader.read("this is not a game"));
     }

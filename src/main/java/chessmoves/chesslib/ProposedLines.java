@@ -14,7 +14,7 @@ import java.util.regex.Pattern;
  */
 final class ProposedLines {
     /** Set aside first: a player's name may hold a parenthesis. */
-    private static final Pattern TAG = Pattern.compile("\\[\\w+ \"(?:\\\\.|[^\"\\\\])*\"]");
+    private static final Pattern TAG = Pattern.compile("\\[\\w+ \"[^\"\\\\]*+(?:\\\\.[^\"\\\\]*+)*+\"]");
     private static final Pattern TOKEN = Pattern.compile("[()]|[^\\s()]+");
     private static final Pattern MOVE_NUMBER = Pattern.compile("\\d+\\.+");
 
