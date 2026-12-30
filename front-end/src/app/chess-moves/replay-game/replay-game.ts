@@ -3,13 +3,16 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
-import { Location } from '@angular/common';
+import { Location, NgTemplateOutlet } from '@angular/common';
 import { ChessBoard, Orientation } from '../board/chess-board';
+import { BoardEntry, PROMOTION_PIECES } from '../board-entry/board-entry';
 import { inFrench, numbered } from '../notation/notation';
-import { pgnFile, pgnFileNameOf } from '../notation/pgn-file';
+import { playersAround } from '../notation/players';
+import { pgnFile, pgnFileNameOf, tagOf } from '../notation/pgn-file';
 import { DownloadHelp } from '../download-help/download-help';
 import { GameNavigation } from '../navigation/game-navigation';
-import { GameResult, Games, Replay } from '../ports/games';
+import { MoveList, VariationStep } from '../move-list/move-list';
+import { GameResult, Games, PlayedMove, Replay, Variation } from '../ports/games';
 
 const FINAL_SCORES: Record<GameResult, string | undefined> = {
   WHITE_WINS: '1-0 · Victoire des blancs',
@@ -20,18 +23,109 @@ const FINAL_SCORES: Record<GameResult, string | undefined> = {
 
 type Outcome = Replay | { kind: 'none' } | { kind: 'empty' } | { kind: 'failed' };
 
+/** Why the move proposed on the board is not kept. */
+type Refusal = 'none' | 'still-entered' | 'same-as-played' | 'not-kept';
+
+/** A proposed line as a score sheet writes it: black's answer follows without repeating the number. */
+const writtenLine = (from: string, line: PlayedMove[]) =>
+  line.map((move, index) => {
+    const written = numbered(index ? line[index - 1].position : from, inFrench(move.san));
+    const [number, san] = written.split(' ');
+    return { number: index && number.endsWith('...') ? '' : number, san, written };
+  });
+
 @Component({
   selector: 'app-replay-game',
-  imports: [ChessBoard, DownloadHelp, GameNavigation, MatButtonModule, MatCardModule, MatFormFieldModule, MatInputModule],
+  imports: [NgTemplateOutlet, ChessBoard, DownloadHelp, GameNavigation, MoveList, MatButtonModule, MatCardModule, MatFormFieldModule, MatInputModule],
   template: `
     <mat-card appearance="outlined" class="page-card" role="region" aria-labelledby="replay-game-title">
       <mat-card-content>
       <h2 id="replay-game-title">Rejouer une partie</h2>
+      <!-- A game is pasted above its board; a consulted one is read on its board first, its PGN after. -->
+      @if (!openedWith) {
+        <ng-container [ngTemplateOutlet]="pgnPanel" />
+      }
+
+      @let result = outcome();
+      @if (result.kind === 'replayed') {
+        <div class="game">
+          <div class="board">
+            @if (players().above; as player) {
+              <p class="player">{{ player }}</p>
+            }
+            <app-chess-board [position]="position()" [orientation]="orientation()" [movable]="movable()"
+              [redraw]="entry.redraw()" (moved)="entry.play($event)" (chosen)="entry.playTo($event)" />
+            @if (players().below; as player) {
+              <p class="player">{{ player }}</p>
+            }
+            @if (entry.promoting()) {
+              <div class="controls" role="group" aria-label="Choisissez la pièce de la promotion">
+                @for (piece of pieces; track piece.promotion) {
+                  <button matButton="tonal" type="button" (click)="entry.promote(piece.promotion)">{{ piece.name }}</button>
+                }
+              </div>
+            }
+            <app-game-navigation [played]="ply()" [last]="lastPly()" (goTo)="walk($event)" (turned)="turnAround()" />
+            @if (proposing()) {
+              <div class="controls">
+                <button matButton="outlined" type="button" [disabled]="!line().length || saving()" (click)="takeBack()">
+                  Annuler le dernier coup
+                </button>
+                <button matButton="filled" type="button" (click)="backToGame()">Revenir à la partie</button>
+              </div>
+            }
+            <p aria-live="polite">{{ caption() }}</p>
+            @if (variationsRead() && over() && !proposing()) {
+              <p class="hint">Double-cliquez sur un coup de la partie pour proposer une variante, ou sur un coup d'une variante pour la continuer. Tout est enregistré automatiquement.</p>
+            }
+            @if (entry.notice() === 'illegal-move') {
+              <p role="alert" class="notice">Ce coup est illégal.</p>
+            } @else if (entry.notice() === 'several-pieces') {
+              <p role="alert" class="notice">Plusieurs pièces peuvent aller sur cette case : choisissez la pièce.</p>
+            } @else if (entry.notice() === 'failed') {
+              <p role="alert" class="notice">Le coup n'a pas pu être joué. Réessayez.</p>
+            }
+            @if (refusal() === 'still-entered') {
+              <p role="alert" class="notice">Terminez la saisie de la partie avant d'ajouter des variantes.</p>
+            } @else if (refusal() === 'same-as-played') {
+              <p role="alert" class="notice">C'est le coup de la partie : proposez-en un autre.</p>
+            } @else if (refusal() === 'not-kept') {
+              <p role="alert" class="notice">La variante n'a pas été enregistrée. Réessayez.</p>
+            }
+            @if (unread()) {
+              <p role="alert" class="notice">Les variantes n'ont pas pu être lues. Réessayez.</p>
+            }
+            <p class="credit">
+              Pièces : <a href="https://commons.wikimedia.org/wiki/Category:SVG_chess_pieces/Standard">Wikimedia Commons</a>,
+              CC BY-SA 3.0
+            </p>
+          </div>
+          <app-move-list [moves]="moves()" [current]="branch()?.step ? 0 : played()"
+            [currentInVariation]="branch()?.step ? branch() : undefined" [score]="finalScore()"
+            (goTo)="goTo($event)" (goToVariation)="showLine($event)" (vary)="propose($event)" />
+        </div>
+      } @else if (result.kind === 'empty') {
+        <p role="alert" class="notice">Collez une partie avant de la rejouer.</p>
+      } @else if (result.kind === 'illegal-move') {
+        <p role="alert" class="notice">Le coup {{ result.move }} est illégal.</p>
+      } @else if (result.kind === 'unreadable') {
+        <p role="alert" class="notice">Ce texte n'est pas lisible comme une partie.</p>
+      } @else if (result.kind === 'failed') {
+        <p role="alert" class="notice">La partie n'a pas pu être rejouée. Réessayez.</p>
+      }
+
+      @if (openedWith) {
+        <ng-container [ngTemplateOutlet]="pgnPanel" />
+      }
+    </mat-card-content>
+    </mat-card>
+
+    <ng-template #pgnPanel>
       <form novalidate (submit)="replay($event, pgn.value)">
         <div class="pgn-field">
           <mat-form-field appearance="outline">
             <mat-label>{{ openedWith ? 'PGN' : 'Collez la partie (PGN)' }}</mat-label>
-            <textarea matInput id="pgn" #pgn rows="4" [value]="openedWith" [readonly]="!!openedWith"
+            <textarea matInput id="pgn" #pgn rows="4" [value]="keptPgn() ?? openedWith" [readonly]="!!openedWith"
               placeholder="1. e4 e5 2. Nf3 Nc6 *"></textarea>
           </mat-form-field>
           @if (outcome().kind === 'replayed') {
@@ -44,9 +138,7 @@ type Outcome = Replay | { kind: 'none' } | { kind: 'empty' } | { kind: 'failed' 
           <button matButton="filled" type="submit">Rejouer</button>
         }
       </form>
-
-      @let result = outcome();
-      @if (result.kind === 'replayed') {
+      @if (outcome().kind === 'replayed') {
         <div class="save">
           <a matButton="outlined" [href]="file()" [download]="fileName()">Télécharger le PGN</a>
           <app-download-help />
@@ -55,40 +147,8 @@ type Outcome = Replay | { kind: 'none' } | { kind: 'empty' } | { kind: 'failed' 
         @if (copied() === 'failed') {
           <p role="alert" class="notice">Le PGN n'a pas pu être copié. Réessayez.</p>
         }
-        <div class="game">
-          <div class="board">
-            <app-chess-board [position]="position()" [orientation]="orientation()" />
-            <app-game-navigation [played]="played()" [last]="moves().length" (goTo)="goTo($event)" (turned)="turnAround()" />
-            <p aria-live="polite">{{ caption() }}</p>
-            <p class="credit">
-              Pièces : <a href="https://commons.wikimedia.org/wiki/Category:SVG_chess_pieces/Standard">Wikimedia Commons</a>,
-              CC BY-SA 3.0
-            </p>
-          </div>
-          <ol class="moves" aria-label="Coups">
-            @for (move of moves(); track $index) {
-              <li>
-                <span class="number">{{ move.number }}</span>
-                <button [matButton]="played() === $index + 1 ? 'filled' : 'text'" type="button" [attr.aria-pressed]="played() === $index + 1"
-                  (click)="goTo($index + 1)">{{ move.san }}</button>
-              </li>
-            }
-            @if (finalScore(); as score) {
-              <li class="score">{{ score }}</li>
-            }
-          </ol>
-        </div>
-      } @else if (result.kind === 'empty') {
-        <p role="alert" class="notice">Collez une partie avant de la rejouer.</p>
-      } @else if (result.kind === 'illegal-move') {
-        <p role="alert" class="notice">Le coup {{ result.move }} est illégal.</p>
-      } @else if (result.kind === 'unreadable') {
-        <p role="alert" class="notice">Ce texte n'est pas lisible comme une partie.</p>
-      } @else if (result.kind === 'failed') {
-        <p role="alert" class="notice">La partie n'a pas pu être rejouée. Réessayez.</p>
       }
-    </mat-card-content>
-    </mat-card>
+    </ng-template>
   `,
 })
 export class ReplayGame {
@@ -97,16 +157,44 @@ export class ReplayGame {
   protected readonly played = signal(0);
   /** The PGN of the game on screen, which the text area may no longer hold. */
   private readonly shown = signal('');
-  protected readonly file = computed(() => pgnFile(this.shown()));
-  protected readonly fileName = computed(() => pgnFileNameOf(this.shown()));
+  /** The PGN of the kept game consulted, with the lines proposed on it. */
+  protected readonly keptPgn = signal<string | undefined>(undefined);
+  private readonly pgnShown = computed(() => this.keptPgn() ?? this.shown());
+  protected readonly file = computed(() => pgnFile(this.pgnShown()));
+  protected readonly fileName = computed(() => pgnFileNameOf(this.pgnShown()));
   protected readonly copied = signal<'no' | 'done' | 'failed'>('no');
   protected readonly orientation = signal<Orientation>('white');
 
-  /** The PGN of the kept game the player chose to consult, if the screen was opened from the list. */
-  protected readonly openedWith = (inject(Location).getState() as { pgn?: string } | null)?.pgn ?? '';
+  /** The kept game the player chose to consult, if the screen was opened from the list. */
+  private readonly opened = (inject(Location).getState() as { pgn?: string; id?: string } | null) ?? {};
+  protected readonly openedWith = this.opened.pgn ?? '';
+  /** Lines can be proposed on a kept game only. */
+  protected readonly keptId = this.opened.id;
+
+  private readonly variations = signal<Variation[]>([]);
+  /** A line proposed replaces the one kept: none is taken before those kept are known. */
+  protected readonly variationsRead = signal(false);
+  protected readonly unread = signal(false);
+  /**
+   * The proposed line on the board: the board has left the game before the half-move `insteadOf`, and played
+   * `step` moves of the line.
+   */
+  protected readonly branch = signal<VariationStep | undefined>(undefined);
+  /** Whether the player is writing the line on the board. */
+  protected readonly proposing = signal(false);
+  protected readonly saving = signal(false);
+  protected readonly refusal = signal<Refusal>('none');
+  protected readonly pieces = PROMOTION_PIECES;
+  protected readonly entry = new BoardEntry(
+    this.games,
+    () => this.lineSoFar(),
+    (moves) => this.keep(moves.slice(this.played())),
+  );
+  protected readonly movable = computed(() => this.proposing() && !this.entry.promoting() && !this.saving());
 
   constructor() {
     if (this.openedWith) this.show(this.openedWith);
+    if (this.keptId) this.readVariations(this.keptId);
   }
 
   private readonly game = computed(() => {
@@ -119,23 +207,60 @@ export class ReplayGame {
     return result.kind === 'replayed' ? FINAL_SCORES[result.result] : undefined;
   });
 
+  /** A game without a result is still being entered: lines are proposed once it is over. */
+  protected readonly over = computed(() => {
+    const result = this.outcome();
+    return result.kind === 'replayed' && result.result !== 'UNKNOWN';
+  });
+
+  protected readonly players = computed(() =>
+    playersAround(tagOf(this.shown(), 'White'), tagOf(this.shown(), 'Black'), this.orientation()));
+
   private readonly positions = computed(() => {
     const game = this.game();
     return game ? [game.startingPosition, ...game.moves.map((move) => move.position)] : [];
   });
 
-  protected readonly position = computed(() => this.positions()[this.played()]);
+  /** The line proposed instead of the move where the board has left the game. */
+  protected readonly line = computed(() => this.lineAt(this.branch()?.insteadOf));
+
+  protected readonly position = computed(() => {
+    const step = this.branch()?.step;
+    return step ? this.line()[step - 1].position : this.positions()[this.played()];
+  });
+
+  /** How many moves lead to the position on the board: those of the game, then those of the proposed line. */
+  protected readonly ply = computed(() => this.played() + (this.branch()?.step ?? 0));
+  protected readonly lastPly = computed(() =>
+    this.branch() ? this.played() + this.line().length : this.moves().length,
+  );
 
   protected readonly moves = computed(() =>
     (this.game()?.moves ?? []).map((move, index) => {
-      const written = numbered(this.positions()[index], inFrench(move.san));
-      return { number: written.split(' ')[0], san: inFrench(move.san), written };
+      const before = this.positions()[index];
+      const written = numbered(before, inFrench(move.san));
+      const line = this.lineAt(index + 1);
+      return {
+        number: written.split(' ')[0],
+        san: inFrench(move.san),
+        written,
+        variation: line.length ? writtenLine(before, line) : undefined,
+      };
     }),
   );
 
-  protected readonly caption = computed(() =>
-    this.played() === 0 ? 'Position de départ' : `Après ${this.moves()[this.played() - 1].written}`,
-  );
+  protected readonly caption = computed(() => {
+    const branch = this.branch();
+    if (!branch) {
+      return this.played() === 0 ? 'Position de départ' : `Après ${this.moves()[this.played() - 1].written}`;
+    }
+    if (this.proposing()) {
+      const side = this.position().split(' ')[1] === 'w' ? 'blancs' : 'noirs';
+      return `Variante à la place de ${this.moves()[branch.insteadOf - 1].written} : aux ${side} de jouer`;
+    }
+    const line = writtenLine(this.positions()[branch.insteadOf - 1], this.line());
+    return `Variante : après ${line[branch.step - 1].written}`;
+  });
 
   protected replay(event: Event, pgn: string): void {
     event.preventDefault();
@@ -159,14 +284,109 @@ export class ReplayGame {
   }
 
   protected copy(): void {
-    navigator.clipboard.writeText(this.shown()).then(
+    navigator.clipboard.writeText(this.pgnShown()).then(
       () => this.copied.set('done'),
       () => this.copied.set('failed'),
     );
   }
 
+  /** Shows a position of the game. */
   protected goTo(played: number): void {
+    this.stopProposing();
+    this.branch.set(undefined);
     this.played.set(Math.max(0, Math.min(this.moves().length, played)));
+  }
+
+  protected showLine({ insteadOf, step }: VariationStep): void {
+    this.goTo(insteadOf - 1);
+    this.branch.set({ insteadOf, step });
+  }
+
+  /** The arrows follow the line on the board; back before it, they follow the game again. */
+  protected walk(ply: number): void {
+    const branch = this.branch();
+    if (branch && ply > this.played()) {
+      this.showLine({ insteadOf: branch.insteadOf, step: Math.min(ply - this.played(), this.line().length) });
+    } else {
+      this.goTo(ply);
+    }
+  }
+
+  /** Writes a line instead of this move of the game, from the end of the one already proposed. */
+  protected propose(insteadOf: number): void {
+    if (!this.keptId) return;
+    if (!this.over()) return this.refusal.set('still-entered');
+    if (!this.variationsRead()) return;
+    this.showLine({ insteadOf, step: this.lineAt(insteadOf).length });
+    this.proposing.set(true);
+  }
+
+  protected takeBack(): void {
+    this.entry.forgetPending();
+    this.keep(this.line().slice(0, -1));
+  }
+
+  protected backToGame(): void {
+    this.goTo(this.branch()!.insteadOf);
+  }
+
+  private stopProposing(): void {
+    this.proposing.set(false);
+    this.refusal.set('none');
+    this.entry.forgetPending();
+  }
+
+  private readVariations(id: string): void {
+    this.games.variationsOf(id).subscribe({
+      next: ({ pgn, variations }) => {
+        this.keptPgn.set(pgn);
+        this.variations.set(variations);
+        this.variationsRead.set(true);
+      },
+      error: () => this.unread.set(true),
+    });
+  }
+
+  private lineAt(insteadOf: number | undefined): PlayedMove[] {
+    return this.variations().find((variation) => variation.insteadOf === insteadOf)?.moves ?? [];
+  }
+
+  private lineSoFar(): string[] {
+    const game = this.game()!.moves.slice(0, this.played());
+    return [...game, ...this.line().slice(0, this.branch()!.step)].map((move) => move.san);
+  }
+
+  /** Saves the line on the board: the screen changes once the game holds it. */
+  private keep(line: PlayedMove[]): void {
+    const insteadOf = this.branch()!.insteadOf;
+    this.saving.set(true);
+    this.refusal.set('none');
+    this.games.propose(this.keptId!, insteadOf, line.map((move) => move.san)).subscribe({
+      next: (proposal) => {
+        this.saving.set(false);
+        if (proposal.kind !== 'kept') return this.refuse(proposal.kind);
+        this.keptPgn.set(proposal.pgn);
+        this.variations.update((variations) => [
+          ...variations.filter((variation) => variation.insteadOf !== insteadOf),
+          ...(line.length ? [{ insteadOf, moves: line }] : []),
+        ]);
+        // The player may have left the line while it was being saved.
+        const branch = this.branch();
+        if (branch?.insteadOf === insteadOf) {
+          this.branch.set({ insteadOf, step: this.proposing() ? line.length : Math.min(branch.step, line.length) });
+        }
+      },
+      error: () => {
+        this.saving.set(false);
+        this.refuse('not-kept');
+      },
+    });
+  }
+
+  /** The piece goes back where the game holds it. */
+  private refuse(refusal: Refusal): void {
+    this.entry.forgetPending();
+    this.refusal.set(refusal);
   }
 
   protected turnAround(): void {

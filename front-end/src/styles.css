@@ -191,8 +191,11 @@ abbr.badge {
   margin-top: 0.75rem;
 }
 
-.moves {
+app-move-list {
   flex: 1 1 12rem;
+}
+
+.moves {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   align-content: start;
@@ -200,6 +203,17 @@ abbr.badge {
   margin: 0;
   padding: 0;
   list-style: none;
+  /* As high as the board beside it, at its largest. It follows the game by itself: no scrollbar is drawn. */
+  max-height: 26rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .moves {
+    scroll-behavior: smooth;
+  }
 }
 
 .moves li {
@@ -208,22 +222,42 @@ abbr.badge {
   gap: 0.35rem;
 }
 
+/* Black keeps its column after a proposed line took a row of its own. */
+.moves li.black {
+  grid-column: 2;
+}
+
+.moves li.variation {
+  grid-column: 1 / -1;
+  flex-wrap: wrap;
+  padding-inline-start: 2.5rem;
+  color: var(--mat-sys-on-surface-variant);
+  font-size: 0.9em;
+}
+
+.moves li.variation .number {
+  min-width: 0;
+}
+
 .moves li.score {
   grid-column: 1 / -1;
   justify-content: center;
   font-weight: 600;
 }
 
-.moves [aria-current] {
-  padding: 0 0.4rem;
-  border-radius: var(--mat-sys-corner-extra-small);
-  background: var(--mat-sys-secondary-container);
-  font-weight: 600;
-}
-
 .number {
   min-width: 2.5rem;
   color: var(--mat-sys-on-surface-variant);
+}
+
+.player {
+  margin: 0.25rem 0;
+  font-weight: 500;
+}
+
+.hint {
+  color: var(--mat-sys-on-surface-variant);
+  font-size: 0.9em;
 }
 
 .pgn-field {

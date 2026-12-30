@@ -1,5 +1,7 @@
 package chessmoves.chesslib;
 
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.ParameterizedTest;
 import chessmoves.domain.BoardMove;
 import chessmoves.domain.ChessRules;
 import chessmoves.domain.IllegalBoardMove;
@@ -161,5 +163,17 @@ class ChesslibRulesTests {
 
     private static BoardMove onBoard(String from, String to) {
         return new BoardMove(from, to, BoardMove.Promotion.NONE);
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4, g1, e1",
+            "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/3P1N2/PPP2PPP/RNBQK2R b KQkq - 0 5, g8, e8",
+            "r3k2r/pppq1ppp/2n5/8/8/2N5/PPPQ1PPP/R3K2R w KQkq - 0 1, c1, e1",
+            "r3k2r/pppq1ppp/2n5/8/8/2N5/PPPQ1PPP/R3K2R b KQkq - 0 1, c8, e8"
+    })
+    void takes_the_square_the_king_castles_to_as_castling_though_other_pieces_reach_it(
+            String fen, String square, String king) {
+        assertEquals(king, new ChesslibRules().onlyOriginReaching(new Position(fen), square));
     }
 }

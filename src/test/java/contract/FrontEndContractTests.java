@@ -6,6 +6,8 @@ import au.com.dius.pact.provider.junit5.PactVerificationInvocationContextProvide
 import au.com.dius.pact.provider.junitsupport.Provider;
 import au.com.dius.pact.provider.junitsupport.State;
 import au.com.dius.pact.provider.junitsupport.loader.PactFolder;
+import chessmoves.addvariation.AddVariation;
+import chessmoves.domain.GameId;
 import chessmoves.domain.GameResult;
 import chessmoves.domain.Move;
 import chessmoves.domain.Players;
@@ -38,6 +40,7 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.Optional;
 
 import static org.springframework.boot.test.context.SpringBootTest.WebEnvironment.RANDOM_PORT;
@@ -57,6 +60,8 @@ class FrontEndContractTests {
     private final CreateCompetition createCompetition;
     @Autowired
     private KeepGame keepGame;
+    @Autowired
+    private AddVariation addVariation;
 
     FrontEndContractTests(@Autowired CreateClub createClub, @Autowired RegisterNewMember registerNewMember,
                           @Autowired CreateCompetition createCompetition) {
@@ -116,6 +121,20 @@ class FrontEndContractTests {
         KeptGame game = keepGame.keep(List.of(new Move("e4")), new Players("Alice Bernard", "Hugo Dubois"),
                 GameResult.WHITE_WINS);
         return Map.of("gameId", game.id().value().toString());
+    }
+
+    @State("a line is proposed instead of the first move of a kept game")
+    Map<String, Object> aLineIsProposedInsteadOfTheFirstMoveOfAKeptGame() {
+        Map<String, Object> kept = aGameOfAliceBernardAgainstHugoDuboisIsKept();
+        addVariation.propose(new GameId(UUID.fromString((String) kept.get("gameId"))), 1, List.of(new Move("d4")));
+        return kept;
+    }
+
+    @State("an unfinished game is kept")
+    Map<String, Object> anUnfinishedGameIsKept() {
+        GameId id = keepGame.keep(List.of(new Move("e4")), new Players("Alice Bernard", "Hugo Dubois"),
+                GameResult.UNKNOWN).id();
+        return Map.of("gameId", id.value().toString());
     }
 
     /** The states share one database: each creates its club under an FFE identifier of its own. */

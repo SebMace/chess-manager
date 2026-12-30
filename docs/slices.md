@@ -649,6 +649,8 @@ Demandé le 23 octobre 2026, devenu la priorité le 26 décembre 2026 (ADR 0032)
 | Keep a game | `chessmoves.keepgame` | livrée | Enter a game move by move |
 | Replay a kept game | `chessmoves.keptgames` | livrée | Keep a game |
 | Delete a kept game | `chessmoves.deletegame` | livrée | Replay a kept game |
+| Add a variation to a game | `chessmoves.addvariation` | livrée | Replay a kept game |
+| Save a game provisionally and take it up again | `chessmoves.keepgame` | livrée | Keep a game |
 
 Plus tard, sans rien construire aujourd'hui : dicter une partie, puis photographier sa feuille.
 
@@ -670,16 +672,38 @@ avec son cas d'usage.
 - **Décisions** : le back-end écrit et contrôle chaque coup à partir des coups déjà saisis et des
   cases de départ et d'arrivée ; il demande la pièce quand un pion se promeut. Choisir la seule case
   d'arrivée suffit quand une seule pièce peut y aller (`POST /api/games/moves/to`) ; quand plusieurs
-  le peuvent, le joueur choisit la pièce. « Annuler le
-  dernier coup » et « Nouvelle partie » ne concernent que l'écran.
+  le peuvent, le joueur choisit la pièce, sauf sur la case où le roi roque : choisir cette case
+  (g1, c1, g8 ou c8) joue le roque. Pas de bouton « Annuler le dernier coup » : le joueur revient en
+  arrière avec les flèches, et un autre coup remplace la suite, même dans une partie terminée, qui
+  est alors rouverte. « Nouvelle partie » ne concerne que l'écran.
 - **État** : livrée. REST (`POST /api/games/moves`), contrat et écran « Saisir une partie ».
 
 ### Go back and forward while entering a game
 
 - **Intention** : pendant la saisie, le joueur revient sur les coups déjà joués et repart en avant.
-- **Règle** : jouer un autre coup depuis une position antérieure remplace la suite ; rejouer le coup
-  suivant la conserve. Il n'y a pas de variantes. La partie conservée est toujours entière.
+- **Règle** : jouer un autre coup depuis une position antérieure remplace la suite, après accord du
+  joueur, à qui l'on rappelle que les variantes se feront une fois la partie terminée ; rejouer le coup
+  suivant la conserve. Il n'y a pas de variantes à la saisie. La partie conservée est toujours
+  entière.
+- **Liste des coups** (29 décembre 2026), commune à la saisie et à la relecture : un clic sur un
+  demi-coup affiche sa position. La liste a la hauteur de l'échiquier et garde le coup en cours en
+  son milieu, en douceur, sans barre de défilement. Elle ne bouge pas pour le coup qu'on vient de
+  cliquer, pour qu'un double-clic le retrouve à la même place.
 - **État** : livrée. Écran seul : aucun échange avec le back-end ne change.
+
+### Save a game provisionally and take it up again
+
+- **Intention** : le joueur sauvegarde une partie pas encore terminée et la finit plus tard.
+- **Décisions** (29 décembre 2026) : le résultat écrit est `*` ; les noms peuvent être donnés dès la
+  saisie. Les sauvegardes suivantes et la conservation finale écrivent la **même** partie. Dans
+  « Mes parties », « Reprendre » rouvre une partie au résultat `*`. Une variante reste tant que le
+  coup qu'elle remplace, et ceux d'avant, n'ont pas changé ; sinon elle disparaît.
+- **Décisions** (30 décembre 2026) : une partie qui a un résultat ne se réécrit plus. « Reprendre »
+  relit la partie telle qu'elle est conservée, même après un rechargement de la page. « Sauvegarde
+  provisoire » et « Fin de partie » attendent le coup en cours d'enregistrement.
+- **Limite connue** : deux onglets ou deux requêtes simultanées sur la même partie en cours ; la
+  dernière écriture gagne.
+- **État** : livrée. REST (`PUT /api/games/{id}`), contrat et écrans.
 
 ### Keep a game
 
@@ -689,9 +713,9 @@ avec son cas d'usage.
   choisi ; les autres étiquettes valent `?`
   (`????.??.??` pour la date). Un nom laissé vide vaut `?`. L'écran propose de conserver une fois
   la partie terminée. La saisie passe par trois états :
-  - **en cours** : jouer, annuler le dernier coup, « Fin de partie » (abandon, nulle convenue) ;
+  - **en cours** : jouer, « Sauvegarde provisoire », « Fin de partie » (abandon, nulle convenue) ;
   - **terminée**, par le mat ou par « Fin de partie » : l'échiquier est bloqué, les noms et le
-    résultat sont demandés ; annuler le dernier coup corrige la saisie et rouvre la partie ;
+    résultat sont demandés ; revenir en arrière et jouer un coup rouvre la partie ;
   - **conservée** : figée.
 
   « Nouvelle partie » est disponible à tout moment.
@@ -711,7 +735,8 @@ avec son cas d'usage.
   dans l'ordre alphabétique français : sans tenir compte des accents ni des majuscules (aucune date
   n'est conservée). « Consulter » rejoue la partie dans l'écran « Rejouer une partie », à partir de
   son PGN, sans le mettre dans l'adresse. Cet écran a alors son propre chemin, `/games/consult` : le
-  menu « Rejouer une partie » ouvre ainsi un écran vide.
+  menu « Rejouer une partie » ouvre ainsi un écran vide. En consultation, la partie s'affiche avant
+  son PGN, pour que l'échiquier et les flèches tiennent dans la fenêtre.
 - **État** : livrée. REST (`GET /api/games`), contrat et écran « Mes parties ».
 
 ### Delete a kept game
@@ -723,6 +748,31 @@ avec son cas d'usage.
   à la main dans les Téléchargements.
 - **État** : livrée. REST (`DELETE /api/games/{id}`), contrat et écran « Mes parties ».
 
+### Add a variation to a game
+
+- **Intention** : sur une partie conservée, le joueur propose d'autres coups à la place d'un coup
+  joué. Les coups joués ne changent pas.
+- **Exemple** : sur « 1. e4 e5 2. Cf3 », proposer Fc4 à la place de 2. Cf3 donne
+  « 1. e4 e5 2. Cf3 (2. Fc4) ».
+- **Décisions** (29 décembre 2026) :
+  - depuis « Consulter », un double-clic sur le coup **remplacé** ; l'échiquier revient juste avant
+    lui ;
+  - chaque coup proposé est enregistré aussitôt, dans le PGN de la partie ; « Annuler le dernier
+    coup » corrige, et une variante sans coup disparaît ;
+  - une variante commence par un autre coup que le coup joué ;
+  - aucune proposition tant que les variantes déjà conservées ne sont pas lues ;
+  - un seul niveau et une seule variante par coup : un nouveau double-clic, sur le coup remplacé ou
+    sur un coup de la variante, reprend la variante à sa fin ;
+  - pas encore de nom de commentateur : il viendra avec *Annotate a move*.
+- **Constaté en construisant** : `chesslib` donne les variantes à plat et mal placées ; notre
+  adaptateur lit lui-même les parenthèses
+  ([ADR 0037](adr/0037-variantes-ecrites-dans-le-pgn.md)).
+- **Questions ouvertes** : plusieurs variantes pour un même coup ; variantes dans une variante (3 ou
+  4 niveaux suffiraient) ; les variantes d'un PGN collé, que « Rejouer » ne montre pas.
+- **État** : livrée. REST (`GET /api/games/{id}/variations`,
+  `PUT /api/games/{id}/variations/{insteadOf}`), contrat et écran de consultation. La saisie au
+  plateau est commune à cet écran et à « Saisir une partie ».
+
 ### Replay a game from its PGN
 
 - **Intention** : le joueur colle le PGN d'une partie et la parcourt coup par coup, de sa position
@@ -731,6 +781,9 @@ avec son cas d'usage.
 - **Score final** : sous la liste des coups, l'écran écrit « 1-0 · Victoire des blancs »,
   « 0-1 · Victoire des noirs » ou « ½-½ · Partie nulle » ; rien quand le résultat est inconnu. Le
   résultat écrit après le dernier coup l'emporte sur l'étiquette `Result`.
+- **Noms des joueurs** : chacun est écrit de son côté de l'échiquier, au-dessus et au-dessous, et suit
+  l'échiquier retourné ; un nom inconnu (`?`) n'écrit rien. À la saisie et à la reprise, il apparaît
+  dès qu'il est donné ; à la relecture, il est lu dans les étiquettes du PGN. Écran seul.
 - **Enregistrer et copier** : la partie rejouée se télécharge (`blanc_B_noir_N.pgn`) ou se copie
   dans le presse-papiers. Une bulle d'aide dit, à côté de chaque téléchargement, que le fichier va
   dans le dossier « Téléchargements ».

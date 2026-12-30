@@ -1,7 +1,9 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Observable, catchError, map, of, throwError } from 'rxjs';
-import { BoardMove, Entry, Game, GameToKeep, Games, KeptGame, Promotion, Replay, GameResult } from '../ports/games';
+import {
+  BoardMove, Entry, Game, GameAlreadyOver, GameResult, GameToKeep, Games, Kept, KeptGame, Promotion, Proposal, ProposedVariations, Replay,
+} from '../ports/games';
 
 @Injectable()
 export class HttpGames implements Games {
@@ -15,8 +17,15 @@ export class HttpGames implements Games {
     return this.entry('/api/games/moves/to', { moves, to, promotion });
   }
 
-  keep(game: GameToKeep): Observable<string> {
-    return this.http.post<{ pgn: string }>('/api/games', game).pipe(map((kept) => kept.pgn));
+  keep(game: GameToKeep): Observable<Kept> {
+    return this.http.post<Kept>('/api/games', game);
+  }
+
+  keepAgain(id: string, game: GameToKeep): Observable<Kept> {
+    return this.http.put<Kept>(`/api/games/${id}`, game).pipe(
+      catchError((response: HttpErrorResponse) =>
+        throwError(() => (response.error?.refusal === 'game-over' ? new GameAlreadyOver() : response))),
+    );
   }
 
   kept(): Observable<KeptGame[]> {
@@ -25,6 +34,20 @@ export class HttpGames implements Games {
 
   delete(id: string): Observable<null> {
     return this.http.delete<null>(`/api/games/${id}`);
+  }
+
+  variationsOf(id: string): Observable<ProposedVariations> {
+    return this.http.get<ProposedVariations>(`/api/games/${id}/variations`);
+  }
+
+  propose(id: string, insteadOf: number, moves: string[]): Observable<Proposal> {
+    return this.http.put<{ pgn: string }>(`/api/games/${id}/variations/${insteadOf}`, { moves }).pipe(
+      map(({ pgn }): Proposal => ({ kind: 'kept', pgn })),
+      catchError((response: HttpErrorResponse) =>
+        response.error?.refusal === 'same-as-played'
+          ? of<Proposal>({ kind: 'same-as-played' })
+          : throwError(() => response)),
+    );
   }
 
   private entry(url: string, body: object): Observable<Entry> {

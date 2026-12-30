@@ -1,0 +1,69 @@
+package acceptance.steps;
+
+import chessmoves.addvariation.AddVariation;
+import chessmoves.addvariation.GameStillInProgress;
+import chessmoves.chesslib.ChesslibPgnReader;
+import chessmoves.chesslib.ChesslibRules;
+import chessmoves.domain.GameId;
+import chessmoves.domain.GameResult;
+import chessmoves.domain.Move;
+import chessmoves.domain.Players;
+import chessmoves.keepgame.KeepGame;
+import chessmoves.ports.InMemoryKeptGames;
+import io.cucumber.java.en.Given;
+import io.cucumber.java.en.Then;
+import io.cucumber.java.en.When;
+
+import java.util.Arrays;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+public class AddVariationSteps {
+    private final InMemoryKeptGames keptGames = new InMemoryKeptGames();
+    private final KeepGame keepGame = new KeepGame(new ChesslibPgnReader(), new ChesslibRules(), keptGames);
+    private final AddVariation addVariation = new AddVariation(new ChesslibPgnReader(), new ChesslibRules(), keptGames);
+    private GameId kept;
+    private GameStillInProgress refusal;
+
+    @Given("the player has kept the game {string}")
+    public void playerHasKept(String moves) {
+        kept = keepGame.keep(movesOf(moves), new Players("Alice Bernard", "Hugo Dubois"), GameResult.WHITE_WINS).id();
+    }
+
+    @Given("the player has saved for later the game {string}")
+    public void playerHasSavedForLater(String moves) {
+        kept = keepGame.keep(movesOf(moves), new Players("Alice Bernard", "Hugo Dubois"), GameResult.UNKNOWN).id();
+    }
+
+    @When("the player proposes {string} instead of {string}")
+    public void playerProposes(String line, String playedMove) {
+        try {
+            addVariation.propose(kept, halfMoveOf(playedMove), movesOf(line));
+        } catch (GameStillInProgress refusal) {
+            this.refusal = refusal;
+        }
+    }
+
+    @Then("the player is told to finish entering the game first")
+    public void playerIsToldToFinishFirst() {
+        assertNotNull(refusal);
+    }
+
+    @Then("the kept game reads {string}")
+    public void keptGameReads(String movetext) {
+        String pgn = keptGames.all().getFirst().pgn();
+        assertTrue(pgn.endsWith("\n\n" + movetext + "\n"), pgn);
+    }
+
+    private static List<Move> movesOf(String moves) {
+        return Arrays.stream(moves.split(" ")).map(Move::new).toList();
+    }
+
+    /** "2. Nf3" is the third half-move of the game, "2... Nc6" the fourth. */
+    private static int halfMoveOf(String numberedMove) {
+        int moveNumber = Integer.parseInt(numberedMove.substring(0, numberedMove.indexOf('.')));
+        return 2 * moveNumber - (numberedMove.contains("...") ? 0 : 1);
+    }
+}

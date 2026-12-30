@@ -1,5 +1,7 @@
 package infrastructure;
 
+import chessmoves.addvariation.AddVariation;
+import chessmoves.addvariation.rest.AddVariationController;
 import chessmoves.chesslib.ChesslibPgnReader;
 import chessmoves.chesslib.ChesslibRules;
 import chessmoves.entergame.EnterGame;
@@ -47,7 +49,7 @@ class ChessMovesConfiguration {
 
     @Bean
     KeepGame keepGame(KeptGames keptGames) {
-        return new KeepGame(new ChesslibRules(), keptGames);
+        return new KeepGame(new ChesslibPgnReader(), new ChesslibRules(), keptGames);
     }
 
     @Bean
@@ -63,6 +65,16 @@ class ChessMovesConfiguration {
     @Bean
     ConsultKeptGamesController consultKeptGamesController(ConsultKeptGames consultKeptGames) {
         return new ConsultKeptGamesController(consultKeptGames);
+    }
+
+    @Bean
+    AddVariation addVariation(KeptGames keptGames) {
+        return new AddVariation(new ChesslibPgnReader(), new ChesslibRules(), keptGames);
+    }
+
+    @Bean
+    AddVariationController addVariationController(AddVariation addVariation) {
+        return new AddVariationController(addVariation);
     }
 
     @Bean

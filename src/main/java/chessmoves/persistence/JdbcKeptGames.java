@@ -6,6 +6,7 @@ import chessmoves.ports.StoredGame;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 public class JdbcKeptGames implements KeptGames {
@@ -28,6 +29,22 @@ public class JdbcKeptGames implements KeptGames {
         return jdbc.sql("SELECT id, pgn FROM game")
                 .query((row, index) -> new StoredGame(new GameId(row.getObject("id", UUID.class)), row.getString("pgn")))
                 .list();
+    }
+
+    @Override
+    public Optional<String> pgnOf(GameId id) {
+        return jdbc.sql("SELECT pgn FROM game WHERE id = :id")
+                .param("id", id.value())
+                .query(String.class)
+                .optional();
+    }
+
+    @Override
+    public void rewrite(GameId id, String pgn) {
+        jdbc.sql("UPDATE game SET pgn = :pgn WHERE id = :id")
+                .param("id", id.value())
+                .param("pgn", pgn)
+                .update();
     }
 
     @Override

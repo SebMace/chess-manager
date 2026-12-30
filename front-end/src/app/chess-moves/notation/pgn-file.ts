@@ -8,7 +8,7 @@ const inFileName = (name: string) => {
 export const pgnFileName = (white: string, black: string) => `${inFileName(white)}_B_${inFileName(black)}_N.pgn`;
 
 /** The value of a tag of a PGN, empty when the PGN does not say it. */
-const tagOf = (pgn: string, name: string) =>
+export const tagOf = (pgn: string, name: string) =>
   new RegExp(`\\[${name} "((?:\\\\.|[^"\\\\])*)"\\]`).exec(pgn)?.[1].replace(/\\(.)/g, '$1') ?? '';
 
 /** The name of the PGN file of a game, taken from the players its tags name. */

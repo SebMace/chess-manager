@@ -30,7 +30,173 @@
       "response": {
         "body": {
           "content": {
+            "id": "5d3c5b0e-6a52-4f3f-9c57-2a1d8c1b7f10",
             "pgn": "1. e4 1-0"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.id": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                }
+              ]
+            },
+            "$.pgn": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          }
+        },
+        "status": 201
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "description": "a kept game to keep again",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "an unfinished game is kept"
+        }
+      ],
+      "request": {
+        "body": {
+          "content": {
+            "black": "Hugo Dubois",
+            "moves": [
+              "e4",
+              "e5"
+            ],
+            "result": "UNKNOWN",
+            "white": "Alice Bernard"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "generators": {
+          "path": {
+            "expression": "/api/games/${gameId}",
+            "type": "ProviderState"
+          }
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "path": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type"
+              }
+            ]
+          }
+        },
+        "method": "PUT",
+        "path": "/api/games/5d3c5b0e-6a52-4f3f-9c57-2a1d8c1b7f10"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "id": "5d3c5b0e-6a52-4f3f-9c57-2a1d8c1b7f10",
+            "pgn": "1. e4 e5 *"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.id": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                }
+              ]
+            },
+            "$.pgn": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "description": "a line proposed instead of a move",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a game of Alice Bernard against Hugo Dubois is kept"
+        }
+      ],
+      "request": {
+        "body": {
+          "content": {
+            "moves": [
+              "d4"
+            ]
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "generators": {
+          "path": {
+            "expression": "/api/games/${gameId}/variations/1",
+            "type": "ProviderState"
+          }
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "path": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type"
+              }
+            ]
+          }
+        },
+        "method": "PUT",
+        "path": "/api/games/5d3c5b0e-6a52-4f3f-9c57-2a1d8c1b7f10/variations/1"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "pgn": "1. e4 (1. d4) 1-0"
           },
           "contentType": "application/json",
           "encoded": false
@@ -52,7 +218,66 @@
             }
           }
         },
-        "status": 201
+        "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "description": "a line that starts with the move played",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a game of Alice Bernard against Hugo Dubois is kept"
+        }
+      ],
+      "request": {
+        "body": {
+          "content": {
+            "moves": [
+              "e4"
+            ]
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "generators": {
+          "path": {
+            "expression": "/api/games/${gameId}/variations/1",
+            "type": "ProviderState"
+          }
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "path": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type"
+              }
+            ]
+          }
+        },
+        "method": "PUT",
+        "path": "/api/games/5d3c5b0e-6a52-4f3f-9c57-2a1d8c1b7f10/variations/1"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "refusal": "same-as-played"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "status": 400
       },
       "type": "Synchronous/HTTP"
     },
@@ -474,6 +699,92 @@
       "type": "Synchronous/HTTP"
     },
     {
+      "description": "a request for the lines proposed on a kept game",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a line is proposed instead of the first move of a kept game"
+        }
+      ],
+      "request": {
+        "generators": {
+          "path": {
+            "expression": "/api/games/${gameId}/variations",
+            "type": "ProviderState"
+          }
+        },
+        "matchingRules": {
+          "path": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type"
+              }
+            ]
+          }
+        },
+        "method": "GET",
+        "path": "/api/games/5d3c5b0e-6a52-4f3f-9c57-2a1d8c1b7f10/variations"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "pgn": "1. e4 (1. d4) 1-0",
+            "variations": [
+              {
+                "insteadOf": 1,
+                "moves": [
+                  {
+                    "position": "rnbqkbnr/pppppppp/8/8/3P4/8/PPP1PPPP/RNBQKBNR b KQkq d3 0 1",
+                    "san": "d4"
+                  }
+                ]
+              }
+            ]
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.pgn": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.variations": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "min": 1
+                }
+              ]
+            },
+            "$.variations[*].moves": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "min": 1
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
       "description": "a request for the members of a club",
       "pending": false,
       "providerStates": [
@@ -535,6 +846,68 @@
           }
         },
         "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "description": "a request to save a game that is already over",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a game of Alice Bernard against Hugo Dubois is kept"
+        }
+      ],
+      "request": {
+        "body": {
+          "content": {
+            "black": "Hugo Dubois",
+            "moves": [
+              "e4"
+            ],
+            "result": "UNKNOWN",
+            "white": "Alice Bernard"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "generators": {
+          "path": {
+            "expression": "/api/games/${gameId}",
+            "type": "ProviderState"
+          }
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "path": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type"
+              }
+            ]
+          }
+        },
+        "method": "PUT",
+        "path": "/api/games/5d3c5b0e-6a52-4f3f-9c57-2a1d8c1b7f10"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "refusal": "game-over"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "status": 409
       },
       "type": "Synchronous/HTTP"
     },

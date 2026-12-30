@@ -1,5 +1,6 @@
 package acceptance.steps;
 
+import chessmoves.chesslib.ChesslibPgnReader;
 import chessmoves.chesslib.ChesslibRules;
 import chessmoves.deletegame.DeleteGame;
 import chessmoves.domain.GameResult;
@@ -20,7 +21,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 public class KeptGamesSteps {
     private final InMemoryKeptGames keptGames = new InMemoryKeptGames();
-    private final KeepGame keepGame = new KeepGame(new ChesslibRules(), keptGames);
+    private final KeepGame keepGame = new KeepGame(new ChesslibPgnReader(), new ChesslibRules(), keptGames);
     private final ConsultKeptGames consultKeptGames = new ConsultKeptGames(keptGames);
     private final DeleteGame deleteGame = new DeleteGame(keptGames);
     private List<ListedGame> consulted = List.of();

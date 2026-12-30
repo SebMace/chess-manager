@@ -19,7 +19,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class KeepGameTests {
     private final InMemoryKeptGames keptGames = new InMemoryKeptGames();
-    private final KeepGame keepGame = new KeepGame(new ChesslibRules(), keptGames);
+    private final KeepGame keepGame = new KeepGame(new ChesslibPgnReader(), new ChesslibRules(), keptGames);
 
     private static List<Move> moves(String sans) {
         return Arrays.stream(sans.split(" ")).map(Move::new).toList();
@@ -93,5 +93,59 @@ class KeepGameTests {
                 () -> keepGame.keep(moves("e5"), new Players("A", "B"), GameResult.UNKNOWN));
 
         assertTrue(keptGames.all().isEmpty());
+    }
+
+    private final Players players = new Players("A", "B");
+
+    @Test
+    void keeps_an_unfinished_game_again_under_the_same_identity() {
+        GameId id = keepGame.keep(moves("e4"), players, GameResult.UNKNOWN).id();
+
+        KeptGame again = keepGame.keepAgain(id, moves("e4 e5"), players, GameResult.DRAW).orElseThrow();
+
+        assertEquals(id, again.id());
+        assertEquals(1, keptGames.all().size());
+        assertEquals(again.pgn(), pgnOf(id));
+        assertTrue(again.pgn().endsWith("1. e4 e5 1/2-1/2\n"));
+    }
+
+    @Test
+    void keeps_the_variations_of_the_moves_that_stay() {
+        GameId id = GameId.random();
+        keptGames.keep(id, keptPgn("1. e4 (1. d4) 1... e5 2. Nf3 (2. Bc4) *"));
+
+        String again = keepGame.keepAgain(id, moves("e4 e5 Nc3 Nc6"), players, GameResult.UNKNOWN).orElseThrow().pgn();
+
+        assertTrue(again.endsWith("1. e4 (1. d4) 1... e5 2. Nc3 Nc6 *\n"), again);
+    }
+
+    @Test
+    void does_not_write_over_a_game_that_is_over() {
+        KeptGame over = keepGame.keep(moves("e4 e5"), players, GameResult.WHITE_WINS);
+
+        assertThrows(GameAlreadyOver.class,
+                () -> keepGame.keepAgain(over.id(), moves("e4"), players, GameResult.UNKNOWN));
+
+        assertEquals(over.pgn(), pgnOf(over.id()));
+    }
+
+    @Test
+    void keeps_nothing_again_of_a_game_that_is_not_kept() {
+        assertTrue(keepGame.keepAgain(GameId.random(), moves("e4"), players, GameResult.UNKNOWN).isEmpty());
+        assertTrue(keptGames.all().isEmpty());
+    }
+
+    private static String keptPgn(String movetext) {
+        return """
+                [Event "?"]
+                [Site "?"]
+                [Date "????.??.??"]
+                [Round "?"]
+                [White "A"]
+                [Black "B"]
+                [Result "*"]
+
+                %s
+                """.formatted(movetext);
     }
 }

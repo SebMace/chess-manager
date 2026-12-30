@@ -5,6 +5,7 @@ import chessmoves.domain.Move;
 import chessmoves.domain.Position;
 import chessmoves.ports.PgnReader;
 import chessmoves.ports.RecordedGame;
+import chessmoves.ports.RecordedVariation;
 import chessmoves.ports.UnreadablePgn;
 import com.github.bhlangonijr.chesslib.game.Game;
 import com.github.bhlangonijr.chesslib.pgn.PgnHolder;
@@ -29,6 +30,11 @@ public class ChesslibPgnReader implements PgnReader {
         } catch (Exception unreadable) {
             throw new UnreadablePgn("The PGN cannot be read: " + unreadable.getMessage());
         }
+    }
+
+    @Override
+    public List<RecordedVariation> variationsOf(String pgn) {
+        return ProposedLines.of(pgn);
     }
 
     private static Game onlyGameOf(String pgn) {

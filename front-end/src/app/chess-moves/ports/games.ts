@@ -44,6 +44,12 @@ export interface GameToKeep {
   result: GameResult;
 }
 
+/** A game once kept: its identity and the PGN that was kept. */
+export interface Kept {
+  id: string;
+  pgn: string;
+}
+
 /** A game found in the list of those kept, with the PGN that replays it. */
 export interface KeptGame {
   id: string;
@@ -53,14 +59,36 @@ export interface KeptGame {
   pgn: string;
 }
 
+/** A line proposed instead of a move of a game, that move named by its place among the half-moves, from 1. */
+export interface Variation {
+  insteadOf: number;
+  moves: PlayedMove[];
+}
+
+/** The lines proposed on a kept game, with the PGN that keeps them. */
+export interface ProposedVariations {
+  pgn: string;
+  variations: Variation[];
+}
+
+/** What comes of a line proposed on a kept game: the PGN that now keeps it, or why it is not kept. */
+export type Proposal = { kind: 'kept'; pgn: string } | { kind: 'same-as-played' };
+
 /** Port: the games. */
 export abstract class Games {
   abstract replay(pgn: string): Observable<Replay>;
   abstract enter(moves: string[], move: BoardMove): Observable<Entry>;
   /** Moves the only piece that can go to the square chosen. */
   abstract enterTo(moves: string[], to: string, promotion: Promotion): Observable<Entry>;
-  /** Keeps the game and answers with the PGN kept. */
-  abstract keep(game: GameToKeep): Observable<string>;
+  abstract keep(game: GameToKeep): Observable<Kept>;
+  /** Writes over a game already kept, which keeps its identity. */
+  abstract keepAgain(id: string, game: GameToKeep): Observable<Kept>;
   abstract kept(): Observable<KeptGame[]>;
   abstract delete(id: string): Observable<null>;
+  abstract variationsOf(id: string): Observable<ProposedVariations>;
+  /** Keeps the line proposed instead of a move of a kept game; a line without a move withdraws it. */
+  abstract propose(id: string, insteadOf: number, moves: string[]): Observable<Proposal>;
 }
+
+/** The game to write over has a result: it is finished, and stays as it was kept. */
+export class GameAlreadyOver extends Error {}

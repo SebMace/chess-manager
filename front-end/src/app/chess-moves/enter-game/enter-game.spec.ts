@@ -1,9 +1,10 @@
-import { Component, input, output } from '@angular/core';
+import { Location } from '@angular/common';
+import { Component, Provider, input, output } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { NEVER, Observable, of, throwError } from 'rxjs';
+import { NEVER, Observable, Subject, of, throwError } from 'rxjs';
 import { EnterGame } from './enter-game';
 import { ChessBoard, Orientation, SquaresMove } from '../board/chess-board';
-import { BoardMove, Entry, GameToKeep, Games } from '../ports/games';
+import { BoardMove, Entry, GameAlreadyOver, GameToKeep, Games, ProposedVariations, Replay } from '../ports/games';
 
 /** Stands for the drawing of the board, which needs a real browser. */
 @Component({ selector: 'app-chess-board', template: '' })
@@ -29,27 +30,45 @@ describe('EnterGame', () => {
   let fixture: ComponentFixture<EnterGame>;
   let page: HTMLElement;
   let answer: Observable<Entry>;
+  let replayed: Observable<Replay>;
   let asked: [string[], BoardMove][];
   let chosen: [string[], string, string][];
   let kept: GameToKeep[];
-  let keeping: Observable<string>;
+  let keeping: Observable<{ id: string; pgn: string }>;
+  let keptAgain: [string, GameToKeep][];
+  let stored: Observable<ProposedVariations>;
+  let read: string[];
+  let replayedPgns: string[];
+  let replacedStates: [string, unknown][];
 
-  beforeEach(async () => {
-    asked = [];
-    chosen = [];
-    kept = [];
-    keeping = of(PGN);
+  const configure = (extra: Provider[] = []) => {
     TestBed.configureTestingModule({
-      providers: [{
+      providers: [...extra, {
         provide: Games,
         useValue: {
           enter: (moves: string[], move: BoardMove) => (asked.push([moves, move]), answer),
           enterTo: (moves: string[], to: string, promotion: string) => (chosen.push([moves, to, promotion]), answer),
           keep: (game: GameToKeep) => (kept.push(game), keeping),
+          keepAgain: (id: string, game: GameToKeep) => (keptAgain.push([id, game]), keeping),
+          variationsOf: (id: string) => (read.push(id), stored),
+          replay: (pgn: string) => (replayedPgns.push(pgn), replayed),
         },
       }],
     });
     TestBed.overrideComponent(EnterGame, { remove: { imports: [ChessBoard] }, add: { imports: [DrawnBoard] } });
+  };
+
+  beforeEach(async () => {
+    asked = [];
+    chosen = [];
+    kept = [];
+    keptAgain = [];
+    read = [];
+    replayedPgns = [];
+    replacedStates = [];
+    keeping = of({ id: 'g1', pgn: PGN });
+    replayed = of<Replay>({ kind: 'replayed', game: { startingPosition: START, moves: [E4, E5] }, result: 'UNKNOWN' });
+    configure();
     fixture = TestBed.createComponent(EnterGame);
     page = fixture.nativeElement;
     await fixture.whenStable();
@@ -91,16 +110,6 @@ describe('EnterGame', () => {
     ]);
     expect(board().position()).toBe(AFTER_E5);
     expect(page.querySelector('ol')!.textContent).toContain('e5');
-  });
-
-  it('takes back the last move only', async () => {
-    await enterTwoMoves();
-
-    await press('Annuler le dernier coup');
-
-    expect(board().position()).toBe(AFTER_E4);
-    expect(page.querySelector('ol')!.textContent).not.toContain('e5');
-    expect(page.textContent).toContain('Aux noirs de jouer');
   });
 
   it('goes back to the starting position to start over, and accepts a new game', async () => {
@@ -156,11 +165,89 @@ describe('EnterGame', () => {
     expect(listed().length).toBe(2);
   });
 
+  it('shows the position after the move clicked in the list', async () => {
+    await enterTwoMoves();
+
+    await press('e4');
+
+    expect(board().position()).toBe(AFTER_E4);
+    expect(page.querySelector('.moves [aria-current="step"]')!.textContent!.trim()).toBe('e4');
+  });
+
+  const question = () => page.querySelector('[role="alertdialog"]')?.textContent!.replace(/\s+/g, ' ');
+
+  const doubleClick = async (name: string) => {
+    Array.from(page.querySelectorAll('.moves button'))
+      .find((candidate) => candidate.textContent!.trim() === name)!
+      .dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+    await fixture.whenStable();
+  };
+  const NOT_WHILE_ENTERING = 'Les variantes s\'ajoutent à une partie terminée et conservée';
+
+  it('tells that variations wait for the game to be kept, on a double-click on a move', async () => {
+    await enterTwoMoves();
+
+    await doubleClick('e4');
+
+    expect(page.querySelector('[role="alert"]')!.textContent).toContain(NOT_WHILE_ENTERING);
+  });
+
+  it.each<[string, () => Promise<void>]>([
+    ['the player walks through the game', () => press('Coup précédent')],
+    ['another move is played', () => move('g1', 'f3', entered(E4, E5, D4))],
+  ])('takes the message about variations away once %s', async (_, act) => {
+    await enterTwoMoves();
+    await doubleClick('e4');
+
+    await act();
+
+    expect(page.textContent).not.toContain(NOT_WHILE_ENTERING);
+  });
+
+  it('warns before another move replaces what followed', async () => {
+    await enterTwoMoves();
+    await press('Début');
+    const drawn = board().redraw();
+
+    await move('d2', 'd4', entered(D4));
+
+    expect(question()).toContain('Remplacer les coups suivants ?');
+    expect(question()).toContain('Les variantes se feront une fois la partie terminée.');
+    expect(listed()).toEqual(['1.e4', '1...e5']);
+    expect(board().position()).toBe(START);
+    expect(board().movable()).toBe(false);
+    expect(board().redraw()).toBeGreaterThan(drawn);
+  });
+
+  it('keeps the game as it was when the replacement is given up', async () => {
+    await enterTwoMoves();
+    await press('Début');
+    await move('d2', 'd4', entered(D4));
+
+    await press('Annuler');
+
+    expect(question()).toBeUndefined();
+    expect(listed()).toEqual(['1.e4', '1...e5']);
+    expect(board().movable()).toBe(true);
+  });
+
+  it('forgets the replacement asked when the player walks through the game', async () => {
+    await enterTwoMoves();
+    await press('Début');
+    await move('d2', 'd4', entered(D4));
+
+    await press('Coup suivant');
+
+    expect(question()).toBeUndefined();
+    expect(listed()).toEqual(['1.e4', '1...e5']);
+  });
+
   it('replaces what followed with another move played from an earlier position', async () => {
     await enterTwoMoves();
     await press('Début');
-
     await move('d2', 'd4', entered(D4));
+
+    await press('Remplacer');
 
     expect(asked.at(-1)![0]).toEqual([]);
     expect(board().position()).toBe(D4.position);
@@ -263,28 +350,46 @@ describe('EnterGame', () => {
     expect(button('Fin de partie')).toBeUndefined();
 
     await move('e2', 'e4', entered(E4));
-    expect(page.querySelector('form')).toBeNull();
+    expect(page.querySelector('select')).toBeNull();
     await endGame();
 
-    expect(page.querySelector('form')).not.toBeNull();
+    expect(page.querySelector('select')).not.toBeNull();
     expect(page.textContent).toContain('Partie terminée.');
     expect(board().movable()).toBe(false);
     expect(button('Fin de partie')).toBeUndefined();
   });
 
-  it('reopens a game over when its last move is taken back, and keeps the names of its players', async () => {
+  it('leaves no other way than the arrows to take a move back', () => {
+    expect(button('Annuler le dernier coup')).toBeUndefined();
+  });
+
+  it('reopens a game over when an earlier move is replaced, and keeps the names of its players', async () => {
     await enterTwoMoves();
     await endGame();
     await type('Blancs', 'Alice Bernard');
     await type('Résultat', 'DRAW');
 
-    await press('Annuler le dernier coup');
-
-    expect(page.querySelector('form')).toBeNull();
+    await press('Coup précédent');
     expect(board().movable()).toBe(true);
+    await move('d7', 'd5', entered(E4, D4));
+    await press('Remplacer');
+
+    expect(page.querySelector('select')).toBeNull();
+    expect(listed()).toEqual(['1.e4', '1...d4']);
     await endGame();
     expect(page.querySelector<HTMLInputElement>('form input')!.value).toBe('Alice Bernard');
     expect(page.querySelector<HTMLSelectElement>('select')!.value).toBe('');
+  });
+
+  it('reopens a game ended by mistake when a move of it is played again', async () => {
+    await enterTwoMoves();
+    await endGame();
+
+    await press('Coup précédent');
+    await move('e7', 'e5', entered(E4, E5));
+
+    expect(page.querySelector('select')).toBeNull();
+    expect(board().movable()).toBe(true);
   });
 
   it('asks for the result of the game before keeping it', async () => {
@@ -314,7 +419,7 @@ describe('EnterGame', () => {
   const entryTools = () => [
     ...page.querySelectorAll<HTMLInputElement | HTMLSelectElement>('form input, form select'),
     ...Array.from(page.querySelectorAll('button'))
-      .filter((button) => ['Annuler le dernier coup', 'Conserver la partie'].includes(button.textContent!.trim())),
+      .filter((button) => ['Conserver la partie'].includes(button.textContent!.trim())),
   ];
 
   it('freezes the entry of a game kept, which can still be turned around', async () => {
@@ -323,7 +428,7 @@ describe('EnterGame', () => {
     await keepGame();
 
     expect(board().movable()).toBe(false);
-    expect(entryTools().map((tool) => tool.disabled)).toEqual([true, true, true, true, true]);
+    expect(entryTools().map((tool) => tool.disabled)).toEqual([true, true, true, true]);
     await press('Retourner');
     expect(board().orientation()).toBe('black');
   });
@@ -415,13 +520,15 @@ describe('EnterGame', () => {
     expect(keepButton()!.disabled).toBe(false);
   });
 
-  it('lets the checkmate be taken back, when an earlier move was entered wrong', async () => {
+  it('lets a checkmate entered wrong be replaced from the move before', async () => {
     await move('d8', 'h4', mateBy(4));
 
-    await press('Annuler le dernier coup');
-
+    await press('Coup précédent');
     expect(board().movable()).toBe(true);
-    expect(page.querySelector('form')).toBeNull();
+    await move('d8', 'e7', entered(E4, E4, E4, E5));
+    await press('Remplacer');
+
+    expect(page.querySelector('select')).toBeNull();
     expect(page.textContent).not.toContain('Échec et mat');
   });
 
@@ -463,5 +570,159 @@ describe('EnterGame', () => {
     await keepGame();
 
     expect(download()!.getAttribute('download')).toBe(file);
+  });
+
+  it('saves provisionally a game still going on, with an unknown result', async () => {
+    expect(button('Sauvegarde provisoire')).toBeUndefined();
+    await enterTwoMoves();
+    await type('Blancs', 'Alice Bernard');
+
+    await press('Sauvegarde provisoire');
+
+    expect(kept).toEqual([{ moves: ['e4', 'e5'], white: 'Alice Bernard', black: '', result: 'UNKNOWN' }]);
+    expect(page.textContent).toContain('La partie est sauvegardée provisoirement.');
+    expect(board().movable()).toBe(true);
+  });
+
+  it('keeps the same game again after a provisional save', async () => {
+    await move('e2', 'e4', entered(E4));
+    await press('Sauvegarde provisoire');
+
+    await move('e7', 'e5', entered(E4, E5));
+    expect(page.textContent).not.toContain('sauvegardée provisoirement');
+    await keepGame();
+
+    expect(kept.length).toBe(1);
+    expect(keptAgain).toEqual([['g1', { moves: ['e4', 'e5'], white: '', black: '', result: 'WHITE_WINS' }]]);
+    expect(page.textContent).toContain('La partie a été conservée.');
+  });
+
+  it('saves and ends the game only once the move being written down is there', async () => {
+    await move('e2', 'e4', entered(E4));
+    const late = new Subject<Entry>();
+    await move('e7', 'e5', late);
+    const offered = () => ['Sauvegarde provisoire', 'Fin de partie'].filter((name) => !button(name)!.disabled);
+    expect(offered()).toEqual([]);
+
+    late.next({ kind: 'entered', game: { startingPosition: START, moves: [E4, E5] } });
+    await fixture.whenStable();
+
+    expect(offered()).toEqual(['Sauvegarde provisoire', 'Fin de partie']);
+  });
+
+  it('forgets a move answered after a new game is started', async () => {
+    const late = new Subject<Entry>();
+    await move('e2', 'e4', late);
+
+    await press('Nouvelle partie');
+    late.next({ kind: 'entered', game: { startingPosition: START, moves: [E4] } });
+    await fixture.whenStable();
+    expect(board().position()).toBe(START);
+
+    await move('e2', 'e4', entered(E4));
+    expect(board().position()).toBe(AFTER_E4);
+  });
+
+  it('tells that a game finished elsewhere was not written over', async () => {
+    await move('e2', 'e4', entered(E4));
+    await press('Sauvegarde provisoire');
+    await move('e7', 'e5', entered(E4, E5));
+    keeping = throwError(() => new GameAlreadyOver());
+
+    await press('Sauvegarde provisoire');
+
+    expect(page.textContent).toContain('Cette partie est déjà terminée : elle n\'a pas été modifiée.');
+    expect(page.textContent).not.toContain('Réessayez');
+  });
+
+  it('keeps a new game apart from the one saved before', async () => {
+    await move('e2', 'e4', entered(E4));
+    await press('Sauvegarde provisoire');
+
+    await press('Nouvelle partie');
+    await move('e2', 'e4', entered(E4));
+    await press('Sauvegarde provisoire');
+
+    expect(kept.length).toBe(2);
+    expect(keptAgain).toEqual([]);
+  });
+
+  /** The names written above and below the board, in the order of the page. */
+  const aroundTheBoard = () => Array.from(page.querySelectorAll('.board .player, .board app-chess-board'),
+    (element) => element.tagName === 'APP-CHESS-BOARD' ? 'board' : element.textContent!.trim());
+
+  it('names each player on their side of the board as soon as the name is given', async () => {
+    await move('e2', 'e4', entered(E4));
+    expect(aroundTheBoard()).toEqual(['board']);
+
+    await type('Blancs', 'Alice Bernard');
+    await type('Noirs', 'Hugo Dubois');
+    expect(aroundTheBoard()).toEqual(['Hugo Dubois (noirs)', 'board', 'Alice Bernard (blancs)']);
+
+    await press('Retourner');
+    expect(aroundTheBoard()).toEqual(['Alice Bernard (blancs)', 'board', 'Hugo Dubois (noirs)']);
+  });
+
+  const UNFINISHED = '[White "Alice Bernard"]\n[Black "?"]\n[Result "*"]\n\n1. e4 e5 *\n';
+
+  /** Opens the screen as « Reprendre » does, or as a reload of it: the browser kept what it was opened with. */
+  const takeUp = async (state: object, read: Observable<ProposedVariations>) => {
+    TestBed.resetTestingModule();
+    stored = read;
+    configure([{ provide: Location, useValue: {
+      getState: () => state,
+      path: () => '/games/enter',
+      replaceState: (path: string, query: string, then: unknown) => replacedStates.push([path, then]),
+    } }]);
+    fixture = TestBed.createComponent(EnterGame);
+    page = fixture.nativeElement;
+    await fixture.whenStable();
+  };
+
+  it('takes up again a game saved provisionally, as it is kept now', async () => {
+    await takeUp({ id: 'g7', pgn: 'PGN saved before the last moves' }, of({ pgn: UNFINISHED, variations: [] }));
+
+    expect(read).toEqual(['g7']);
+    expect(replayedPgns).toEqual([UNFINISHED]);
+    expect(board().position()).toBe(AFTER_E5);
+    expect(aroundTheBoard()).toEqual(['board', 'Alice Bernard (blancs)']);
+    await press('Sauvegarde provisoire');
+
+    expect(keptAgain).toEqual([['g7', { moves: ['e4', 'e5'], white: 'Alice Bernard', black: '', result: 'UNKNOWN' }]]);
+  });
+
+  it('does not take up a game finished since', async () => {
+    replayed = of<Replay>({ kind: 'replayed', game: { startingPosition: START, moves: [E4] }, result: 'DRAW' });
+
+    await takeUp({ id: 'g7' }, of({ pgn: 'PGN', variations: [] }));
+
+    expect(page.textContent).toContain('Cette partie est déjà terminée : elle n\'a pas été modifiée.');
+    expect(board().position()).toBe(START);
+  });
+
+  it('tells that the game cannot be taken up when it cannot be read', async () => {
+    await takeUp({ id: 'g7' }, throwError(() => new Error('down')));
+
+    expect(page.textContent).toContain('La partie n\'a pas pu être reprise.');
+  });
+
+  it('does not bring back the game taken up once a new one is started, even after a reload', async () => {
+    await takeUp({ id: 'g7' }, of({ pgn: UNFINISHED, variations: [] }));
+
+    await press('Nouvelle partie');
+
+    expect(replacedStates).toEqual([['/games/enter', {}]]);
+  });
+
+  it('leaves a new game alone when the one being taken up arrives late', async () => {
+    const late = new Subject<ProposedVariations>();
+    await takeUp({ id: 'g7' }, late);
+
+    await press('Nouvelle partie');
+    late.next({ pgn: UNFINISHED, variations: [] });
+    await fixture.whenStable();
+
+    expect(board().position()).toBe(START);
+    expect(board().movable()).toBe(true);
   });
 });

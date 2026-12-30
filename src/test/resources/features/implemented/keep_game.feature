@@ -15,3 +15,16 @@ Feature: Keep a game
     Given the player has entered the moves "e4"
     When the player keeps the game without naming the players, its result unknown
     Then the kept game of unknown players reads "1. e4 *"
+
+  @acceptance
+  Scenario: A game saved for later is taken up again and finished
+    Given a game still going on is saved with the moves "e4 e5"
+    When the player finishes it with the moves "e4 e5 Nf3", won by white
+    Then the only kept game reads "1. e4 e5 2. Nf3 1-0"
+
+  @acceptance
+  Scenario: A game that is over is not written over
+    Given the player has kept a game won by white with the moves "e4 e5"
+    When the player saves "e4" for later over it
+    Then the player is told that the game is already over
+    And the only kept game reads "1. e4 e5 1-0"

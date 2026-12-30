@@ -12,6 +12,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
 import java.util.List;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
@@ -41,6 +42,18 @@ class JdbcKeptGamesTests {
                 .param("id", id.value())
                 .query(String.class)
                 .single());
+    }
+
+    @Test
+    void reads_a_kept_game_and_writes_it_anew_under_the_same_identifier() {
+        JdbcKeptGames keptGames = new JdbcKeptGames(jdbc);
+        GameId id = GameId.random();
+        keptGames.keep(id, "1. e4 *");
+
+        keptGames.rewrite(id, "1. e4 (1. d4) *");
+
+        assertEquals(Optional.of("1. e4 (1. d4) *"), keptGames.pgnOf(id));
+        assertEquals(Optional.empty(), keptGames.pgnOf(GameId.random()));
     }
 
     @Test

@@ -2,13 +2,17 @@ package chessmoves.domain;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.SortedMap;
 import java.util.StringJoiner;
+import java.util.TreeMap;
 
 /** A game: the position it starts from and the moves played since. */
 public final class Game {
     private final Position startingPosition;
     private final List<PlayedMove> playedMoves = new ArrayList<>();
+    private final SortedMap<Integer, Variation> variations = new TreeMap<>();
 
     private Game(Position startingPosition) {
         this.startingPosition = startingPosition;
@@ -28,6 +32,34 @@ public final class Game {
 
     public void play(Move move, ChessRules rules) {
         playedMoves.add(new PlayedMove(move, rules.positionAfter(currentPosition(), move)));
+    }
+
+    /**
+     * Proposes a line instead of a move of the game, in place of the one proposed before for that move. A line
+     * without a move withdraws the proposal.
+     */
+    public void propose(List<Move> line, int insteadOfMove, ChessRules rules) {
+        if (insteadOfMove < 1 || insteadOfMove > playedMoves.size()) {
+            throw new IllegalArgumentException("The game has no half-move " + insteadOfMove);
+        }
+        if (line.isEmpty()) {
+            variations.remove(insteadOfMove);
+            return;
+        }
+        Position position = positionBefore(insteadOfMove);
+        if (line.getFirst().equals(playedMoves.get(insteadOfMove - 1).move())) {
+            throw new SameAsPlayedMove(position, line.getFirst());
+        }
+        List<PlayedMove> proposed = new ArrayList<>();
+        for (Move move : line) {
+            position = rules.positionAfter(position, move);
+            proposed.add(new PlayedMove(move, position));
+        }
+        variations.put(insteadOfMove, new Variation(insteadOfMove, List.copyOf(proposed)));
+    }
+
+    public List<Variation> variations() {
+        return List.copyOf(variations.values());
     }
 
     public void playOnBoard(BoardMove move, ChessRules rules) {
@@ -68,17 +100,34 @@ public final class Game {
         return Optional.of(currentPosition().whiteToMove() ? GameResult.BLACK_WINS : GameResult.WHITE_WINS);
     }
 
-    /** A score sheet numbers each move of white; black's answer follows without repeating the number. */
     private String movetext(GameResult result) {
-        StringJoiner movetext = new StringJoiner(" ");
-        Position before = startingPosition;
-        for (PlayedMove played : playedMoves) {
-            movetext.add(before.whiteToMove() || before == startingPosition
-                    ? before.numbered(played.move())
-                    : played.move().san());
+        String moves = line(startingPosition, playedMoves, variations);
+        return moves.isEmpty() ? result.written() : moves + " " + result.written();
+    }
+
+    /**
+     * A score sheet numbers each move of white; black's answer follows without repeating the number, unless a
+     * proposed line came between. Each proposed line stands in parentheses after the move it replaces.
+     */
+    private static String line(Position from, List<PlayedMove> moves, Map<Integer, Variation> proposals) {
+        StringJoiner line = new StringJoiner(" ");
+        Position before = from;
+        boolean numberNext = true;
+        for (int index = 0; index < moves.size(); index++) {
+            PlayedMove played = moves.get(index);
+            line.add(numberNext || before.whiteToMove() ? before.numbered(played.move()) : played.move().san());
+            Variation proposal = proposals.get(index + 1);
+            if (proposal != null) {
+                line.add("(" + line(before, proposal.moves(), Map.of()) + ")");
+            }
+            numberNext = proposal != null;
             before = played.position();
         }
-        return movetext.add(result.written()).toString();
+        return line.toString();
+    }
+
+    private Position positionBefore(int move) {
+        return move == 1 ? startingPosition : playedMoves.get(move - 2).position();
     }
 
     private Position currentPosition() {

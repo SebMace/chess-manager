@@ -24,6 +24,9 @@ const RESULTS: Record<GameResult, string> = { WHITE_WINS: '1-0', BLACK_WINS: '0-
           @for (game of list; track game.id) {
             <li>
               <span class="players">{{ game.white }} – {{ game.black }} <span class="number">{{ results[game.result] }}</span></span>
+              @if (game.result === 'UNKNOWN') {
+                <button matButton="filled" type="button" (click)="takeUp(game)">Reprendre</button>
+              }
               <button matButton="tonal" type="button" (click)="consult(game)">Consulter</button>
               <button matButton="outlined" type="button" (click)="askToDelete(game)">Supprimer</button>
             </li>
@@ -69,7 +72,12 @@ export class KeptGames {
   }
 
   protected consult(game: KeptGame): void {
-    this.router.navigate(['/games/consult'], { state: { pgn: game.pgn } });
+    this.router.navigate(['/games/consult'], { state: { pgn: game.pgn, id: game.id } });
+  }
+
+  /** Goes on entering an unfinished game, which the screen reads again: the browser keeps what it is opened with. */
+  protected takeUp({ id }: KeptGame): void {
+    this.router.navigate(['/games/enter'], { state: { id } });
   }
 
   protected askToDelete(game: KeptGame): void {

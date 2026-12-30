@@ -74,7 +74,17 @@ describe('KeptGames', () => {
 
     await press('Consulter', rows()[0]);
 
-    expect(navigate).toHaveBeenCalledWith(['/games/consult'], { state: { pgn: 'PGN A' } });
+    expect(navigate).toHaveBeenCalledWith(['/games/consult'], { state: { pgn: 'PGN A', id: 'a' } });
+  });
+
+  it('takes up again an unfinished game only', async () => {
+    await open();
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    expect(rows()[0].textContent).not.toContain('Reprendre');
+
+    await press('Reprendre', rows()[1]);
+
+    expect(navigate).toHaveBeenCalledWith(['/games/enter'], { state: { id: 'b' } });
   });
 
   it.each([
