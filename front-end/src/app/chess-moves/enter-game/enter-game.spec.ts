@@ -597,6 +597,32 @@ describe('EnterGame', () => {
     expect(page.textContent).toContain('La partie a été conservée.');
   });
 
+  it('saves and ends the game only once the move being written down is there', async () => {
+    await move('e2', 'e4', entered(E4));
+    const late = new Subject<Entry>();
+    await move('e7', 'e5', late);
+    const offered = () => ['Sauvegarde provisoire', 'Fin de partie'].filter((name) => !button(name)!.disabled);
+    expect(offered()).toEqual([]);
+
+    late.next({ kind: 'entered', game: { startingPosition: START, moves: [E4, E5] } });
+    await fixture.whenStable();
+
+    expect(offered()).toEqual(['Sauvegarde provisoire', 'Fin de partie']);
+  });
+
+  it('forgets a move answered after a new game is started', async () => {
+    const late = new Subject<Entry>();
+    await move('e2', 'e4', late);
+
+    await press('Nouvelle partie');
+    late.next({ kind: 'entered', game: { startingPosition: START, moves: [E4] } });
+    await fixture.whenStable();
+    expect(board().position()).toBe(START);
+
+    await move('e2', 'e4', entered(E4));
+    expect(board().position()).toBe(AFTER_E4);
+  });
+
   it('tells that a game finished elsewhere was not written over', async () => {
     await move('e2', 'e4', entered(E4));
     await press('Sauvegarde provisoire');

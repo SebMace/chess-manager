@@ -1,5 +1,5 @@
 import { signal } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, Subscription } from 'rxjs';
 import { SquaresMove } from '../board/chess-board';
 import { Entry, Games, PlayedMove, Promotion } from '../ports/games';
 
@@ -23,7 +23,9 @@ export class BoardEntry {
   readonly promoting = signal<((promotion: Promotion) => Observable<Entry>) | undefined>(undefined);
   /** Changes when the pieces have to be drawn again where the position says. */
   readonly redraw = signal(0);
-  private waiting = false;
+  /** A move is on its way to being written down. */
+  readonly waiting = signal(false);
+  private asked?: Subscription;
 
   /**
    * @param lineSoFar the moves already played, in algebraic notation, up to the position on the board
@@ -47,7 +49,10 @@ export class BoardEntry {
     this.enter(this.promoting()!, promotion);
   }
 
+  /** Gives up the move not written down yet: its answer would belong to a board the player has left. */
   forgetPending(): void {
+    this.asked?.unsubscribe();
+    this.waiting.set(false);
     this.notice.set('none');
     this.promoting.set(undefined);
     // A piece may stand where the player put it without the game holding that move.
@@ -56,20 +61,20 @@ export class BoardEntry {
 
   private enter(ask: (promotion: Promotion) => Observable<Entry>, promotion: Promotion = 'NONE'): void {
     // One move at a time: a second one would be written after a game that does not hold the first yet.
-    if (this.waiting) return;
-    this.waiting = true;
+    if (this.waiting()) return;
+    this.waiting.set(true);
     this.notice.set('none');
     this.promoting.set(undefined);
-    ask(promotion).subscribe({
+    this.asked = ask(promotion).subscribe({
       next: (entry) => {
-        this.waiting = false;
+        this.waiting.set(false);
         if (entry.kind === 'entered') {
           this.written(entry.game.moves);
         } else if (entry.kind === 'promotion-required') this.promoting.set(ask);
         else this.refuse(entry.kind === 'no-piece' ? 'none' : entry.kind);
       },
       error: () => {
-        this.waiting = false;
+        this.waiting.set(false);
         this.refuse('failed');
       },
     });

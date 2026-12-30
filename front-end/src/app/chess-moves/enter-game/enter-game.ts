@@ -65,10 +65,10 @@ type Keeping = 'ready' | 'keeping' | 'saved' | 'kept' | 'failed' | 'already-over
           <div class="controls">
             <button matButton="outlined" type="button" (click)="startOver()">Nouvelle partie</button>
             @if (writtenMoves().length && !over()) {
-              <button matButton="outlined" type="button" [disabled]="frozen()" (click)="saveProvisionally()">
+              <button matButton="outlined" type="button" [disabled]="frozen() || entry.waiting()" (click)="saveProvisionally()">
                 Sauvegarde provisoire
               </button>
-              <button matButton="filled" type="button" (click)="endGame()">Fin de partie</button>
+              <button matButton="filled" type="button" [disabled]="entry.waiting()" (click)="endGame()">Fin de partie</button>
             }
           </div>
           <p aria-live="polite">{{ sideToMove() }}</p>
@@ -111,7 +111,7 @@ type Keeping = 'ready' | 'keeping' | 'saved' | 'kept' | 'failed' | 'already-over
           </div>
           @if (over()) {
             <div class="actions">
-              <button matButton="filled" type="submit" [disabled]="frozen() || !result()">Conserver la partie</button>
+              <button matButton="filled" type="submit" [disabled]="frozen() || entry.waiting() || !result()">Conserver la partie</button>
             </div>
           }
         </form>

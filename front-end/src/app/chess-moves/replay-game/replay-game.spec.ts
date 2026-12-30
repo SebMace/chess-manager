@@ -1,10 +1,10 @@
 import { Component, input, output } from '@angular/core';
 import { Location } from '@angular/common';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { NEVER, Observable, of, throwError } from 'rxjs';
+import { NEVER, Observable, Subject, of, throwError } from 'rxjs';
 import { ReplayGame } from './replay-game';
 import { ChessBoard, Orientation, SquaresMove } from '../board/chess-board';
-import { BoardMove, GameResult, Games, ProposedVariations, Replay } from '../ports/games';
+import { BoardMove, Entry, GameResult, Games, ProposedVariations, Replay } from '../ports/games';
 
 /** Stands for the drawing of the board, which needs a real browser. */
 @Component({ selector: 'app-chess-board', template: '' })
@@ -460,6 +460,28 @@ describe('ReplayGame', () => {
     expect(alerts()).toContain('Ce coup est illégal.');
     expect(board()!.redraw()).toBeGreaterThan(redrawn);
     expect(proposedLine()).toBeUndefined();
+  });
+
+  it.each<[string, () => Promise<void>]>([
+    ['back to the game', () => press('Revenir à la partie')],
+    ['on to another line', () => doubleClick('Cf3')],
+  ])('forgets a move answered after the player has gone %s', async (_, leave) => {
+    const proposed: unknown[] = [];
+    const late = new Subject<Entry>();
+    await consultKept({
+      variationsOf: () => of(D5),
+      enter: () => late,
+      propose: (...line) => (proposed.push(line), of({ kind: 'kept', pgn: D5.pgn })),
+    });
+    await doubleClick('Cf6');
+    board()!.moved.emit({ from: 'c2', to: 'c4' });
+
+    await leave();
+    late.next({ kind: 'entered', game: { startingPosition: START, moves: [{ san: 'c4', position: AFTER_C4 }] } });
+    await fixture.whenStable();
+
+    expect(proposed).toEqual([]);
+    expect(proposedLine()).toBe('(1...d5)');
   });
 
   it('asks to finish entering a game before proposing a line on it', async () => {
