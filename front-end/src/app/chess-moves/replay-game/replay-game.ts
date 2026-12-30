@@ -75,7 +75,7 @@ const writtenLine = (from: string, line: PlayedMove[]) =>
               </div>
             }
             <p aria-live="polite">{{ caption() }}</p>
-            @if (keptId && over() && !proposing()) {
+            @if (variationsRead() && over() && !proposing()) {
               <p class="hint">Double-cliquez sur un coup de la partie pour proposer une variante, ou sur un coup d'une variante pour la continuer. Tout est enregistré automatiquement.</p>
             }
             @if (entry.notice() === 'illegal-move') {
@@ -172,6 +172,8 @@ export class ReplayGame {
   protected readonly keptId = this.opened.id;
 
   private readonly variations = signal<Variation[]>([]);
+  /** A line proposed replaces the one kept: none is taken before those kept are known. */
+  protected readonly variationsRead = signal(false);
   protected readonly unread = signal(false);
   /**
    * The proposed line on the board: the board has left the game before the half-move `insteadOf`, and played
@@ -314,6 +316,7 @@ export class ReplayGame {
   protected propose(insteadOf: number): void {
     if (!this.keptId) return;
     if (!this.over()) return this.refusal.set('still-entered');
+    if (!this.variationsRead()) return;
     this.showLine({ insteadOf, step: this.lineAt(insteadOf).length });
     this.proposing.set(true);
   }
@@ -338,6 +341,7 @@ export class ReplayGame {
       next: ({ pgn, variations }) => {
         this.keptPgn.set(pgn);
         this.variations.set(variations);
+        this.variationsRead.set(true);
       },
       error: () => this.unread.set(true),
     });

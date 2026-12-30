@@ -1,7 +1,7 @@
 import { Component, input, output } from '@angular/core';
 import { Location } from '@angular/common';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { Observable, of, throwError } from 'rxjs';
+import { NEVER, Observable, of, throwError } from 'rxjs';
 import { ReplayGame } from './replay-game';
 import { ChessBoard, Orientation, SquaresMove } from '../board/chess-board';
 import { BoardMove, GameResult, Games, ProposedVariations, Replay } from '../ports/games';
@@ -311,6 +311,18 @@ describe('ReplayGame', () => {
     await consultKept({ variationsOf: () => throwError(() => new Error('down')) });
 
     expect(alerts()).toContain('Les variantes n\'ont pas pu être lues. Réessayez.');
+  });
+
+  it.each<[string, Observable<ProposedVariations>]>([
+    ['are still being read', NEVER],
+    ['cannot be read', throwError(() => new Error('down'))],
+  ])('takes no proposal while the lines already proposed %s', async (_, read) => {
+    await consultKept({ variationsOf: () => read });
+
+    await doubleClick('Cf6');
+
+    expect(board()!.movable()).toBe(false);
+    expect(page.textContent).not.toContain('Double-cliquez');
   });
 
   it('lets the player propose a line instead of the move double-clicked', async () => {
