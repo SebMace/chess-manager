@@ -4,7 +4,7 @@ Date : 2026-12-29
 
 ## Statut
 
-Proposée
+Acceptée
 
 ## Contexte
 

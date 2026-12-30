@@ -698,6 +698,11 @@ avec son cas d'usage.
   saisie. Les sauvegardes suivantes et la conservation finale écrivent la **même** partie. Dans
   « Mes parties », « Reprendre » rouvre une partie au résultat `*`. Une variante reste tant que le
   coup qu'elle remplace, et ceux d'avant, n'ont pas changé ; sinon elle disparaît.
+- **Décisions** (30 décembre 2026) : une partie qui a un résultat ne se réécrit plus. « Reprendre »
+  relit la partie telle qu'elle est conservée, même après un rechargement de la page. « Sauvegarde
+  provisoire » et « Fin de partie » attendent le coup en cours d'enregistrement.
+- **Limite connue** : deux onglets ou deux requêtes simultanées sur la même partie en cours ; la
+  dernière écriture gagne.
 - **État** : livrée. REST (`PUT /api/games/{id}`), contrat et écrans.
 
 ### Keep a game
@@ -755,6 +760,7 @@ avec son cas d'usage.
   - chaque coup proposé est enregistré aussitôt, dans le PGN de la partie ; « Annuler le dernier
     coup » corrige, et une variante sans coup disparaît ;
   - une variante commence par un autre coup que le coup joué ;
+  - aucune proposition tant que les variantes déjà conservées ne sont pas lues ;
   - un seul niveau et une seule variante par coup : un nouveau double-clic, sur le coup remplacé ou
     sur un coup de la variante, reprend la variante à sa fin ;
   - pas encore de nom de commentateur : il viendra avec *Annotate a move*.
