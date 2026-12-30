@@ -4,11 +4,12 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
+import { Subscription, map, switchMap } from 'rxjs';
 import { ChessBoard, Orientation } from '../board/chess-board';
 import { BoardEntry, PROMOTION_PIECES } from '../board-entry/board-entry';
 import { inFrench, numbered } from '../notation/notation';
 import { playersAround } from '../notation/players';
-import { pgnFile, pgnFileName as fileNameOf } from '../notation/pgn-file';
+import { pgnFile, pgnFileName as fileNameOf, tagOf } from '../notation/pgn-file';
 import { DownloadHelp } from '../download-help/download-help';
 import { GameNavigation } from '../navigation/game-navigation';
 import { MoveList } from '../move-list/move-list';
@@ -148,6 +149,7 @@ type Keeping = 'ready' | 'keeping' | 'saved' | 'kept' | 'failed' | 'already-over
 })
 export class EnterGame {
   private readonly games = inject(Games);
+  private readonly location = inject(Location);
   protected readonly orientation = signal<Orientation>('white');
   protected readonly moves = signal<PlayedMove[]>([]);
   /** How many moves are on the board: all of them, until the player goes back through the game. */
@@ -161,6 +163,7 @@ export class EnterGame {
   private keptId?: string;
   /** A saved game is being read back before its entry goes on. */
   private readonly takingUp = signal(false);
+  private reading?: Subscription;
   protected readonly notTakenUp = signal(false);
   /** A game being kept, or kept, is no longer entered: only a new game gives the entry back. */
   protected readonly frozen = computed(
@@ -218,8 +221,8 @@ export class EnterGame {
 
   constructor() {
     afterRenderEffect(() => this.confirmation()?.nativeElement.focus());
-    const saved = inject(Location).getState() as { id?: string; pgn?: string; white?: string; black?: string } | null;
-    if (saved?.id && saved.pgn) this.takeUp(saved.id, saved.pgn, saved.white ?? '', saved.black ?? '');
+    const saved = this.location.getState() as { id?: string } | null;
+    if (saved?.id) this.takeUp(saved.id);
   }
 
   protected forgetPending(): void {
@@ -241,6 +244,10 @@ export class EnterGame {
 
   protected startOver(): void {
     this.forgetPending();
+    this.reading?.unsubscribe();
+    this.takingUp.set(false);
+    // A reload then opens an empty entry, not the game left.
+    this.location.replaceState(this.location.path(), '', {});
     this.keptId = undefined;
     this.notTakenUp.set(false);
     this.ended.set(false);
@@ -305,16 +312,19 @@ export class EnterGame {
     this.orientation.update((side) => (side === 'white' ? 'black' : 'white'));
   }
 
-  private takeUp(id: string, pgn: string, white: string, black: string): void {
-    const known = (name: string) => (name === '?' ? '' : name);
+  private takeUp(id: string): void {
     this.takingUp.set(true);
-    this.games.replay(pgn).subscribe({
-      next: (replay) => {
+    this.reading = this.games.variationsOf(id).pipe(
+      switchMap(({ pgn }) => this.games.replay(pgn).pipe(map((replay) => ({ pgn, replay })))),
+    ).subscribe({
+      next: ({ pgn, replay }) => {
         this.takingUp.set(false);
         if (replay.kind !== 'replayed') return this.notTakenUp.set(true);
+        if (replay.result !== 'UNKNOWN') return this.keeping.set('already-over');
+        const known = (name: string) => (name === '?' ? '' : name);
         this.keptId = id;
-        this.white.set(known(white));
-        this.black.set(known(black));
+        this.white.set(known(tagOf(pgn, 'White')));
+        this.black.set(known(tagOf(pgn, 'Black')));
         this.moves.set(replay.game.moves);
       },
       error: () => {

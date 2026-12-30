@@ -84,7 +84,7 @@ describe('KeptGames', () => {
 
     await press('Reprendre', rows()[1]);
 
-    expect(navigate).toHaveBeenCalledWith(['/games/enter'], { state: { id: 'b', pgn: 'PGN B', white: '?', black: '?' } });
+    expect(navigate).toHaveBeenCalledWith(['/games/enter'], { state: { id: 'b' } });
   });
 
   it.each([

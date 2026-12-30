@@ -75,9 +75,9 @@ export class KeptGames {
     this.router.navigate(['/games/consult'], { state: { pgn: game.pgn, id: game.id } });
   }
 
-  /** Goes on entering an unfinished game. */
-  protected takeUp({ id, pgn, white, black }: KeptGame): void {
-    this.router.navigate(['/games/enter'], { state: { id, pgn, white, black } });
+  /** Goes on entering an unfinished game, which the screen reads again: the browser keeps what it is opened with. */
+  protected takeUp({ id }: KeptGame): void {
+    this.router.navigate(['/games/enter'], { state: { id } });
   }
 
   protected askToDelete(game: KeptGame): void {

@@ -1,10 +1,10 @@
 import { Location } from '@angular/common';
 import { Component, Provider, input, output } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { NEVER, Observable, of, throwError } from 'rxjs';
+import { NEVER, Observable, Subject, of, throwError } from 'rxjs';
 import { EnterGame } from './enter-game';
 import { ChessBoard, Orientation, SquaresMove } from '../board/chess-board';
-import { BoardMove, Entry, GameAlreadyOver, GameToKeep, Games, Replay } from '../ports/games';
+import { BoardMove, Entry, GameAlreadyOver, GameToKeep, Games, ProposedVariations, Replay } from '../ports/games';
 
 /** Stands for the drawing of the board, which needs a real browser. */
 @Component({ selector: 'app-chess-board', template: '' })
@@ -36,6 +36,10 @@ describe('EnterGame', () => {
   let kept: GameToKeep[];
   let keeping: Observable<{ id: string; pgn: string }>;
   let keptAgain: [string, GameToKeep][];
+  let stored: Observable<ProposedVariations>;
+  let read: string[];
+  let replayedPgns: string[];
+  let replacedStates: [string, unknown][];
 
   const configure = (extra: Provider[] = []) => {
     TestBed.configureTestingModule({
@@ -46,7 +50,8 @@ describe('EnterGame', () => {
           enterTo: (moves: string[], to: string, promotion: string) => (chosen.push([moves, to, promotion]), answer),
           keep: (game: GameToKeep) => (kept.push(game), keeping),
           keepAgain: (id: string, game: GameToKeep) => (keptAgain.push([id, game]), keeping),
-          replay: () => replayed,
+          variationsOf: (id: string) => (read.push(id), stored),
+          replay: (pgn: string) => (replayedPgns.push(pgn), replayed),
         },
       }],
     });
@@ -58,6 +63,9 @@ describe('EnterGame', () => {
     chosen = [];
     kept = [];
     keptAgain = [];
+    read = [];
+    replayedPgns = [];
+    replacedStates = [];
     keeping = of({ id: 'g1', pgn: PGN });
     replayed = of<Replay>({ kind: 'replayed', game: { startingPosition: START, moves: [E4, E5] }, result: 'UNKNOWN' });
     configure();
@@ -629,18 +637,66 @@ describe('EnterGame', () => {
     expect(aroundTheBoard()).toEqual(['Alice Bernard (blancs)', 'board', 'Hugo Dubois (noirs)']);
   });
 
-  it('takes up again a game saved provisionally', async () => {
-    const state = { id: 'g7', pgn: 'PGN', white: 'Alice Bernard', black: '?' };
+  const UNFINISHED = '[White "Alice Bernard"]\n[Black "?"]\n[Result "*"]\n\n1. e4 e5 *\n';
+
+  /** Opens the screen as « Reprendre » does, or as a reload of it: the browser kept what it was opened with. */
+  const takeUp = async (state: object, read: Observable<ProposedVariations>) => {
     TestBed.resetTestingModule();
-    configure([{ provide: Location, useValue: { getState: () => state } }]);
+    stored = read;
+    configure([{ provide: Location, useValue: {
+      getState: () => state,
+      path: () => '/games/enter',
+      replaceState: (path: string, query: string, then: unknown) => replacedStates.push([path, then]),
+    } }]);
     fixture = TestBed.createComponent(EnterGame);
     page = fixture.nativeElement;
     await fixture.whenStable();
+  };
 
+  it('takes up again a game saved provisionally, as it is kept now', async () => {
+    await takeUp({ id: 'g7', pgn: 'PGN saved before the last moves' }, of({ pgn: UNFINISHED, variations: [] }));
+
+    expect(read).toEqual(['g7']);
+    expect(replayedPgns).toEqual([UNFINISHED]);
     expect(board().position()).toBe(AFTER_E5);
     expect(aroundTheBoard()).toEqual(['board', 'Alice Bernard (blancs)']);
     await press('Sauvegarde provisoire');
 
     expect(keptAgain).toEqual([['g7', { moves: ['e4', 'e5'], white: 'Alice Bernard', black: '', result: 'UNKNOWN' }]]);
+  });
+
+  it('does not take up a game finished since', async () => {
+    replayed = of<Replay>({ kind: 'replayed', game: { startingPosition: START, moves: [E4] }, result: 'DRAW' });
+
+    await takeUp({ id: 'g7' }, of({ pgn: 'PGN', variations: [] }));
+
+    expect(page.textContent).toContain('Cette partie est déjà terminée : elle n\'a pas été modifiée.');
+    expect(board().position()).toBe(START);
+  });
+
+  it('tells that the game cannot be taken up when it cannot be read', async () => {
+    await takeUp({ id: 'g7' }, throwError(() => new Error('down')));
+
+    expect(page.textContent).toContain('La partie n\'a pas pu être reprise.');
+  });
+
+  it('does not bring back the game taken up once a new one is started, even after a reload', async () => {
+    await takeUp({ id: 'g7' }, of({ pgn: UNFINISHED, variations: [] }));
+
+    await press('Nouvelle partie');
+
+    expect(replacedStates).toEqual([['/games/enter', {}]]);
+  });
+
+  it('leaves a new game alone when the one being taken up arrives late', async () => {
+    const late = new Subject<ProposedVariations>();
+    await takeUp({ id: 'g7' }, late);
+
+    await press('Nouvelle partie');
+    late.next({ pgn: UNFINISHED, variations: [] });
+    await fixture.whenStable();
+
+    expect(board().position()).toBe(START);
+    expect(board().movable()).toBe(true);
   });
 });
