@@ -4,7 +4,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NEVER, Observable, of, throwError } from 'rxjs';
 import { EnterGame } from './enter-game';
 import { ChessBoard, Orientation, SquaresMove } from '../board/chess-board';
-import { BoardMove, Entry, GameToKeep, Games, Replay } from '../ports/games';
+import { BoardMove, Entry, GameAlreadyOver, GameToKeep, Games, Replay } from '../ports/games';
 
 /** Stands for the drawing of the board, which needs a real browser. */
 @Component({ selector: 'app-chess-board', template: '' })
@@ -587,6 +587,18 @@ describe('EnterGame', () => {
     expect(kept.length).toBe(1);
     expect(keptAgain).toEqual([['g1', { moves: ['e4', 'e5'], white: '', black: '', result: 'WHITE_WINS' }]]);
     expect(page.textContent).toContain('La partie a été conservée.');
+  });
+
+  it('tells that a game finished elsewhere was not written over', async () => {
+    await move('e2', 'e4', entered(E4));
+    await press('Sauvegarde provisoire');
+    await move('e7', 'e5', entered(E4, E5));
+    keeping = throwError(() => new GameAlreadyOver());
+
+    await press('Sauvegarde provisoire');
+
+    expect(page.textContent).toContain('Cette partie est déjà terminée : elle n\'a pas été modifiée.');
+    expect(page.textContent).not.toContain('Réessayez');
   });
 
   it('keeps a new game apart from the one saved before', async () => {

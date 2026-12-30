@@ -4,10 +4,12 @@ import chessmoves.domain.GameId;
 import chessmoves.domain.GameResult;
 import chessmoves.domain.Move;
 import chessmoves.domain.Players;
+import chessmoves.keepgame.GameAlreadyOver;
 import chessmoves.keepgame.KeepGame;
 import chessmoves.keepgame.KeptGame;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -43,9 +45,17 @@ public class KeepGameController {
                 .map(kept -> new KeptGameResponse(kept.id().value(), kept.pgn())));
     }
 
+    @ExceptionHandler(GameAlreadyOver.class)
+    public ResponseEntity<RefusalResponse> refuseAGameAlreadyOver() {
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(new RefusalResponse("game-over"));
+    }
+
     public record GameToKeepRequest(List<String> moves, String white, String black, GameResult result) {
     }
 
     public record KeptGameResponse(UUID id, String pgn) {
+    }
+
+    public record RefusalResponse(String refusal) {
     }
 }

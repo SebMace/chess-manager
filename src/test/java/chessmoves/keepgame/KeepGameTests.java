@@ -120,6 +120,16 @@ class KeepGameTests {
     }
 
     @Test
+    void does_not_write_over_a_game_that_is_over() {
+        KeptGame over = keepGame.keep(moves("e4 e5"), players, GameResult.WHITE_WINS);
+
+        assertThrows(GameAlreadyOver.class,
+                () -> keepGame.keepAgain(over.id(), moves("e4"), players, GameResult.UNKNOWN));
+
+        assertEquals(over.pgn(), pgnOf(over.id()));
+    }
+
+    @Test
     void keeps_nothing_again_of_a_game_that_is_not_kept() {
         assertTrue(keepGame.keepAgain(GameId.random(), moves("e4"), players, GameResult.UNKNOWN).isEmpty());
         assertTrue(keptGames.all().isEmpty());

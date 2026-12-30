@@ -89,3 +89,6 @@ export abstract class Games {
   /** Keeps the line proposed instead of a move of a kept game; a line without a move withdraws it. */
   abstract propose(id: string, insteadOf: number, moves: string[]): Observable<Proposal>;
 }
+
+/** The game to write over has a result: it is finished, and stays as it was kept. */
+export class GameAlreadyOver extends Error {}

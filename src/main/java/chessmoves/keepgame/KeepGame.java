@@ -5,6 +5,7 @@ import chessmoves.domain.Game;
 import chessmoves.domain.GameId;
 import chessmoves.domain.GameResult;
 import chessmoves.domain.Move;
+import chessmoves.domain.Pgn;
 import chessmoves.domain.Players;
 import chessmoves.domain.Position;
 import chessmoves.ports.KeptGames;
@@ -36,6 +37,9 @@ public class KeepGame {
     /** Writes over a game already kept, which keeps its identity; nothing if no such game is kept. */
     public Optional<KeptGame> keepAgain(GameId id, List<Move> moves, Players players, GameResult result) {
         return keptGames.pgnOf(id).map(kept -> {
+            if (Pgn.resultOf(kept) != GameResult.UNKNOWN) {
+                throw new GameAlreadyOver();
+            }
             Game game = gameAfter(moves);
             carryOverVariations(kept, moves, game);
             String pgn = game.pgn(players, result);

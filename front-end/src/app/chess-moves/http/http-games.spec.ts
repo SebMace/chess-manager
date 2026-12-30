@@ -2,6 +2,7 @@ import { MatchersV3 } from '@pact-foundation/pact';
 import { firstValueFrom } from 'rxjs';
 import { adapterAgainst, frontEndContract } from '../../../testing/front-end-contract';
 import { HttpGames } from './http-games';
+import { GameAlreadyOver } from '../ports/games';
 
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 const AFTER_NF3 = 'rnbqkbnr/pppppppp/8/8/8/5N2/PPPPPPPP/RNBQKB1R b KQkq - 1 1';
@@ -159,6 +160,22 @@ describe('HttpGames', () => {
       .executeTest(async (mockServer) => {
         await expect(firstValueFrom(adapterAgainst(HttpGames, mockServer.url).keepAgain(id, game)))
           .resolves.toEqual({ id, pgn: '1. e4 e5 *' });
+      });
+  });
+
+  it('tells that a game already over is not written over', () => {
+    const id = '5d3c5b0e-6a52-4f3f-9c57-2a1d8c1b7f10';
+    const game = { moves: ['e4'], white: 'Alice Bernard', black: 'Hugo Dubois', result: 'UNKNOWN' } as const;
+    return frontEndContract
+      .addInteraction()
+      .given('a game of Alice Bernard against Hugo Dubois is kept')
+      .uponReceiving('a request to save a game that is already over')
+      .withRequest('PUT', MatchersV3.fromProviderState('/api/games/${gameId}', `/api/games/${id}`), (request) =>
+        request.jsonBody(game))
+      .willRespondWith(409, (response) => response.jsonBody({ refusal: 'game-over' }))
+      .executeTest(async (mockServer) => {
+        await expect(firstValueFrom(adapterAgainst(HttpGames, mockServer.url).keepAgain(id, game)))
+          .rejects.toBeInstanceOf(GameAlreadyOver);
       });
   });
 

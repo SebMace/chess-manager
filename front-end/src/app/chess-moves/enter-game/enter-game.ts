@@ -12,11 +12,11 @@ import { pgnFile, pgnFileName as fileNameOf } from '../notation/pgn-file';
 import { DownloadHelp } from '../download-help/download-help';
 import { GameNavigation } from '../navigation/game-navigation';
 import { MoveList } from '../move-list/move-list';
-import { GameResult, Games, PlayedMove } from '../ports/games';
+import { GameAlreadyOver, GameResult, Games, PlayedMove } from '../ports/games';
 
 const STARTING_POSITION = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 
-type Keeping = 'ready' | 'keeping' | 'saved' | 'kept' | 'failed';
+type Keeping = 'ready' | 'keeping' | 'saved' | 'kept' | 'failed' | 'already-over';
 
 @Component({
   selector: 'app-enter-game',
@@ -127,6 +127,10 @@ type Keeping = 'ready' | 'keeping' | 'saved' | 'kept' | 'failed';
           La partie a été conservée.
           <a matButton [href]="pgnFile()" [download]="pgnFileName()">Télécharger le PGN</a>
           <app-download-help />
+        </p>
+      } @else if (keeping() === 'already-over') {
+        <p role="alert" class="notice">
+          Cette partie est déjà terminée : elle n'a pas été modifiée. Retrouvez-la dans « Mes parties ».
         </p>
       } @else if (keeping() === 'failed') {
         <p role="alert" class="notice">La partie n'a pas pu être conservée. Réessayez.</p>
@@ -287,7 +291,8 @@ export class EnterGame {
         this.pgn.set(pgn);
         this.keeping.set(result === 'UNKNOWN' ? 'saved' : 'kept');
       },
-      error: () => stillShown() && this.keeping.set('failed'),
+      error: (error) =>
+        stillShown() && this.keeping.set(error instanceof GameAlreadyOver ? 'already-over' : 'failed'),
     });
   }
 
