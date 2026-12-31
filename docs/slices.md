@@ -32,8 +32,34 @@ Depuis le 26 décembre 2026, la priorité est de lire et d'écrire des parties s
 | Supprimer une partie | *Delete a kept game* | livrée |
 
 Reste le déploiement, qui n'est pas une slice métier : aucun emballage ni configuration de serveur
-n'existe, et l'hébergement est à décider. Le MVP ne dépend d'aucun club, de la FFE, de Lichess ni
+n'existe. L'hébergement est décidé (ADR 0041). Le MVP ne dépend d'aucun club, de la FFE, de Lichess ni
 d'un compte utilisateur. La vie des clubs reste la vision à long terme.
+
+### Ordre de travail
+
+Priorités et ordre validés le 31 décembre 2026 : le déploiement, puis l'import de parties PGN.
+
+Une pull request à la fois (`AGENTS.md` §18.1). L'agent est celui de l'ADR 0039.
+
+| # | Pull request | Agent | Démontre | État |
+|---|---|---|---|---|
+| 1 | Ce backlog | — | les priorités | en cours |
+| 2 | Décider l'hébergement (PR #42, ADR 0041) | — | où et comment l'application tourne | ADR accepté |
+| 3 | Servir le front sous un chemin | `chessmoves` | l'application sous `/chessmanager/` | à venir |
+| 4 | Emballer et servir avec un accès réservé | — | une partie saisie à distance | à venir |
+| 5 | Sauvegarder et restaurer | — | une restauration réussie | à venir |
+| 6 | Corriger le commentaire « ; » qui tronque une partie | `chessmoves` | tous les coups sont lus | livrée (PR #44) |
+| 7 | *Keep a game from its PGN*, avec son ADR | `chessmoves` | une partie venue d'ailleurs, conservée | à venir |
+
+Les étapes 3 à 5 dépendent de la décision 2 et seront redécoupées avec elle. Seule l'étape 6 peut
+avancer en même temps que le déploiement : elle ne touche que l'adaptateur `chesslib`.
+
+Après l'étape 7, sur demande et chacun avec son ADR : *Find the kept games reaching a position*, puis
+un serveur MCP, adaptateur entrant optionnel et en lecture seule. Un RAG personnel reste un système
+indépendant et privé, hors de ce dépôt.
+
+La démonstration hébergée ne contient que des données fictives, tant que les règles de
+confidentialité et d'isolation des données ne sont pas établies.
 
 Les slices des parties sont découpées dans la section *ChessMoves*. La section suivante est
 l'historique de la priorité précédente.
@@ -651,6 +677,8 @@ Demandé le 23 octobre 2026, devenu la priorité le 26 décembre 2026 (ADR 0032)
 | Delete a kept game | `chessmoves.deletegame` | livrée | Replay a kept game |
 | Add a variation to a game | `chessmoves.addvariation` | livrée | Replay a kept game |
 | Save a game provisionally and take it up again | `chessmoves.keepgame` | livrée | Keep a game |
+| Keep a game from its PGN | `chessmoves.keeppgn` | prochaine, après le déploiement | Keep a game |
+| Find the kept games reaching a position | `chessmoves.gamesofposition` | à venir | Keep a game from its PGN |
 
 Plus tard, sans rien construire aujourd'hui : dicter une partie, puis photographier sa feuille.
 
@@ -823,6 +851,195 @@ avec son cas d'usage.
     nomme pas, alors qu'un pion illégal l'est par nos règles (« 2. e5 »). Écrire notre propre
     lecture du texte des coups, pour que les règles disent toujours laquelle est illégale ?
 
+### Keep a game from its PGN
+
+- **Intention** : le joueur conserve une partie écrite ailleurs, sans rien en perdre.
+- **Exemple proposé** :
+
+  > **Étant donné** une partie venue d'un autre logiciel, avec un commentaire sur son premier coup
+  > **Quand** le joueur la conserve
+  > **Alors** il la retrouve dans ses parties, avec son commentaire
+
+- **Périmètre proposé** : une seule partie, collée depuis « Rejouer une partie ». Ni fichier, ni lot.
+- **Règles décidées le 31 décembre 2026**, à consigner dans un ADR avec la slice :
+  - le PGN importé est la référence : son texte est conservé intégralement et se récupère tel quel ;
+  - aucune opération ne le réécrit : ni variante ajoutée, ni reprise ;
+  - la légalité de la ligne principale est contrôlée avant de conserver la partie ;
+  - une partie importée sans résultat n'est pas une partie en cours de saisie ;
+  - ce que Chess Manager ne lit pas ou ne montre pas est dit au joueur ;
+  - pas de variante ajoutée à une partie importée dans la première version ; oui à terme.
+- **Tests** : chaque anomalie ci-dessous qui concerne la slice devient un test automatisé, en cycle
+  RED, GREEN, REFACTOR.
+- **Migration** : marquer l'origine d'une partie (saisie ou importée) en demandera une, à approuver.
+- **Constaté le 31 décembre 2026** avec l'adaptateur actuel et `chesslib` 1.3.7, à fixer par des
+  tests :
+  - un commentaire « ; » coupait la ligne principale sans erreur : corrigé (PR #44) ;
+  - un commentaire qui contient des parenthèses est pris pour une variante, qui est alors refusée ;
+    de même pour un commentaire dans une variante ;
+  - une sous-variante est ignorée ; de deux variantes du même coup, la seconde écrase la première ;
+  - ajouter une variante réécrit le PGN : les étiquettes connues deviennent « ? », les autres, les
+    commentaires et les signes disparaissent ;
+  - notre écriture n'écrit ni `SetUp` ni `FEN` : une position de départ personnalisée serait perdue ;
+  - « 0-0 » et un texte de plusieurs parties sont refusés ;
+  - les signes (`$1`, `!`), les temps de pendule, les fins de ligne Windows et la marque d'ordre des
+    octets sont acceptés à la lecture.
+- **Pièges** :
+  - la liste des parties exige les étiquettes `White`, `Black` et `Result` : une partie sans elles ne
+    doit pas la faire échouer ;
+  - consulter une partie lit ses variantes : un commentaire ne doit pas l'en empêcher ;
+  - une partie importée sans résultat ne doit pas être « reprise », ce qui la réécrirait.
+- **Données personnelles** : une partie importée porte de vrais noms, alors que l'ADR 0038 et le
+  registre des traitements demandent des noms fictifs. Pas de vrais noms sur un serveur tant que les
+  règles de confidentialité ne sont pas établies.
+- **Question ouverte** : un navigateur remplace les fins de ligne Windows d'un texte collé. « Tel
+  quel » s'entend-il du texte reçu par l'application ?
+
+### Find the kept games reaching a position
+
+- **Intention** : le joueur montre une position et retrouve les parties conservées qui y sont passées.
+- **Exemple proposé** :
+
+  > **Étant donné** la partie conservée « 1. Cf3 d5 2. d4 »
+  > **Quand** le joueur cherche la position atteinte après 1. d4 d5 2. Cf3
+  > **Alors** il retrouve cette partie
+
+- **Piste** : le PGN reste la référence (ADR 0034), sans format maison. La recherche s'appuie sur un
+  index des positions dans PostgreSQL, calculé à partir des PGN et reconstructible à tout moment :
+  ni broker, ni Event Sourcing, ni autre base. Il demandera une migration et un ADR.
+- **Identité d'une position** : pièces, trait, roques, et la prise en passant seulement si elle est
+  légale ; pas les compteurs. Elle porterait son propre type (`PositionKey`), sans changer `Position`,
+  qui sert à l'affichage. `getFen(false, true)` de `chesslib` ne suffit pas : il garde la case quand
+  le pion qui pourrait prendre est cloué.
+- **Variantes** : l'index commencerait par la ligne principale ; les positions analysées dans les
+  variantes en resteraient distinctes.
+- **État** : à venir, après *Keep a game from its PGN*.
+
+### Hypothèse future : des analyses personnelles d'une partie
+
+Notée le 31 décembre 2026. **Non découpée : ni agrégat, ni table, ni bounded context aujourd'hui.**
+
+> Une partie peut recevoir plusieurs analyses personnelles indépendantes, exportables en PGN enrichi
+> sans modifier le PGN d'origine.
+
+- **Partie** (`Game`), saisie ou importée : le PGN importé, dit « PGN d'origine », reste immuable.
+- **Analyse** (`GameAnalysis`, nom à confirmer), celle d'une personne et non d'un moteur : variantes,
+  commentaires, évaluations, annotations pédagogiques.
+- **À trancher par un ADR le moment venu** : aujourd'hui les variantes d'une partie saisie sont dans
+  son PGN (ADR 0037), et *Annotate a move* prévoyait le même chemin. Deux emplacements
+  coexisteraient.
+- **Questions à poser une par une** :
+  - analyse-t-on aussi les parties saisies, et que deviennent leurs variantes ?
+  - qui est l'auteur d'une analyse, sans compte utilisateur ?
+  - supprimer une partie supprime-t-il ses analyses ?
+
+## Les parties : demandes à ranger
+
+Demandées les 26 et 27 décembre 2026. On en prend **une seule** à la fois, avec son premier
+exemple ; la première choisie était *Annotate a move*, qui passe après *Keep a game from its PGN*
+(31 décembre 2026). Elles forment trois chaînes, chacune rangée
+selon ce dont elle a besoin.
+
+Une règle les traverse : `chessmoves` garde des parties indépendantes de toute équipe et de toute
+compétition.
+
+L'ADR 0032 ne planifie aucune nouvelle slice dans la gestion de club ni dans les compétitions : les
+chaînes *Désigner les joueurs* et *Rattacher à une compétition* demandent un nouvel ADR avant d'être
+commencées.
+
+### Annoter sa partie
+
+Une partie a deux phases (27 décembre 2026) :
+
+1. **Saisir** : la partie est entrée en entier, d'un seul tenant, sans variante. C'est *Enter a game
+   move by move*, livrée.
+2. **Annoter** : sur la partie terminée, le joueur ajoute des commentaires, des signes sur la qualité
+   du coup, des évaluations et des variantes. Les coups joués ne changent pas.
+
+La saisie est terminée quand la partie est conservée. Seule une partie conservée s'annote, et ses
+annotations sont conservées avec elle.
+
+Pour le commentateur, **tout se fait en même temps**, sans étape ni validation intermédiaire :
+commentaires, jugement d'un coup, évaluation de la position (qui est mieux), variantes et
+commentaires sur les variantes. Les slices ci-dessous ne sont que l'ordre dans lequel on construit
+ces outils.
+
+L'annotation est faite par un **commentateur**, un seul par partie pour l'instant. Il donne
+simplement un nom, ou un prénom, sous lequel les membres du club le reconnaissent. Plus tard, il
+devra être connecté pour annoter une partie conservée, et l'on indiquera alors nom, prénom, surnom,
+etc. (connexion différée, ADR 0019). Ce nom est une donnée personnelle : la première slice qui le
+conserve met à jour le registre des traitements. Question : ce commentaire est-il celui de *Comment
+a board of a match* ?
+
+| Slice | Contexte | État | Dépend de |
+|---|---|---|---|
+| Annotate a move | `chessmoves` | à venir | Keep a game |
+| Add a variation to a game | `chessmoves` | livrée | Keep a game |
+| Confront the analysis with an engine | à décider | à venir | Add a variation to a game, Annotate a move |
+| Confront the analysis with an AI | à décider | à venir | Confront the analysis with an engine |
+
+- **Ajouter une variante** : livrée, voir *Add a variation to a game*. Demande d'origine, avec son
+  premier exemple proposé :
+
+  > **Étant donné** la partie « 1. e4 e5 2. Cf3 »
+  > **Quand** le joueur propose Fc4 après 1... e5
+  > **Alors** la partie se lit « 1. e4 e5 2. Cf3 (2. Fc4) »
+
+  L'écran « Rejouer une partie » permet déjà de se placer sur un coup. Geste souhaité : un
+  double-clic. Le porteur se contenterait de 3 ou 4 niveaux ; le PGN n'en limite aucun. Question :
+  faut-il vraiment une limite, qui serait une règle de plus ?
+- **Annoter un coup** : commentaire, qualité du coup (!, ?), évaluation. Choisi le 27 décembre
+  2026 en premier, avec le seul signe « ! ». Premier test :
+
+  > **Étant donné** la partie conservée « 1. e4 e5 2. Cf3 », pas encore annotée
+  > **Quand** Camille juge 2. Cf3 comme un bon coup
+  > **Alors** la partie se lit « 1. e4 e5 2. Cf3! »
+  > **Et** elle est annotée par Camille
+
+  Exemple suivant : une autre personne veut annoter la même partie, ce que la règle du seul
+  commentateur interdit. Questions : `chesslib` relit-il un PGN qui contient « ! » (à caractériser
+  avant de s'y fier) ?
+- **Confronter à un moteur, puis à une IA** : le joueur compare son analyse à la leur. Chacun demande
+  un ADR (quel moteur et quelle licence, quelles données sortent de l'application).
+
+### Désigner les joueurs
+
+| Slice | Contexte | État | Dépend de |
+|---|---|---|---|
+| Find a player by name | `clubmanagement` | à venir | Register a new member |
+| Suggest known players for a game | écran | à venir | Find a player by name, Keep a game |
+| Create a missing player | `clubmanagement`, écran | à venir | Suggest known players for a game, Create a club, Register a new member |
+
+- **Intention** : le nom écrit sur une partie désigne précisément un joueur.
+- **Règles** : une partie se garde même avec un nom que Chess Manager ne connaît pas ; un joueur
+  célèbre, comme Kasparov, n'oblige à créer aucun club.
+- **Parcours souhaité** pour un joueur inconnu : est-il joueur d'un club FFE ? Son club existe-t-il
+  dans Chess Manager ? Sinon on crée le club, puis le joueur. Rien n'est lu sur le site de la FFE
+  (ADR 0018).
+- **Questions ouvertes** :
+  - que fera-t-on d'un nom précis (retrouver les parties d'un joueur, par exemple) ? La réponse dit
+    s'il faut conserver un identifiant avec la partie, donc une migration ;
+  - que faire d'un joueur non licencié à la FFE ?
+  - la partie saisie doit-elle survivre à la création d'un club et d'un joueur ?
+
+### Rattacher à une compétition
+
+| Slice | Contexte | État | Dépend de |
+|---|---|---|---|
+| Attach a game to a competition round | `competition` | à venir | Keep a game, Schedule a match |
+
+- **Règle** : une partie de compétition, à la différence d'une partie historique ou détachée d'une
+  compétition FFE, se rattache à un tournoi ou à une compétition par équipes. Si sa ronde est
+  inconnue de Chess Manager, la partie est gardée « à classer », puis rattachée plus tard.
+- **Compétition suivie en partie** : Chess Manager peut ne s'intéresser qu'aux résultats des joueurs
+  du club actif.
+- **Club actif** : le club du membre connecté, dont il voit les informations. Ce n'est ni un club
+  « géré par l'application » ni un club extérieur. La connexion reste différée (ADR 0019).
+- **Questions ouvertes** :
+  - la partie se rattache-t-elle à une ronde, ou à l'échiquier d'une rencontre ?
+  - les tournois ne sont pas modélisés : les compétitions connues sont par équipes ;
+  - qui sait qu'une partie est « à classer » ? Proposition : la compétition, pas `chessmoves` ;
+  - « à classer » est-il conservé, ou déduit de l'absence de rattachement ?
+
 ## Thèmes, à découper le moment venu
 
 Les thèmes de la gestion de club (Craft Calendar, joueurs et relations avec les clubs, droits et
@@ -837,8 +1054,8 @@ demandé.
 - **Droits et autorisations** : authentification, accès des visiteurs et des joueurs externes.
 - **Compétitions** : les compétitions par équipes sont découpées plus haut ; les tournois ne le sont pas.
 - **ChessMoves** : les coups et le déroulement d'une partie, PGN et FEN. Rejouer, saisir, conserver
-  et supprimer une partie sont découpés plus haut (ADR 0029) ; importer et analyser des parties
-  attendent un cas d'usage.
+  supprimer, importer une partie et chercher une position sont découpés plus haut (ADR 0029), comme
+  les demandes d'analyse.
 - **Intégrations** : Lichess, chess.com, retransmission en direct, moteur Stockfish.
 - **Entraînement** : tactique, stratégie, finales, ouvertures, jeu depuis une position.
 - **Notifications** des utilisateurs intéressés.
