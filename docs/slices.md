@@ -32,7 +32,7 @@ Depuis le 26 décembre 2026, la priorité est de lire et d'écrire des parties s
 | Supprimer une partie | *Delete a kept game* | livrée |
 
 Reste le déploiement, qui n'est pas une slice métier : aucun emballage ni configuration de serveur
-n'existe, et l'hébergement est à décider. Le MVP ne dépend d'aucun club, de la FFE, de Lichess ni
+n'existe. L'hébergement est décidé (ADR 0041). Le MVP ne dépend d'aucun club, de la FFE, de Lichess ni
 d'un compte utilisateur. La vie des clubs reste la vision à long terme.
 
 ### Ordre de travail
@@ -44,11 +44,11 @@ Une pull request à la fois (`AGENTS.md` §18.1). L'agent est celui de l'ADR 003
 | # | Pull request | Agent | Démontre | État |
 |---|---|---|---|---|
 | 1 | Ce backlog | — | les priorités | en cours |
-| 2 | Décider l'hébergement (PR #42, ADR 0041) | — | où et comment l'application tourne | ouverte |
+| 2 | Décider l'hébergement (PR #42, ADR 0041) | — | où et comment l'application tourne | ADR accepté |
 | 3 | Servir le front sous un chemin | `chessmoves` | l'application sous `/chessmanager/` | à venir |
 | 4 | Emballer et servir avec un accès réservé | — | une partie saisie à distance | à venir |
 | 5 | Sauvegarder et restaurer | — | une restauration réussie | à venir |
-| 6 | Corriger le commentaire « ; » qui tronque une partie | `chessmoves` | tous les coups sont lus | à venir |
+| 6 | Corriger le commentaire « ; » qui tronque une partie | `chessmoves` | tous les coups sont lus | livrée (PR #44) |
 | 7 | *Keep a game from its PGN*, avec son ADR | `chessmoves` | une partie venue d'ailleurs, conservée | à venir |
 
 Les étapes 3 à 5 dépendent de la décision 2 et seront redécoupées avec elle. Seule l'étape 6 peut
@@ -873,7 +873,7 @@ avec son cas d'usage.
 - **Migration** : marquer l'origine d'une partie (saisie ou importée) en demandera une, à approuver.
 - **Constaté le 31 décembre 2026** avec l'adaptateur actuel et `chesslib` 1.3.7, à fixer par des
   tests :
-  - **défaut actuel** : un commentaire « ; » coupe la ligne principale sans erreur ;
+  - un commentaire « ; » coupait la ligne principale sans erreur : corrigé (PR #44) ;
   - un commentaire qui contient des parenthèses est pris pour une variante, qui est alors refusée ;
     de même pour un commentaire dans une variante ;
   - une sous-variante est ignorée ; de deux variantes du même coup, la seconde écrase la première ;
