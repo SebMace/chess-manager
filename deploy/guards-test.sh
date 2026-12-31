@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# Fast checks of the guards around a deployment: nothing is started.
+set -euo pipefail
+cd "$(dirname "$0")"
+
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+fail() {
+    echo "FAIL: $1" >&2
+    exit 1
+}
+
+# A Compose older than 2.24.4 ignores "!override" and publishes the checked proxy on every interface.
+cat > "$work/docker" <<'STUB'
+#!/bin/sh
+[ "$*" = "compose version --short" ] && echo "$FAKE_COMPOSE" && exit 0
+echo "started" >> "$CALLS"
+exit 1
+STUB
+chmod +x "$work/docker"
+if FAKE_COMPOSE=2.24.3 CALLS="$work/calls" PATH="$work:$PATH" ./check.sh >"$work/output" 2>&1; then
+    fail "check.sh runs with Compose 2.24.3"
+fi
+grep -q '2\.24\.4' "$work/output" || fail "check.sh does not say which Compose it needs"
+[ ! -e "$work/calls" ] || fail "check.sh starts something with Compose 2.24.3"
+
+echo "OK: the guards hold"

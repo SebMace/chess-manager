@@ -5,6 +5,14 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
+# Older versions ignore "!override" in compose.check.yaml: the proxy would be published on every interface.
+needed=2.24.4
+found=$(docker compose version --short)
+if [ "$(printf '%s\n' "$needed" "${found#v}" | sort -V | head -n 1)" != "$needed" ]; then
+    echo "FAIL: Docker Compose $needed or later is needed, found $found" >&2
+    exit 1
+fi
+
 work=$(mktemp -d)
 export POSTGRES_PASSWORD="$(openssl rand -hex 16)" # throwaway, like the access password below
 export SITE_ADDRESS=":80" BASE_PATH="/chessmanager" USERS_FILE="$work/users"
