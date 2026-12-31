@@ -648,7 +648,7 @@ deploy/check.sh --keep
 Two files that are never committed say how to run it. `deploy/.env`:
 
 ```
-SITE_ADDRESS=www.example.org
+SITE_ADDRESS=chess.sebastienmace.fr
 POSTGRES_PASSWORD=a-long-random-password
 ```
 
