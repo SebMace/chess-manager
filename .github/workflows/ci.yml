@@ -157,6 +157,13 @@ jobs:
       - name: Build, start and check the deployed application
         run: deploy/check.sh
 
+      - name: Install the encryption tool of the backups
+        run: sudo apt-get update && sudo apt-get install --yes age
+
+      # Against a stand-in for the object storage: a real backup, a lost database, a real restore.
+      - name: Back up the database and restore it
+        run: deploy/backup-test.sh
+
   publish-reports:
     name: Publish reports to GitHub Pages
     needs: tests

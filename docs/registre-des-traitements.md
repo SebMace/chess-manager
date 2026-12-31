@@ -97,14 +97,21 @@ l'API.
   proxy, HTTPS dès qu'un domaine est configuré (à vérifier sur le serveur), back-end et base non
   publiés.
 
-Pas encore en place : identification des utilisateurs par l'application, autorisations, sauvegardes,
+- Sauvegarde quotidienne de la base (ADR 0043), prête mais pas encore active : export chiffré avant
+  l'envoi, clé privée hors du serveur.
+
+Pas encore en place : identification des utilisateurs par l'application, autorisations,
 journalisation des accès.
 
 ## Hébergement
 
 L'hébergeur envisagé est OVHcloud, sur un serveur situé en France (ADR 0041) ; rien n'est commandé.
-Le proxy ne tient pas de journal d'accès aujourd'hui. Les sauvegardes et tout journal contenant des
-adresses IP seront décrits ici avant leur mise en place.
+Le proxy ne tient pas de journal d'accès aujourd'hui. Tout journal contenant des adresses IP sera
+décrit ici avant sa mise en place.
+
+Les sauvegardes seront stockées chez Scaleway, à Paris, chiffrées : supprimées après 30 jours, leurs
+anciennes versions 7 jours plus tard. Le service d'alerte healthchecks.io ne reçoit qu'un signal de
+réussite ou d'échec, avec l'adresse du serveur ; aucune donnée de la base. Rien n'est souscrit.
 
 ## Questions à trancher avant la mise en production
 

@@ -39,3 +39,6 @@ deploy/users*
 *.dump
 /backups/
 /deploy/backups/
+# The private key of the backups must stay out of the repository (ADR 0043).
+*.key
+*.age

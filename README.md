@@ -706,8 +706,92 @@ The local check cannot see these. From a machine other than the server, with the
 The proxy is limited to one core, so that a flood of password attempts leaves the rest of the server
 running. It does not block the attacker: during a flood, people already in wait longer.
 
-Not there yet: backups. Blocking repeated password attempts, HSTS and the redirection of the domain
-without `www` wait for a real need.
+Not there yet: blocking repeated password attempts and HSTS.
+
+### Backups
+
+Once a day, `deploy/backup.sh` exports the database, encrypts it and sends it to a private bucket of
+Scaleway Object Storage in Paris ([ADR 0043](docs/adr/0043-sauvegarder-la-base-chiffree-chez-scaleway.md)).
+`deploy/backup-test.sh`, run by CI, does it for real against a stand-in storage, destroys the database,
+restores it and compares. It does not prove anything about Scaleway itself.
+
+**Once, before the first backup.** Confirm the prices on Scaleway's
+[pricing page](https://www.scaleway.com/en/pricing/storage/) before creating anything.
+
+1. On your own computer, not on the server: `age-keygen -o chess-manager-backup.key`. Keep this file
+   in your password manager and in one other safe place. **Without it, no backup can be read.** The
+   line `public key: age1...` is what the server gets.
+2. In the Scaleway console, in a project of its own: create a private bucket in Paris, enable
+   versioning, and add a lifecycle rule that expires current versions after 30 days and non-current
+   versions after 7 days.
+3. Create an IAM application whose policy holds `ObjectStorageObjectsWrite` only, on that project,
+   and an API key for it.
+4. Create a check on [healthchecks.io](https://healthchecks.io) with a period of one day, which emails
+   you. Confirm its plan and price too.
+5. On the server: `sudo apt-get install age curl`, then `deploy/.env.backup`, readable by its owner
+   only (`chmod 600`):
+
+```
+BACKUP_URL=https://s3.fr-par.scw.cloud/YOUR_BUCKET
+BACKUP_REGION=fr-par
+BACKUP_ACCESS_KEY=...
+BACKUP_SECRET_KEY=...
+BACKUP_RECIPIENT=age1...
+BACKUP_PING_URL=https://hc-ping.com/...
+```
+
+6. Run `deploy/backup.sh` once, check the file in the console, then schedule it with `crontab -e`,
+   with the real path of the repository, as a user
+who can run Docker and read `deploy/.env`:
+
+```
+17 3 * * * /home/USER/chess-manager/deploy/backup.sh >>/home/USER/backup.log 2>&1
+```
+
+Keep a copy of `deploy/.env`, `deploy/users` and `deploy/.env.backup` in your password manager: the
+backups hold the database only.
+
+**Every week**, look at the bucket: the latest file is at most a day old.
+
+### Recovering the data
+
+On the server that runs the application, or on a new one set up as above:
+
+1. Download the backup to restore from the Scaleway console, and copy it to the server with the
+   private key, into your home folder, not into the repository. **If the server may have been broken
+   into, never give it the key: rebuild a new one.**
+2. Stop the application, and start the database alone:
+
+```bash
+docker compose -f deploy/compose.yaml stop backend proxy
+docker compose -f deploy/compose.yaml up -d --wait postgres
+```
+
+3. Only if the database already holds data, empty it. This deletes the current games: run
+   `deploy/backup.sh` first if it still works. First prove that the key opens the backup, and stop
+   here if this command fails:
+
+```bash
+age --decrypt --identity ~/chess-manager-backup.key --output /dev/null ~/chess-manager-DATE.dump.age
+```
+
+Then empty it:
+
+```bash
+docker compose -f deploy/compose.yaml exec -T postgres dropdb --username chess_manager --force chess_manager
+docker compose -f deploy/compose.yaml exec -T postgres createdb --username chess_manager chess_manager
+```
+
+4. Restore, start the application, check the games, then delete the private key from the server:
+
+```bash
+deploy/restore.sh ~/chess-manager-DATE.dump.age ~/chess-manager-backup.key
+docker compose -f deploy/compose.yaml up -d
+rm ~/chess-manager-backup.key ~/chess-manager-DATE.dump.age
+```
+
+**Before inviting the first tester**, do this once with a backup downloaded from Scaleway, and make a
+backup fail on purpose to receive the alert.
 
 ## Contract tests between the front-end and the back-end
 
@@ -1042,7 +1126,8 @@ The job runs these steps in order:
    requests from forks, which receive no secret.
 
 A `Deployed application` job runs `deploy/guards-test.sh` then `deploy/check.sh`: it builds the
-images, starts them from an empty database and checks that nothing opens without a password.
+images, starts them from an empty database and checks that nothing opens without a password. It then
+runs `deploy/backup-test.sh`.
 
 A separate `Front-end tests and build` job uses Node.js 26 with a cache of npm
 dependencies. In `front-end/`, it installs the dependencies from the lockfile
