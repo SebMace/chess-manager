@@ -706,8 +706,8 @@ The local check cannot see these. From a machine other than the server, with the
 The proxy is limited to one core, so that a flood of password attempts leaves the rest of the server
 running. It does not block the attacker: during a flood, people already in wait longer.
 
-Not there yet: backups, the blocking of repeated password attempts, HSTS, and the redirection of the
-domain without `www`.
+Not there yet: backups. Blocking repeated password attempts, HSTS and the redirection of the domain
+without `www` wait for a real need.
 
 ## Contract tests between the front-end and the back-end
 

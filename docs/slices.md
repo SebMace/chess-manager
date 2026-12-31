@@ -38,71 +38,39 @@ d'un compte utilisateur. La vie des clubs reste la vision à long terme.
 
 ### Ordre de travail
 
-Priorités et ordre validés le 31 décembre 2026 : le déploiement, puis l'import de parties PGN.
+Priorité, depuis le 31 décembre 2026 : mettre Chess Manager en ligne pour quatre à cinq
+utilisateurs, puis suivre leurs retours. Un seul serveur, une seule instance ; on n'ajoute que ce
+qu'un besoin constaté demande.
 
 Une pull request à la fois (`AGENTS.md` §18.1). L'agent est celui de l'ADR 0039.
 
-| # | Pull request | Agent | Démontre | État |
-|---|---|---|---|---|
-| 1 | Ce backlog | — | les priorités | livrée (PR #43) |
-| 2 | Décider l'hébergement (PR #42, ADR 0041) | — | où et comment l'application tourne | livrée (PR #42) |
-| 3 | Servir le front sous un chemin | `chessmoves` | l'application sous `/chessmanager/` | livrée (PR #46) |
-| 4a | Emballer le back-end avec sa base | — | l'application démarre sur une base vide | livrée |
-| 4b | Servir avec un accès réservé | — | une partie saisie à distance | prête, à essayer sur le serveur |
-| 4c | Durcir la bêta privée (PR A) | — | vérification du déploiement en CI, secrets ignorés, ADR 0042 | en revue |
-| 5 | Sauvegarder hors du serveur et restaurer (PR B) | — | une restauration réussie | à venir, après la PR A |
-| 5b | Bloquer les essais répétés de mot de passe (fail2ban) | — | une adresse bloquée, les autres non | à venir, avant la bêta |
-| 6 | Corriger le commentaire « ; » qui tronque une partie | `chessmoves` | tous les coups sont lus | livrée (PR #44) |
-| 7 | *Keep a game from its PGN*, avec son ADR | `chessmoves` | une partie venue d'ailleurs, conservée | à venir |
-| PR C | Identité, autorisations et propriété des parties | à décider | chacun ne voit que ses parties | à découper, non commencée |
+| # | Étape | Démontre | État |
+|---|---|---|---|
+| 1-2 | Ce backlog, puis l'hébergement (PR #42 et #43, ADR 0041) | où et comment l'application tourne | livrées |
+| 3-4b | Servir le front sous un chemin, emballer, réserver l'accès (PR #46 à #48) | l'application tourne derrière un mot de passe | livrées, à essayer sur le serveur |
+| 4c | Durcir la bêta privée (PR #49) | le déploiement vérifié en CI | en revue |
+| 5 | Sauvegarder chaque jour hors du serveur, conserver 30 jours, restaurer (ADR 0041) | une restauration réussie | à venir |
+| 6 | Corriger le commentaire « ; » qui tronque une partie (PR #44) | tous les coups sont lus | livrée |
+| — | Mettre en ligne, avec l'accord du porteur du projet | une partie saisie à distance | à venir |
 
-Les étapes 3 à 5 dépendent de la décision 2 et seront redécoupées avec elle. Seule l'étape 6 peut
-avancer en même temps que le déploiement : elle ne touche que l'adaptateur `chesslib`.
+Ensuite, selon les retours : *Keep a game from its PGN* (avec son ADR), puis le reste du backlog à la
+demande.
 
-Après l'étape 7, sur demande et chacun avec son ADR : *Find the kept games reaching a position*, puis
-un serveur MCP, adaptateur entrant optionnel et en lecture seule. Un RAG personnel reste un système
-indépendant et privé, hors de ce dépôt.
+La démonstration hébergée ne contient que des données fictives (ADR 0042). Les parties personnelles
+du porteur du projet restent sur son ordinateur.
 
-La démonstration hébergée ne contient que des données fictives, tant que les règles de
-confidentialité et d'isolation des données ne sont pas établies.
+Attendent un signal :
 
-L'étape 5b vérifie que le blocage agit malgré les ports publiés par Docker, qu'il ne bloque pas un
-testeur qui se connecte normalement, et elle décrit au registre des traitements le journal d'accès,
-ses adresses IP et leur durée de conservation.
+- bloquer les essais répétés de mot de passe, si des essais ralentissent l'application ;
+- installer WordPress à la racine du site, avec le même Caddy, quand le porteur du projet le décide ;
+  il tranchera alors entre un chemin et un sous-domaine, car un site sur la même origine que Chess
+  Manager peut agir au nom d'un testeur connecté.
 
-Il n'y a pas de seconde instance : les parties personnelles du porteur du projet restent sur son
-ordinateur jusqu'à la PR C (ADR 0042).
+### PR C : identité, autorisations et propriété des parties (plus tard, non commencée)
 
-### PR C : identité, autorisations et propriété des parties (à découper, non commencée)
-
-Besoin exprimé : chaque utilisateur retrouve ses propres parties, y compris depuis son téléphone.
-
-Intention à confirmer : une partie conservée appartient à la personne qui l'a conservée, qui seule la
-consulte, la modifie et la supprime.
-
-Frontières proposées, à consigner dans un ADR :
-
-- *Identité et accès* est un contexte de support distinct. L'authentification est générique : on ne
-  l'écrit pas soi-même.
-- `chessmoves` ne connaît qu'un identifiant de propriétaire, avec son propre type, fourni au cas
-  d'usage par l'adaptateur entrant. Il ne dépend pas du modèle d'*Identité et accès*.
-- Un compte n'est pas une personne de `clubmanagement` ; un lien viendra avec son cas d'usage.
-- Un joueur nommé dans un PGN n'est pas le propriétaire de la partie.
-
-Découpage grossier : découverte et ADR ; savoir qui agit ; une partie a un propriétaire ; sort des
-parties existantes ; droits sur les clubs et les compétitions, à la demande.
-
-Questions ouvertes :
-
-- qui peut avoir un compte, et qui l'invite ?
-- un administrateur voit-il ou supprime-t-il les parties des autres ?
-- une partie doit-elle pouvoir être partagée ?
-- que deviennent les parties d'un compte retiré, et les parties déjà conservées ?
-- qui peut modifier les clubs et les membres ?
-- des testeurs mineurs ?
-- l'identité vient-elle du proxy (l'en-tête envoyé par le client doit alors être écrasé) ou d'un
-  fournisseur d'identité ?
-- comment les parties conservées en local rejoignent-elles celles de leur propriétaire ?
+Chaque utilisateur retrouve ses propres parties, y compris depuis son téléphone. À découper quand des
+parties privées ou réelles doivent entrer en ligne ; un ADR décidera alors de l'identité, des droits
+et du sort des parties déjà conservées.
 
 Les slices des parties sont découpées dans la section *ChessMoves*. La section suivante est
 l'historique de la priorité précédente.
