@@ -53,6 +53,7 @@ Une pull request à la fois (`AGENTS.md` §18.1). L'agent est celui de l'ADR 003
 | 6 | Corriger le commentaire « ; » qui tronque une partie (PR #44) | tous les coups sont lus | livrée |
 | 7 | Limiter l'application locale à l'ordinateur lui-même | rien d'ouvert au réseau local | livrée |
 | 8 | Servir Chess Manager sur `chess.sebastienmace.fr`, avec son ADR | `sebastienmace.fr` reste libre pour le blog | livrée (ADR 0044) |
+| 8b | Installer le serveur en une commande, avec le guide `docs/mise-en-ligne.md` | un serveur neuf sert l'application en HTTPS | livrée |
 | 9 | Mettre en ligne, avec l'accord du porteur du projet | une partie saisie à distance | à venir |
 | 10 | PR C : utilisateurs et propriété des parties (**priorité haute**) | chacun retrouve ses parties | à découper |
 | 11 | Déployer depuis GitHub Actions vers le VPS OVHcloud | une mise en production validée à la main, et réversible | à venir |

@@ -645,6 +645,12 @@ deploy/check.sh --keep
 
 ### On the server
 
+The steps to go online, in French, are in [docs/mise-en-ligne.md](docs/mise-en-ligne.md). On an
+Ubuntu server, `sudo deploy/install.sh DOMAIN NAME` installs the tools, writes the two files below,
+gives a first access and starts the application; `sudo deploy/add-user.sh NAME` adds another.
+`deploy/install-test.sh`, run by CI, installs for real from a copy of the repository. On such a
+server, run `docker` and the scripts below with `sudo`.
+
 Two files that are never committed say how to run it. `deploy/.env`:
 
 ```
@@ -681,13 +687,11 @@ changes, and a withdrawn person still comes in.
 docker compose -f deploy/compose.yaml restart proxy
 ```
 
-To update the application and the images it is built from:
+To update the application and the images it is built from, on an installed server:
 
 ```bash
 git pull
-docker compose -f deploy/compose.yaml build --pull
-docker compose -f deploy/compose.yaml pull postgres
-docker compose -f deploy/compose.yaml up -d
+sudo deploy/install.sh DOMAIN NAME
 ```
 
 Never add `--volumes` to `down`: it deletes the database.
@@ -742,13 +746,9 @@ BACKUP_RECIPIENT=age1...
 BACKUP_PING_URL=https://hc-ping.com/...
 ```
 
-6. Run `deploy/backup.sh` once, check the file in the console, then schedule it with `crontab -e`,
-   with the real path of the repository, as a user
-who can run Docker and read `deploy/.env`:
-
-```
-17 3 * * * /home/USER/chess-manager/deploy/backup.sh >>/home/USER/backup.log 2>&1
-```
+6. Run `sudo deploy/backup.sh` once and check the file in the console. Then run
+   `sudo deploy/install.sh DOMAIN NAME` again: it schedules the backup every night, in
+   `/etc/cron.d/chess-manager-backup`.
 
 Keep a copy of `deploy/.env`, `deploy/users` and `deploy/.env.backup` in your password manager: the
 backups hold the database only.
@@ -1129,7 +1129,7 @@ The job runs these steps in order:
 
 A `Deployed application` job runs `deploy/guards-test.sh` then `deploy/check.sh`: it builds the
 images, starts them from an empty database and checks that nothing opens without a password. It then
-runs `deploy/backup-test.sh`.
+runs `deploy/backup-test.sh` and `deploy/install-test.sh`.
 
 A separate `Front-end tests and build` job uses Node.js 26 with a cache of npm
 dependencies. In `front-end/`, it installs the dependencies from the lockfile
