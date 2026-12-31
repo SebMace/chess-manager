@@ -1,8 +1,33 @@
 # The deployed application (ADR 0041). The root compose.yaml is for development only.
-# No port is published: the proxy will be the only service reachable from outside.
+# The proxy is the only service reachable from outside.
 name: chess-manager-deploy
 
 services:
+  proxy:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.proxy
+      args:
+        BASE_PATH: ${BASE_PATH:-/chessmanager}
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:?set SITE_ADDRESS, the domain of the site}
+      BASE_PATH: ${BASE_PATH:-/chessmanager}
+    ports:
+      - '80:80'
+      - '443:443'
+    volumes:
+      # Who may come in. Outside the repository: see the README.
+      - type: bind
+        source: ${USERS_FILE:-./users}
+        target: /etc/caddy/users
+        read_only: true
+        bind:
+          create_host_path: false
+      - caddy-data:/data
+    depends_on:
+      - backend
+    restart: unless-stopped
+
   backend:
     build:
       context: ..
@@ -32,3 +57,4 @@ services:
 
 volumes:
   postgres-data:
+  caddy-data:

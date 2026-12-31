@@ -1,5 +1,5 @@
-# Added by check.sh only: it reaches the back-end from this machine, and from nowhere else.
+# Added by check.sh only: the proxy listens on this machine only, on a port of its own.
 services:
-  backend:
-    ports:
-      - '127.0.0.1:18080:8080'
+  proxy:
+    ports: !override
+      - '127.0.0.1:18080:80'

@@ -1,0 +1,12 @@
+# Builds the front-end for the path it is served under, then serves it from the proxy (ADR 0041).
+FROM node:26-slim AS build
+WORKDIR /build
+COPY front-end/package.json front-end/package-lock.json ./
+RUN --mount=type=cache,target=/root/.npm npm ci
+COPY front-end .
+ARG BASE_PATH
+RUN npm run build -- --base-href "${BASE_PATH}/"
+
+FROM caddy:2
+COPY --from=build /build/dist/chess-manager-front/browser /srv
+COPY deploy/Caddyfile /etc/caddy/Caddyfile
