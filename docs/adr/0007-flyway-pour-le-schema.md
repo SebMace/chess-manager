@@ -4,7 +4,8 @@ Date : 2026-09-25 (consignée le 2026-10-05)
 
 ## Statut
 
-Acceptée
+Acceptée. Le dernier paragraphe de la décision est remplacé par
+[0041](0041-heberger-chess-manager-sur-un-serveur-prive.md) à partir du premier déploiement.
 
 ## Contexte
 

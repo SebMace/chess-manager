@@ -4,9 +4,8 @@ Date : 2026-12-30
 
 ## Statut
 
-Proposée. Complète [0038](0038-un-mvp-des-parties-montrable-et-deployable.md) et, si elle est
-acceptée, remplace le dernier paragraphe de la décision de
-[0007](0007-flyway-pour-le-schema.md).
+Acceptée. Complète [0038](0038-un-mvp-des-parties-montrable-et-deployable.md) et remplace le dernier
+paragraphe de la décision de [0007](0007-flyway-pour-le-schema.md).
 
 ## Contexte
 
