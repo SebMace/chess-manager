@@ -31,3 +31,10 @@ replay_pid*
 
 # Angular cache when the dev server is started from the repository root
 /.angular/
+
+# Secrets, access files and database exports of a deployment (ADR 0041). Not "*.sql": the
+# migrations are SQL files.
+.env*
+deploy/users*
+*.dump
+backups/
