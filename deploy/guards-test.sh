@@ -35,4 +35,8 @@ git check-ignore --quiet --no-index ../src/main/java/backups/Example.java &&
 git check-ignore --quiet --no-index ../src/main/resources/db/migration/V999__example.sql &&
     fail "a new migration would be ignored"
 
+# The development database has a public password: only this computer may reach it.
+docker compose --file ../compose.yaml config | grep -q 'host_ip: 127.0.0.1' ||
+    fail "the development database can be reached from the network"
+
 echo "OK: the guards hold"

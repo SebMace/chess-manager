@@ -423,7 +423,9 @@ mvn spring-boot:run
 ```
 
 Spring Boot starts the PostgreSQL 18 service described in `compose.yaml`, connects to it,
-and Flyway migrates the schema; the application listens on port 8080. The credentials in
+and Flyway migrates the schema; the application listens on port 8080. Neither the application, which
+asks for no password, nor the database can be reached from another device: both listen to this
+computer only. The credentials in
 `compose.yaml` only protect this local container. Docker Compose support is a
 development-only dependency and is skipped during tests, which use Testcontainers.
 

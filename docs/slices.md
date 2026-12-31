@@ -49,9 +49,9 @@ Une pull request à la fois (`AGENTS.md` §18.1). L'agent est celui de l'ADR 003
 | 1-2 | Ce backlog, puis l'hébergement (PR #42 et #43, ADR 0041) | où et comment l'application tourne | livrées |
 | 3-4b | Servir le front sous un chemin, emballer, réserver l'accès (PR #46 à #48) | l'application tourne derrière un mot de passe | livrées, à essayer sur le serveur |
 | 4c | Durcir la bêta privée (PR #49) | le déploiement vérifié en CI | livrée |
-| 5 | Sauvegarder chaque jour, chiffré, hors du serveur, et restaurer (ADR 0043) | une restauration réussie | en revue ; à essayer avec Scaleway |
+| 5 | Sauvegarder chaque jour, chiffré, hors du serveur, et restaurer (ADR 0043) | une restauration réussie | livrée (PR #50) ; à essayer avec Scaleway |
 | 6 | Corriger le commentaire « ; » qui tronque une partie (PR #44) | tous les coups sont lus | livrée |
-| 7 | Limiter l'application locale à l'ordinateur lui-même | rien d'ouvert au réseau local | à venir |
+| 7 | Limiter l'application locale à l'ordinateur lui-même | rien d'ouvert au réseau local | livrée |
 | 8 | Servir Chess Manager sur `chess.sebastienmace.fr`, avec son ADR | `sebastienmace.fr` reste libre pour le blog | décidée, à faire |
 | 9 | Mettre en ligne, avec l'accord du porteur du projet | une partie saisie à distance | à venir |
 | 10 | PR C : utilisateurs et propriété des parties (**priorité haute**) | chacun retrouve ses parties | à découper |
