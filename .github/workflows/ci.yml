@@ -142,7 +142,7 @@ jobs:
   deployment:
     name: Deployed application
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 15
 
     steps:
       - name: Check out the repository
@@ -163,6 +163,10 @@ jobs:
       # Against a stand-in for the object storage: a real backup, a lost database, a real restore.
       - name: Back up the database and restore it
         run: deploy/backup-test.sh
+
+      # As on a new server: one command, HTTPS and a password.
+      - name: Install the application for real
+        run: deploy/install-test.sh
 
   publish-reports:
     name: Publish reports to GitHub Pages
