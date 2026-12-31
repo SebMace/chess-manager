@@ -37,15 +37,14 @@ d'un compte utilisateur. La vie des clubs reste la vision à long terme.
 
 ### Ordre de travail
 
-Priorités validées le 31 décembre 2026 : le déploiement, puis l'import de parties PGN. Le découpage en
-pull requests ci-dessous est une proposition.
+Priorités et ordre validés le 31 décembre 2026 : le déploiement, puis l'import de parties PGN.
 
 Une pull request à la fois (`AGENTS.md` §18.1). L'agent est celui de l'ADR 0039.
 
 | # | Pull request | Agent | Démontre | État |
 |---|---|---|---|---|
 | 1 | Ce backlog | — | les priorités | en cours |
-| 2 | Décider l'hébergement (PR #42, ADR à renuméroter) | — | où et comment l'application tourne | ouverte |
+| 2 | Décider l'hébergement (PR #42, ADR 0041) | — | où et comment l'application tourne | ouverte |
 | 3 | Servir le front sous un chemin | `chessmoves` | l'application sous `/chessmanager/` | à venir |
 | 4 | Emballer et servir avec un accès réservé | — | une partie saisie à distance | à venir |
 | 5 | Sauvegarder et restaurer | — | une restauration réussie | à venir |
@@ -58,6 +57,9 @@ avancer en même temps que le déploiement : elle ne touche que l'adaptateur `ch
 Après l'étape 7, sur demande et chacun avec son ADR : *Find the kept games reaching a position*, puis
 un serveur MCP, adaptateur entrant optionnel et en lecture seule. Un RAG personnel reste un système
 indépendant et privé, hors de ce dépôt.
+
+La démonstration hébergée ne contient que des données fictives, tant que les règles de
+confidentialité et d'isolation des données ne sont pas établies.
 
 Les slices des parties sont découpées dans la section *ChessMoves*. La section suivante est
 l'historique de la priorité précédente.
@@ -859,9 +861,16 @@ avec son cas d'usage.
   > **Alors** il la retrouve dans ses parties, avec son commentaire
 
 - **Périmètre proposé** : une seule partie, collée depuis « Rejouer une partie ». Ni fichier, ni lot.
-- **Décision proposée, à consigner dans un ADR** : le texte est conservé tel quel, après contrôle de
-  la légalité de la ligne principale, et une partie importée n'est jamais réécrite. Il faut pour cela
-  marquer son origine, donc une migration, à approuver.
+- **Règles décidées le 31 décembre 2026**, à consigner dans un ADR avec la slice :
+  - le PGN importé est la référence : son texte est conservé intégralement et se récupère tel quel ;
+  - aucune opération ne le réécrit : ni variante ajoutée, ni reprise ;
+  - la légalité de la ligne principale est contrôlée avant de conserver la partie ;
+  - une partie importée sans résultat n'est pas une partie en cours de saisie ;
+  - ce que Chess Manager ne lit pas ou ne montre pas est dit au joueur ;
+  - pas de variante ajoutée à une partie importée dans la première version ; oui à terme.
+- **Tests** : chaque anomalie ci-dessous qui concerne la slice devient un test automatisé, en cycle
+  RED, GREEN, REFACTOR.
+- **Migration** : marquer l'origine d'une partie (saisie ou importée) en demandera une, à approuver.
 - **Constaté le 31 décembre 2026** avec l'adaptateur actuel et `chesslib` 1.3.7, à fixer par des
   tests :
   - **défaut actuel** : un commentaire « ; » coupe la ligne principale sans erreur ;
@@ -880,9 +889,10 @@ avec son cas d'usage.
   - consulter une partie lit ses variantes : un commentaire ne doit pas l'en empêcher ;
   - une partie importée sans résultat ne doit pas être « reprise », ce qui la réécrirait.
 - **Données personnelles** : une partie importée porte de vrais noms, alors que l'ADR 0038 et le
-  registre des traitements demandent des noms fictifs. À décider avant d'importer sur un serveur.
-- **Question ouverte** : faut-il ajouter des variantes à une partie importée ? Proposition : pas dans
-  cette slice. Sinon, il faut d'abord savoir réécrire un PGN sans perte.
+  registre des traitements demandent des noms fictifs. Pas de vrais noms sur un serveur tant que les
+  règles de confidentialité ne sont pas établies.
+- **Question ouverte** : un navigateur remplace les fins de ligne Windows d'un texte collé. « Tel
+  quel » s'entend-il du texte reçu par l'application ?
 
 ### Find the kept games reaching a position
 
@@ -903,6 +913,24 @@ avec son cas d'usage.
 - **Variantes** : l'index commencerait par la ligne principale ; les positions analysées dans les
   variantes en resteraient distinctes.
 - **État** : à venir, après *Keep a game from its PGN*.
+
+### Hypothèse future : des analyses personnelles d'une partie
+
+Notée le 31 décembre 2026. **Non découpée : ni agrégat, ni table, ni bounded context aujourd'hui.**
+
+> Une partie peut recevoir plusieurs analyses personnelles indépendantes, exportables en PGN enrichi
+> sans modifier le PGN d'origine.
+
+- **Partie** (`Game`), saisie ou importée : le PGN importé, dit « PGN d'origine », reste immuable.
+- **Analyse** (`GameAnalysis`, nom à confirmer), celle d'une personne et non d'un moteur : variantes,
+  commentaires, évaluations, annotations pédagogiques.
+- **À trancher par un ADR le moment venu** : aujourd'hui les variantes d'une partie saisie sont dans
+  son PGN (ADR 0037), et *Annotate a move* prévoyait le même chemin. Deux emplacements
+  coexisteraient.
+- **Questions à poser une par une** :
+  - analyse-t-on aussi les parties saisies, et que deviennent leurs variantes ?
+  - qui est l'auteur d'une analyse, sans compte utilisateur ?
+  - supprimer une partie supprime-t-il ses analyses ?
 
 ## Les parties : demandes à ranger
 
