@@ -44,6 +44,11 @@ done
 [ "$(status "$site/api/games")" = 401 ] || fail "the API is open without a password"
 [ "$(status --user "$user:wrong" "$site/api/games")" = 401 ] || fail "a wrong password is accepted"
 
+root=http://127.0.0.1:18080
+[ "$(status --write-out '%{http_code} %header{location}' "$root/")" = "308 $BASE_PATH/" ] ||
+    fail "the root of the site does not lead to the application"
+[ "$(status "$root/elsewhere")" = 404 ] || fail "another path of the site is served"
+
 [ "$(with_password "$site/api/games")" = "[]" ] || fail "a new database holds games"
 [ "$(with_password "$site/api/clubs?committee=45")" = "[]" ] || fail "demonstration clubs are there"
 with_password --header 'Content-Type: application/json' \
