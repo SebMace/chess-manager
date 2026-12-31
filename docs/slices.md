@@ -51,6 +51,7 @@ Une pull request à la fois (`AGENTS.md` §18.1). L'agent est celui de l'ADR 003
 | 4b | Servir avec un accès réservé | — | une partie saisie à distance | prête, à essayer sur le serveur |
 | 4c | Durcir la bêta privée (PR A) | — | vérification du déploiement en CI, secrets ignorés, ADR 0042 | en revue |
 | 5 | Sauvegarder hors du serveur et restaurer (PR B) | — | une restauration réussie | à venir, après la PR A |
+| 5b | Bloquer les essais répétés de mot de passe (fail2ban) | — | une adresse bloquée, les autres non | à venir, avant la bêta |
 | 6 | Corriger le commentaire « ; » qui tronque une partie | `chessmoves` | tous les coups sont lus | livrée (PR #44) |
 | 7 | *Keep a game from its PGN*, avec son ADR | `chessmoves` | une partie venue d'ailleurs, conservée | à venir |
 | PR C | Identité, autorisations et propriété des parties | à décider | chacun ne voit que ses parties | à découper, non commencée |
@@ -65,11 +66,16 @@ indépendant et privé, hors de ce dépôt.
 La démonstration hébergée ne contient que des données fictives, tant que les règles de
 confidentialité et d'isolation des données ne sont pas établies.
 
-Deux sujets restent à décider avant l'arrivée du premier testeur ou d'une vraie partie : limiter les
-essais répétés de mot de passe, et séparer les parties personnelles du porteur du projet de la
-démonstration (ADR 0042).
+L'étape 5b vérifie que le blocage agit malgré les ports publiés par Docker, qu'il ne bloque pas un
+testeur qui se connecte normalement, et elle décrit au registre des traitements le journal d'accès,
+ses adresses IP et leur durée de conservation.
+
+Il n'y a pas de seconde instance : les parties personnelles du porteur du projet restent sur son
+ordinateur jusqu'à la PR C (ADR 0042).
 
 ### PR C : identité, autorisations et propriété des parties (à découper, non commencée)
+
+Besoin exprimé : chaque utilisateur retrouve ses propres parties, y compris depuis son téléphone.
 
 Intention à confirmer : une partie conservée appartient à la personne qui l'a conservée, qui seule la
 consulte, la modifie et la supprime.
@@ -96,7 +102,7 @@ Questions ouvertes :
 - des testeurs mineurs ?
 - l'identité vient-elle du proxy (l'en-tête envoyé par le client doit alors être écrasé) ou d'un
   fournisseur d'identité ?
-- une instance personnelle séparée doit-elle à terme rejoindre l'instance partagée ?
+- comment les parties conservées en local rejoignent-elles celles de leur propriétaire ?
 
 Les slices des parties sont découpées dans la section *ChessMoves*. La section suivante est
 l'historique de la priorité précédente.

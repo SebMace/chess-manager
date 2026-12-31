@@ -24,8 +24,10 @@ Nous acceptons, pour la première bêta privée seulement, que les testeurs part
 - l'espace ne contient que des données de démonstration et des noms fictifs ;
 - chaque testeur en est prévenu avant de recevoir son accès.
 
-Les véritables parties du porteur du projet ne vont pas dans cet espace. La manière de les en
-séparer fera l'objet de sa propre décision.
+Les véritables parties du porteur du projet ne vont pas dans cet espace. Elles restent sur son
+ordinateur, sans seconde instance hébergée, tant que les utilisateurs ne sont pas identifiés et que
+les parties n'ont pas de propriétaire. Chacun devra alors retrouver ses parties, y compris depuis son
+téléphone.
 
 Cette décision prend fin à la première de ces échéances :
 
@@ -48,3 +50,5 @@ Dans les deux derniers cas, l'identification et la propriété des données sont
 
 - **Attendre l'authentification** : retarde les retours sur la saisie des parties.
 - **Une instance par testeur** : autant d'applications et de bases à exploiter que de testeurs.
+- **Une seconde instance pour les parties du porteur du projet** : une application et une base de plus
+  à mettre à jour et à sauvegarder, pour un besoin que la propriété des parties couvrira.

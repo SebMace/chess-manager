@@ -703,7 +703,10 @@ The local check cannot see these. From a machine other than the server, with the
 | The back-end is closed | `nc -zv -w 3 DOMAIN 8080` | no connection |
 | The browser asks for the password | open `https://DOMAIN/chessmanager/` | a prompt, then the application |
 
-Not there yet: backups, a limit on repeated password attempts, HSTS, and the redirection of the
+The proxy is limited to one core, so that a flood of password attempts leaves the rest of the server
+running. It does not block the attacker: during a flood, people already in wait longer.
+
+Not there yet: backups, the blocking of repeated password attempts, HSTS, and the redirection of the
 domain without `www`.
 
 ## Contract tests between the front-end and the back-end
