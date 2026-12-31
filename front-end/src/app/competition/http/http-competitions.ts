@@ -8,7 +8,7 @@ export class HttpCompetitions implements Competitions {
   private readonly http = inject(HttpClient);
 
   create(competition: NewCompetition): Observable<void> {
-    return this.http.post<void>('/api/competitions', {
+    return this.http.post<void>('api/competitions', {
       name: competition.name,
       organizingLeague: competition.organizingLeague,
       boards: competition.boards,
@@ -16,6 +16,6 @@ export class HttpCompetitions implements Competitions {
   }
 
   ofCurrentSeason(): Observable<SeasonCompetitions> {
-    return this.http.get<SeasonCompetitions>('/api/competitions');
+    return this.http.get<SeasonCompetitions>('api/competitions');
   }
 }

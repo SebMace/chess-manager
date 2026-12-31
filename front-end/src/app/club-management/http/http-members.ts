@@ -8,10 +8,10 @@ export class HttpMembers implements Members {
   private readonly http = inject(HttpClient);
 
   ofClub(clubId: string): Observable<Member[]> {
-    return this.http.get<Member[]>(`/api/clubs/${clubId}/members`);
+    return this.http.get<Member[]>(`api/clubs/${clubId}/members`);
   }
 
   register(clubId: string, member: Member): Observable<void> {
-    return this.http.post<void>(`/api/clubs/${clubId}/members`, member);
+    return this.http.post<void>(`api/clubs/${clubId}/members`, member);
   }
 }
