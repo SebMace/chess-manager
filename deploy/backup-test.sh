@@ -96,6 +96,13 @@ compose down --volumes >/dev/null 2>&1
 start_application
 [ "$(game "$api/games")" = "$kept" ] || fail "the restored game is not the one kept"
 
+# Going back to a backup over a database in use: the README commands empty it first.
+compose stop backend proxy >/dev/null 2>&1
+compose exec -T postgres dropdb --username chess_manager --force chess_manager
+compose exec -T postgres createdb --username chess_manager chess_manager
+./restore.sh "$work/saved.dump.age" "$work/identity" >/dev/null || fail "the restore over an emptied database fails"
+[ "$(data)" = "$before" ] || fail "the data restored over an emptied database differ"
+
 # A backup that cannot be made is told, and nothing is sent.
 compose stop postgres >/dev/null 2>&1
 ! ./backup.sh >"$work/failure" 2>&1 || fail "a backup succeeds without a database"

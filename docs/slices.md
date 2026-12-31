@@ -48,10 +48,19 @@ Une pull request à la fois (`AGENTS.md` §18.1). L'agent est celui de l'ADR 003
 |---|---|---|---|
 | 1-2 | Ce backlog, puis l'hébergement (PR #42 et #43, ADR 0041) | où et comment l'application tourne | livrées |
 | 3-4b | Servir le front sous un chemin, emballer, réserver l'accès (PR #46 à #48) | l'application tourne derrière un mot de passe | livrées, à essayer sur le serveur |
-| 4c | Durcir la bêta privée (PR #49) | le déploiement vérifié en CI | en revue |
-| 5 | Sauvegarder chaque jour hors du serveur, conserver 30 jours, restaurer (ADR 0041) | une restauration réussie | à venir |
+| 4c | Durcir la bêta privée (PR #49) | le déploiement vérifié en CI | livrée |
+| 5 | Sauvegarder chaque jour, chiffré, hors du serveur, et restaurer (ADR 0043) | une restauration réussie | en revue ; à essayer avec Scaleway |
 | 6 | Corriger le commentaire « ; » qui tronque une partie (PR #44) | tous les coups sont lus | livrée |
-| — | Mettre en ligne, avec l'accord du porteur du projet | une partie saisie à distance | à venir |
+| 7 | Limiter l'application locale à l'ordinateur lui-même | rien d'ouvert au réseau local | à venir |
+| 8 | Servir Chess Manager sur `chess.sebastienmace.fr`, avec son ADR | `sebastienmace.fr` reste libre pour le blog | décidée, à faire |
+| 9 | Mettre en ligne, avec l'accord du porteur du projet | une partie saisie à distance | à venir |
+| 10 | PR C : utilisateurs et propriété des parties (**priorité haute**) | chacun retrouve ses parties | à découper |
+| 11 | Déployer depuis GitHub Actions vers le VPS OVHcloud | une mise en production validée à la main, et réversible | à venir |
+| 12 | Protéger la connexion contre les essais répétés, avec l'étape 10 | des essais répétés sont freinés | à venir ; plus tôt s'ils ralentissent l'application |
+
+Pour l'étape 11 : lancement validé à la main depuis `main`, secrets réservés à l'environnement de
+production, sauvegarde avant chaque déploiement, retour à la version précédente. Flyway ne défait pas
+une migration : chacune doit rester compatible avec la version précédente du code.
 
 Ensuite, selon les retours : *Keep a game from its PGN* (avec son ADR), puis le reste du backlog à la
 demande.
@@ -59,12 +68,8 @@ demande.
 La démonstration hébergée ne contient que des données fictives (ADR 0042). Les parties personnelles
 du porteur du projet restent sur son ordinateur.
 
-Attendent un signal :
-
-- bloquer les essais répétés de mot de passe, si des essais ralentissent l'application ;
-- installer WordPress à la racine du site, avec le même Caddy, quand le porteur du projet le décide ;
-  il tranchera alors entre un chemin et un sous-domaine, car un site sur la même origine que Chess
-  Manager peut agir au nom d'un testeur connecté.
+WordPress viendra à la racine de `sebastienmace.fr`, avec le même Caddy, quand le porteur du projet le
+décidera.
 
 ### PR C : identité, autorisations et propriété des parties (plus tard, non commencée)
 

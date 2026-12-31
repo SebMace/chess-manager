@@ -58,3 +58,4 @@ Le numéro 0026 manque : il est porté par un travail non fusionné. Les numéro
 | [0040](0040-une-application-accessible.md) | Une application accessible, au niveau WCAG 2.2 AA | Acceptée |
 | [0041](0041-heberger-chess-manager-sur-un-serveur-prive.md) | Héberger Chess Manager sur un serveur, avec un accès par mot de passe | Acceptée, précisée par 0042 |
 | [0042](0042-partager-temporairement-un-espace-entre-beta-testeurs.md) | Partager temporairement un même espace entre les bêta-testeurs | Acceptée, temporaire |
+| [0043](0043-sauvegarder-la-base-chiffree-chez-scaleway.md) | Sauvegarder la base, chiffrée, chez Scaleway | Acceptée |
