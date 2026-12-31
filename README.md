@@ -69,13 +69,14 @@ linked to users, clubs and matches progressively, each link with its own use cas
 
 - A kept game belongs to no user.
 - It is linked to no club, player record or match.
-- The application does not know who uses it: anyone who reaches it can list, change and delete
-  everything, games, clubs and members alike. On a server, the proxy only decides who comes in.
+- The application does not know who uses it: anyone who reaches it can see, add and change
+  everything, games, clubs and members alike, and delete any game. On a server, the proxy only
+  decides who comes in.
 
 This is acceptable for a local MVP, and temporarily for a first private beta whose testers share one
 space holding only demonstration data and fictitious names (ADR
 [0042](docs/adr/0042-partager-temporairement-un-espace-entre-beta-testeurs.md)). Users must be
-identified before real data goes in or the application is opened to the public (ADR
+identified before real data goes into the shared space or the application is opened to the public (ADR
 [0019](docs/adr/0019-authentification-differee.md)).
 
 Chess Decision, a personal chess-improvement tool that confronts the reasoning a player submits
@@ -671,8 +672,8 @@ Then, from the repository root, where `deploy/.env` is found without `--env-file
 docker compose -f deploy/compose.yaml up -d --build
 ```
 
-To withdraw an access, remove its line from `deploy/users`, then restart the proxy: until then, the
-person still comes in.
+To add or withdraw an access, edit `deploy/users`, then restart the proxy: until then, nothing
+changes, and a withdrawn person still comes in.
 
 ```bash
 docker compose -f deploy/compose.yaml restart proxy

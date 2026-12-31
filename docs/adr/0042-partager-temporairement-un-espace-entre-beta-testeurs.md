@@ -19,7 +19,8 @@ ADR à venir. L'attendre retarderait les premiers retours.
 Nous acceptons, pour la première bêta privée seulement, que les testeurs partagent un seul espace :
 
 - chacun a son propre accès, que l'on peut retirer ;
-- chacun peut tout voir, modifier et supprimer, y compris ce qu'un autre a saisi ;
+- chacun peut tout voir, ajouter et modifier, et supprimer n'importe quelle partie, y compris ce
+  qu'un autre a saisi ;
 - l'espace ne contient que des données de démonstration et des noms fictifs ;
 - chaque testeur en est prévenu avant de recevoir son accès.
 
@@ -38,7 +39,8 @@ Dans les deux derniers cas, l'identification et la propriété des données sont
 
 - La bêta peut commencer sans code d'authentification.
 - Une partie peut être perdue parce qu'un testeur la supprime, ou réécrite par un autre : la
-  dernière écriture l'emporte. La sauvegarde ne permet que de revenir à l'état d'un export.
+  dernière écriture l'emporte. La sauvegarde prévue ne permettra
+  que de revenir à l'état d'un export.
 - Rien n'empêche techniquement un testeur de saisir un nom réel : la règle repose sur la consigne.
 - Les parties saisies avant l'identification des utilisateurs n'auront pas de propriétaire.
 
