@@ -35,6 +35,8 @@ services:
       context: ..
       dockerfile: deploy/Dockerfile.backend
     environment:
+      # Locally the back-end listens to its own computer only; here, to the proxy, on a private network.
+      SERVER_ADDRESS: 0.0.0.0
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/chess_manager
       SPRING_DATASOURCE_USERNAME: chess_manager
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD, outside the repository}
