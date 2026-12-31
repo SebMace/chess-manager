@@ -13,8 +13,6 @@ import java.util.regex.Pattern;
  * one written just before it. chesslib gives them flat, and numbers them wrongly from the second one on.
  */
 final class ProposedLines {
-    /** Set aside first: a player's name may hold a parenthesis. */
-    private static final Pattern TAG = Pattern.compile("\\[\\w+ \"[^\"\\\\]*+(?:\\\\.[^\"\\\\]*+)*+\"]");
     private static final Pattern TOKEN = Pattern.compile("[()]|[^\\s()]+");
     private static final Pattern MOVE_NUMBER = Pattern.compile("\\d+\\.+");
 
@@ -26,7 +24,9 @@ final class ProposedLines {
         List<Move> line = new ArrayList<>();
         int halfMoves = 0;
         int depth = 0;
-        Matcher token = TOKEN.matcher(TAG.matcher(pgn).replaceAll(" "));
+        // The tags are set aside first: a player's name may hold a parenthesis.
+        String movetext = RestOfLineComments.TAG.matcher(RestOfLineComments.removedFrom(pgn)).replaceAll(" ");
+        Matcher token = TOKEN.matcher(movetext);
         while (token.find()) {
             String word = token.group();
             if (word.equals("(")) {
