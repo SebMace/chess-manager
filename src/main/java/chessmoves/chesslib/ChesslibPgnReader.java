@@ -22,9 +22,10 @@ public class ChesslibPgnReader implements PgnReader {
     @Override
     public RecordedGame read(String pgn) {
         try {
-            Game game = onlyGameOf(pgn);
+            String readable = RestOfLineComments.removedFrom(pgn);
+            Game game = onlyGameOf(readable);
             List<Move> moves = Arrays.stream(game.getHalfMoves().toSanArray()).map(Move::new).toList();
-            return new RecordedGame(startingPositionOf(game), moves, resultOf(pgn, game));
+            return new RecordedGame(startingPositionOf(game), moves, resultOf(readable, game));
         } catch (UnreadablePgn refusal) {
             throw refusal;
         } catch (Exception unreadable) {
