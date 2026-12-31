@@ -1,0 +1,29 @@
+{
+	admin off
+}
+
+# SITE_ADDRESS is the domain on the server, for which Caddy gets a certificate and serves HTTPS only.
+{$SITE_ADDRESS} {
+	redir {$BASE_PATH} {$BASE_PATH}/ 308
+
+	handle_path {$BASE_PATH}/* {
+		# One line per person, "name hash", so that one access can be withdrawn.
+		basic_auth {
+			import /etc/caddy/users
+		}
+		handle /api/* {
+			reverse_proxy backend:8080
+		}
+		handle {
+			root * /srv
+			# A screen reloaded at its own address is answered with the application.
+			try_files {path} /index.html
+			file_server
+		}
+	}
+
+	# The root of the site is not this application's.
+	handle {
+		respond 404
+	}
+}

@@ -623,16 +623,37 @@ npm run build
 ## Deployment (in progress)
 
 `deploy/` holds the deployed application ([ADR 0041](docs/adr/0041-heberger-chess-manager-sur-un-serveur-prive.md)):
-today the back-end and its database, with no port published until the proxy exists. It never
-activates the `dev` profile. The database password comes from `POSTGRES_PASSWORD`, set on the server
-and never committed.
+a Caddy proxy, the only service with published ports, which asks for a name and a password on all of
+`/chessmanager/`, serves the front-end and passes `/chessmanager/api/` to the back-end; the back-end;
+and PostgreSQL. It never activates the `dev` profile.
 
 With a running Docker engine, this starts it from an empty database under its own Compose project,
-checks that it answers without demonstration data, then removes it:
+checks it, then removes it. With `--keep`, it waits so that you can try it at the address it prints:
 
 ```bash
-deploy/check.sh
+deploy/check.sh --keep
 ```
+
+On the server, two files that are never committed say how to run it. `deploy/.env`:
+
+```
+SITE_ADDRESS=www.example.org
+POSTGRES_PASSWORD=a-long-random-password
+```
+
+and `deploy/users`, one line per person, their name then the hash that this command prints:
+
+```bash
+docker run --rm -it caddy:2 caddy hash-password
+```
+
+Then, from the repository root:
+
+```bash
+docker compose -f deploy/compose.yaml up -d --build
+```
+
+Not there yet: backups, and the redirection of the domain without `www`.
 
 ## Contract tests between the front-end and the back-end
 

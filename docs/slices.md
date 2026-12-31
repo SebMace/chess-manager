@@ -47,7 +47,7 @@ Une pull request à la fois (`AGENTS.md` §18.1). L'agent est celui de l'ADR 003
 | 2 | Décider l'hébergement (PR #42, ADR 0041) | — | où et comment l'application tourne | livrée (PR #42) |
 | 3 | Servir le front sous un chemin | `chessmoves` | l'application sous `/chessmanager/` | livrée (PR #46) |
 | 4a | Emballer le back-end avec sa base | — | l'application démarre sur une base vide | livrée |
-| 4b | Servir avec un accès réservé | — | une partie saisie à distance | à venir |
+| 4b | Servir avec un accès réservé | — | une partie saisie à distance | prête, à essayer sur le serveur |
 | 5 | Sauvegarder et restaurer | — | une restauration réussie | à venir |
 | 6 | Corriger le commentaire « ; » qui tronque une partie | `chessmoves` | tous les coups sont lus | livrée (PR #44) |
 | 7 | *Keep a game from its PGN*, avec son ADR | `chessmoves` | une partie venue d'ailleurs, conservée | à venir |

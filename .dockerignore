@@ -1,4 +1,10 @@
-# Only what the back-end image is built from.
+# Only what the images are built from.
 *
 !pom.xml
 !src
+!front-end
+!deploy/Caddyfile
+front-end/node_modules
+front-end/dist
+front-end/pacts
+front-end/.angular

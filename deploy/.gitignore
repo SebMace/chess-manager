@@ -1,0 +1,3 @@
+# The secrets of a deployment stay on the server.
+.env
+users

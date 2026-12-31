@@ -1,30 +1,60 @@
 #!/usr/bin/env bash
 # Starts the deployed application from an empty database, checks it, then throws everything away.
 # It runs under its own Compose project: neither the development database nor a real deployment is touched.
+# With --keep, it then waits, so that the application can be tried in a browser on this machine.
 set -euo pipefail
 cd "$(dirname "$0")"
 
-export POSTGRES_PASSWORD="$(openssl rand -hex 16)" # throwaway, for this run only
+work=$(mktemp -d)
+export POSTGRES_PASSWORD="$(openssl rand -hex 16)" # throwaway, like the access password below
+export SITE_ADDRESS=":80" BASE_PATH="/chessmanager" USERS_FILE="$work/users"
+user=visitor
+password="$(openssl rand -hex 8)"
 compose() { docker compose --project-name chess-manager-check -f compose.yaml -f compose.check.yaml "$@"; }
-api=http://127.0.0.1:18080/api
+site=http://127.0.0.1:18080$BASE_PATH
 
 fail() {
     echo "FAIL: $1" >&2
-    compose logs --tail 40 backend >&2 || true
+    compose logs --tail 40 >&2 || true
     exit 1
 }
+status() { curl --silent --output /dev/null --write-out '%{http_code}' "$@"; }
+with_password() { curl --silent --fail --user "$user:$password" "$@"; }
 
-# Whatever happens, the containers and the data of this run are removed.
-trap 'compose down --volumes >/dev/null 2>&1 || true' EXIT
+trap 'compose down --volumes >/dev/null 2>&1 || true; rm -rf "$work"' EXIT
+hash=$(docker run --rm caddy:2 caddy hash-password --plaintext "$password")
+echo "$user $hash" > "$USERS_FILE"
 compose up --detach --build || fail "the application does not start"
 
 for attempt in $(seq 1 60); do
-    curl --silent --fail --output /dev/null "$api/games" && break
+    with_password --output /dev/null "$site/api/games" && break
     [ "$attempt" = 60 ] && fail "the application does not answer"
     sleep 2
 done
 
-[ "$(curl --silent --fail "$api/games")" = "[]" ] || fail "a new database holds games"
-[ "$(curl --silent --fail "$api/clubs?committee=45")" = "[]" ] || fail "demonstration clubs are there"
+[ "$(status "$site/")" = 401 ] || fail "the screens are open without a password"
+[ "$(status "$site/api/games")" = 401 ] || fail "the API is open without a password"
+[ "$(status --user "$user:wrong" "$site/api/games")" = 401 ] || fail "a wrong password is accepted"
 
-echo "OK: the application starts from an empty database, without demonstration data"
+[ "$(with_password "$site/api/games")" = "[]" ] || fail "a new database holds games"
+[ "$(with_password "$site/api/clubs?committee=45")" = "[]" ] || fail "demonstration clubs are there"
+with_password --header 'Content-Type: application/json' \
+    --data '{"moves":[],"from":"e2","to":"e4","promotion":"NONE"}' "$site/api/games/moves" |
+    grep -q '"san":"e4"' || fail "a move cannot be entered"
+
+with_password "$site/" | grep -q "<base href=\"$BASE_PATH/\">" || fail "the screens are not built for the path"
+with_password "$site/games" | grep -q '<app-root>' || fail "reloading a screen loses the application"
+with_password "$site/chessboard/pieces/standard.svg" | grep -q '<svg' || fail "the pieces are missing"
+
+for service in backend postgres; do
+    docker ps --filter label=com.docker.compose.project=chess-manager-check \
+        --filter "label=com.docker.compose.service=$service" --format '{{.Ports}}' |
+        grep -q -- '->' && fail "$service can be reached without the proxy"
+done
+
+echo "OK: the application is served under $BASE_PATH/ behind a password, from an empty database"
+
+if [ "${1:-}" = --keep ]; then
+    echo "Open $site/ with the name '$user' and the password '$password', then press Enter to stop."
+    read -r
+fi
