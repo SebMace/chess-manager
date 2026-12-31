@@ -1,0 +1,4 @@
+# Only what the back-end image is built from.
+*
+!pom.xml
+!src

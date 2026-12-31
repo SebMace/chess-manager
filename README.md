@@ -620,6 +620,20 @@ npm test -- --watch=false
 npm run build
 ```
 
+## Deployment (in progress)
+
+`deploy/` holds the deployed application ([ADR 0041](docs/adr/0041-heberger-chess-manager-sur-un-serveur-prive.md)):
+today the back-end and its database, with no port published until the proxy exists. It never
+activates the `dev` profile. The database password comes from `POSTGRES_PASSWORD`, set on the server
+and never committed.
+
+With a running Docker engine, this starts it from an empty database under its own Compose project,
+checks that it answers without demonstration data, then removes it:
+
+```bash
+deploy/check.sh
+```
+
 ## Contract tests between the front-end and the back-end
 
 The front-end and the back-end are checked against a shared contract with
