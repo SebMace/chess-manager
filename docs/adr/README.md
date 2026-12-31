@@ -13,7 +13,7 @@ Pour une nouvelle décision : copier [`template.md`](template.md) sous le numér
 accepté n'est plus réécrit : une décision qui change fait l'objet d'un nouvel ADR, et l'ancien
 passe au statut « Remplacée par NNNN ».
 
-Le numéro 0026 manque : il est porté par un travail non fusionné. Les numéros 0030 et
+Les numéros 0026 et 0040 manquent : ils sont portés par un travail non fusionné. Les numéros 0030 et
 0031, proposés par la PR #31, ne sont pas repris (voir
 [0038](0038-un-mvp-des-parties-montrable-et-deployable.md)).
 
@@ -25,7 +25,7 @@ Le numéro 0026 manque : il est porté par un travail non fusionné. Les numéro
 | [0004](0004-vertical-slices.md) | Organiser le code en vertical slices | Acceptée |
 | [0005](0005-java-26-et-spring-boot-4.md) | Java 26 et Spring Boot 4.1.1 | Acceptée |
 | [0006](0006-postgresql-et-jdbc-sans-jpa.md) | PostgreSQL et JDBC, sans JPA | Acceptée |
-| [0007](0007-flyway-pour-le-schema.md) | Flyway pour le schéma de la base | Acceptée |
+| [0007](0007-flyway-pour-le-schema.md) | Flyway pour le schéma de la base | Acceptée, précisée par 0041 |
 | [0008](0008-testcontainers-pour-la-persistance.md) | Testcontainers pour les tests de persistance | Acceptée |
 | [0009](0009-front-end-angular-separe.md) | Un front-end Angular séparé, sans règle métier | Acceptée |
 | [0010](0010-contrat-pact-front-back.md) | Un contrat consumer-driven avec Pact | Acceptée |
@@ -55,3 +55,4 @@ Le numéro 0026 manque : il est porté par un travail non fusionné. Les numéro
 | [0037](0037-variantes-ecrites-dans-le-pgn.md) | Les variantes d'une partie sont écrites dans son PGN | Acceptée |
 | [0038](0038-un-mvp-des-parties-montrable-et-deployable.md) | Un MVP des parties, montrable et déployable | Acceptée |
 | [0039](0039-un-agent-par-bounded-context.md) | Un agent Claude Code par bounded context | Acceptée |
+| [0041](0041-heberger-chess-manager-sur-un-serveur-prive.md) | Héberger Chess Manager sur un serveur, avec un accès par mot de passe | Acceptée |
