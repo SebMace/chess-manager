@@ -37,4 +37,5 @@ replay_pid*
 .env*
 deploy/users*
 *.dump
-backups/
+/backups/
+/deploy/backups/

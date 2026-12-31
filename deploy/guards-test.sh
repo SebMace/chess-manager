@@ -26,10 +26,12 @@ grep -q '2\.24\.4' "$work/output" || fail "check.sh does not say which Compose i
 
 # No secret, access file or database export can be committed by accident.
 for path in .env deploy/.env deploy/.env.bak deploy/.env.prod front-end/.env \
-    deploy/users deploy/users.bak backups/chess.dump deploy/chess.dump; do
+    deploy/users deploy/users.bak backups/chess.sql deploy/backups/chess.sql deploy/chess.dump; do
     git check-ignore --quiet --no-index "../$path" || fail "$path can be committed"
 done
-# A migration must still be committed.
+# A migration, or a Java package named after backups, must still be committed.
+git check-ignore --quiet --no-index ../src/main/java/backups/Example.java &&
+    fail "a Java package named backups would be ignored"
 git check-ignore --quiet --no-index ../src/main/resources/db/migration/V999__example.sql &&
     fail "a new migration would be ignored"
 
