@@ -24,7 +24,8 @@
 
 	# The application has its own subdomain (ADR 0044): its root leads to it, nothing else is served.
 	handle / {
-		redir {$BASE_PATH}/ 308
+		# "*" first: an argument starting with "/" would be read as a path to match.
+		redir * {$BASE_PATH}/ 308
 	}
 	handle {
 		respond 404
