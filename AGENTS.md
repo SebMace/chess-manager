@@ -618,6 +618,8 @@ delivery semantics have been agreed.
 - Avoid tests coupled to private fields, internal method calls, or fragile DOM structure.
 - Use semantic HTML and keyboard-accessible interactions. Add ARIA only where native semantics are
   insufficient.
+- Every screen created or changed follows ADR 0040: WCAG 2.2 AA, the reading rules for people with
+  dys disorders, and keyboard operation. Check it before declaring the slice done.
 - Keep HTTP DTO mapping at the boundary so the UI does not silently redefine the domain.
 - For a bug, reproduce the user interaction in a failing test before fixing it.
 
