@@ -54,6 +54,10 @@ with_password "$site/" | grep -q "<base href=\"$BASE_PATH/\">" || fail "the scre
 with_password "$site/games" | grep -q '<app-root>' || fail "reloading a screen loses the application"
 with_password "$site/chessboard/pieces/standard.svg" | grep -q '<svg' || fail "the pieces are missing"
 
+# Each new password costs close to a second of one core: a flood must not take the whole server.
+[ "$(docker inspect --format '{{.HostConfig.NanoCpus}}' "$(compose ps -q proxy)")" = 1000000000 ] ||
+    fail "the proxy is not limited to one core"
+
 for service in backend postgres; do
     docker ps --filter label=com.docker.compose.project=chess-manager-check \
         --filter "label=com.docker.compose.service=$service" --format '{{.Ports}}' |
