@@ -5,6 +5,14 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
+# Older versions ignore "!override" in compose.check.yaml: the proxy would be published on every interface.
+needed=2.24.4
+found=$(docker compose version --short)
+if [ "$(printf '%s\n' "$needed" "${found#v}" | sort -V | head -n 1)" != "$needed" ]; then
+    echo "FAIL: Docker Compose $needed or later is needed, found $found" >&2
+    exit 1
+fi
+
 work=$(mktemp -d)
 export POSTGRES_PASSWORD="$(openssl rand -hex 16)" # throwaway, like the access password below
 export SITE_ADDRESS=":80" BASE_PATH="/chessmanager" USERS_FILE="$work/users"
@@ -45,6 +53,10 @@ with_password --header 'Content-Type: application/json' \
 with_password "$site/" | grep -q "<base href=\"$BASE_PATH/\">" || fail "the screens are not built for the path"
 with_password "$site/games" | grep -q '<app-root>' || fail "reloading a screen loses the application"
 with_password "$site/chessboard/pieces/standard.svg" | grep -q '<svg' || fail "the pieces are missing"
+
+# Each new password costs close to a second of one core: a flood must not take the whole server.
+[ "$(docker inspect --format '{{.HostConfig.NanoCpus}}' "$(compose ps -q proxy)")" = 1000000000 ] ||
+    fail "the proxy is not limited to one core"
 
 for service in backend postgres; do
     docker ps --filter label=com.docker.compose.project=chess-manager-check \

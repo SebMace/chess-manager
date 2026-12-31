@@ -31,36 +31,46 @@ Depuis le 26 décembre 2026, la priorité est de lire et d'écrire des parties s
 | Télécharger ou copier son PGN | *Keep a game*, *Replay a game from its PGN* | livrée |
 | Supprimer une partie | *Delete a kept game* | livrée |
 
-Reste le déploiement, qui n'est pas une slice métier : aucun emballage ni configuration de serveur
-n'existe. L'hébergement est décidé (ADR 0041). Le MVP ne dépend d'aucun club, de la FFE, de Lichess ni
+Reste le déploiement, qui n'est pas une slice métier : l'application est emballée pour un serveur,
+mais pas encore en ligne. L'hébergement est décidé (ADR 0041). La première bêta privée partage un
+même espace à titre temporaire (ADR 0042). Le MVP ne dépend d'aucun club, de la FFE, de Lichess ni
 d'un compte utilisateur. La vie des clubs reste la vision à long terme.
 
 ### Ordre de travail
 
-Priorités et ordre validés le 31 décembre 2026 : le déploiement, puis l'import de parties PGN.
+Priorité, depuis le 31 décembre 2026 : mettre Chess Manager en ligne pour quatre à cinq
+utilisateurs, puis suivre leurs retours. Un seul serveur, une seule instance ; on n'ajoute que ce
+qu'un besoin constaté demande.
 
 Une pull request à la fois (`AGENTS.md` §18.1). L'agent est celui de l'ADR 0039.
 
-| # | Pull request | Agent | Démontre | État |
-|---|---|---|---|---|
-| 1 | Ce backlog | — | les priorités | livrée (PR #43) |
-| 2 | Décider l'hébergement (PR #42, ADR 0041) | — | où et comment l'application tourne | livrée (PR #42) |
-| 3 | Servir le front sous un chemin | `chessmoves` | l'application sous `/chessmanager/` | livrée (PR #46) |
-| 4a | Emballer le back-end avec sa base | — | l'application démarre sur une base vide | livrée |
-| 4b | Servir avec un accès réservé | — | une partie saisie à distance | prête, à essayer sur le serveur |
-| 5 | Sauvegarder et restaurer | — | une restauration réussie | à venir |
-| 6 | Corriger le commentaire « ; » qui tronque une partie | `chessmoves` | tous les coups sont lus | livrée (PR #44) |
-| 7 | *Keep a game from its PGN*, avec son ADR | `chessmoves` | une partie venue d'ailleurs, conservée | à venir |
+| # | Étape | Démontre | État |
+|---|---|---|---|
+| 1-2 | Ce backlog, puis l'hébergement (PR #42 et #43, ADR 0041) | où et comment l'application tourne | livrées |
+| 3-4b | Servir le front sous un chemin, emballer, réserver l'accès (PR #46 à #48) | l'application tourne derrière un mot de passe | livrées, à essayer sur le serveur |
+| 4c | Durcir la bêta privée (PR #49) | le déploiement vérifié en CI | en revue |
+| 5 | Sauvegarder chaque jour hors du serveur, conserver 30 jours, restaurer (ADR 0041) | une restauration réussie | à venir |
+| 6 | Corriger le commentaire « ; » qui tronque une partie (PR #44) | tous les coups sont lus | livrée |
+| — | Mettre en ligne, avec l'accord du porteur du projet | une partie saisie à distance | à venir |
 
-Les étapes 3 à 5 dépendent de la décision 2 et seront redécoupées avec elle. Seule l'étape 6 peut
-avancer en même temps que le déploiement : elle ne touche que l'adaptateur `chesslib`.
+Ensuite, selon les retours : *Keep a game from its PGN* (avec son ADR), puis le reste du backlog à la
+demande.
 
-Après l'étape 7, sur demande et chacun avec son ADR : *Find the kept games reaching a position*, puis
-un serveur MCP, adaptateur entrant optionnel et en lecture seule. Un RAG personnel reste un système
-indépendant et privé, hors de ce dépôt.
+La démonstration hébergée ne contient que des données fictives (ADR 0042). Les parties personnelles
+du porteur du projet restent sur son ordinateur.
 
-La démonstration hébergée ne contient que des données fictives, tant que les règles de
-confidentialité et d'isolation des données ne sont pas établies.
+Attendent un signal :
+
+- bloquer les essais répétés de mot de passe, si des essais ralentissent l'application ;
+- installer WordPress à la racine du site, avec le même Caddy, quand le porteur du projet le décide ;
+  il tranchera alors entre un chemin et un sous-domaine, car un site sur la même origine que Chess
+  Manager peut agir au nom d'un testeur connecté.
+
+### PR C : identité, autorisations et propriété des parties (plus tard, non commencée)
+
+Chaque utilisateur retrouve ses propres parties, y compris depuis son téléphone. À découper quand des
+parties privées ou réelles doivent entrer en ligne ; un ADR décidera alors de l'identité, des droits
+et du sort des parties déjà conservées.
 
 Les slices des parties sont découpées dans la section *ChessMoves*. La section suivante est
 l'historique de la priorité précédente.

@@ -6,6 +6,7 @@ Date : 2026-12-29
 
 Acceptée. Complète [0032](0032-les-parties-sur-echiquier-deviennent-la-priorite.md) et précise
 [0019](0019-authentification-differee.md) pour une démonstration privée.
+Précisée par [0042](0042-partager-temporairement-un-espace-entre-beta-testeurs.md).
 
 ## Contexte
 

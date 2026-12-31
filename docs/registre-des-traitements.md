@@ -49,7 +49,7 @@ celle de la salle de jeu ?
 | Personnes concernées | Prospects, membres, partenaires ; probablement des mineurs. |
 | Données | Prénom, nom, adresse électronique (facultative), identifiant FIDE, classement Elo et classement précédent, statut dans le club (prospect, membre, partenaire), identifiant FFE personnel, licence FFE par saison (type A ou B). |
 | Stockage | PostgreSQL : tables `person`, `club_relationship` et `club_relationship_license`. Seules y sont écrites les données d'un membre inscrit par *Register a new member* : prénom, nom, identifiant FFE personnel, classement Elo (facultatif), titre FIDE (facultatif), club, type de licence par saison. Courriel et identifiant FIDE ne sont pas stockés. Les autres cas d'usage n'existent qu'avec des fakes en mémoire. |
-| Destinataires | Toute personne qui peut joindre l'API : la liste des membres d'un club (prénom, nom, Elo, titre FIDE, identifiant FFE, licence) n'est protégée par aucune authentification. À décider avec le bounded context des droits et autorisations. |
+| Destinataires | Toute personne qui peut joindre l'API : la liste des membres d'un club (prénom, nom, Elo, titre FIDE, identifiant FFE, licence) n'est protégée par aucune authentification propre à l'application. Sur un serveur, le proxy n'admet que les personnes qui ont un accès (ADR 0042). À décider avec le bounded context des droits et autorisations. |
 | Base légale | À décider. Hypothèse : exécution du contrat d'adhésion pour un membre ; intérêt légitime ou consentement pour un prospect. |
 | Durée de conservation | À décider, en particulier pour un prospect qui ne prend jamais de licence et pour un membre qui quitte le club. |
 | Transferts hors UE | Aucun. |
@@ -70,15 +70,16 @@ des questions 1, 3, 4 et 5 ci-dessous.
 | Personnes concernées | Les joueurs nommés dans une partie, qui ne sont pas forcément des utilisateurs de l'application ; probablement des mineurs. |
 | Données | Nom des joueurs, tel que saisi (facultatif), coups de la partie et résultat, au format PGN. |
 | Stockage | PostgreSQL : table `game` (identifiant et texte PGN). Le profil `dev` ne la vide pas. |
-| Destinataires | Toute personne qui peut joindre l'API : la liste des parties, avec leurs PGN, n'est protégée par aucune authentification. Le joueur qui conserve une partie peut télécharger son PGN sur son ordinateur. |
+| Destinataires | Toute personne qui peut joindre l'API : la liste des parties, avec leurs PGN, n'est protégée par aucune authentification propre à l'application. Sur un serveur, le proxy n'admet que les personnes qui ont un accès, et toutes voient les mêmes parties (ADR 0042). Le joueur qui conserve une partie peut télécharger son PGN sur son ordinateur. |
 | Base légale | À décider. |
 | Durée de conservation | À décider. Toute personne qui peut joindre l'API peut supprimer une partie ; un PGN déjà téléchargé reste sur l'ordinateur. |
 | Transferts hors UE | Aucun. |
 
 **Point de vigilance.** La table `game` survit aux démarrages du profil `dev` : n'y saisir que des
 noms fictifs tant que les questions ci-dessous ne sont pas tranchées. Une démonstration privée reste
-possible sans authentification (ADR 0038) ; une ouverture publique ou à plusieurs utilisateurs demande
-d'abord de sécuriser l'API.
+possible sans authentification (ADR 0038). La première bêta privée partage temporairement un même
+espace entre quelques testeurs (ADR 0042) ; une ouverture publique demande d'abord de sécuriser
+l'API.
 
 ## Données qui ne sont pas des traitements de données personnelles
 
@@ -92,8 +93,18 @@ d'abord de sécuriser l'API.
   et sans conservation des identifiants Git.
 - Identifiants de la base réservés au conteneur de développement local (`compose.yaml`).
 
-Pas encore en place : authentification, autorisations, chiffrement en transit, journalisation des
-accès. Ces mesures relèvent du bounded context des droits et autorisations et du déploiement.
+- Application déployable (ADR 0041), pas encore en ligne : un nom et un mot de passe demandés par le
+  proxy, HTTPS dès qu'un domaine est configuré (à vérifier sur le serveur), back-end et base non
+  publiés.
+
+Pas encore en place : identification des utilisateurs par l'application, autorisations, sauvegardes,
+journalisation des accès.
+
+## Hébergement
+
+L'hébergeur envisagé est OVHcloud, sur un serveur situé en France (ADR 0041) ; rien n'est commandé.
+Le proxy ne tient pas de journal d'accès aujourd'hui. Les sauvegardes et tout journal contenant des
+adresses IP seront décrits ici avant leur mise en place.
 
 ## Questions à trancher avant la mise en production
 

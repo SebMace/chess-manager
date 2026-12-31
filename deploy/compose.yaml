@@ -26,6 +26,8 @@ services:
       - caddy-data:/data
     depends_on:
       - backend
+    # Password attempts are costly to check: a flood of them leaves the other cores to the server.
+    cpus: 1.0
     restart: unless-stopped
 
   backend:
