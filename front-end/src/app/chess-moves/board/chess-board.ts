@@ -76,7 +76,7 @@ export class ChessBoard implements OnDestroy {
   }
 
   private drawn(position: string): Chessboard {
-    return (this.board ??= new Chessboard(this.host().nativeElement, { position, assetsUrl: '/chessboard/' }));
+    return (this.board ??= new Chessboard(this.host().nativeElement, { position, assetsUrl: 'chessboard/' }));
   }
 
   ngOnDestroy(): void {
