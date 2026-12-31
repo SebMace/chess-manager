@@ -5,7 +5,8 @@ Date : 2026-12-30
 ## Statut
 
 Acceptée. Complète [0038](0038-un-mvp-des-parties-montrable-et-deployable.md) et remplace le dernier
-paragraphe de la décision de [0007](0007-flyway-pour-le-schema.md).
+paragraphe de la décision de [0007](0007-flyway-pour-le-schema.md). Précisée par
+[0042](0042-partager-temporairement-un-espace-entre-beta-testeurs.md).
 
 ## Contexte
 

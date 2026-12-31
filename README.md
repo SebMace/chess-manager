@@ -55,8 +55,8 @@ The current priority is an MVP that can be shown and then deployed quickly, buil
 5. download or copy its PGN;
 6. delete a game.
 
-All six are delivered. Deployment is not: nothing packages or configures the application for a server
-yet. The MVP depends on no real club, on neither the FFE nor Lichess, on no club management and on no
+All six are delivered. The application is packaged for a server (see [Deployment](#deployment-in-progress)),
+but not online yet. The MVP depends on no real club, on neither the FFE nor Lichess, on no club management and on no
 user account. Dictating a game and photographing its score sheet may come later; nothing is built for
 them.
 
@@ -69,10 +69,13 @@ linked to users, clubs and matches progressively, each link with its own use cas
 
 - A kept game belongs to no user.
 - It is linked to no club, player record or match.
-- The API is not secured: anyone who reaches it can list, keep and delete games.
+- The application does not know who uses it: anyone who reaches it can list, change and delete
+  everything, games, clubs and members alike. On a server, the proxy only decides who comes in.
 
-This is acceptable for a local MVP or a private demonstration with fictitious names. It must be dealt
-with before the application is opened to the public or to several users (ADR
+This is acceptable for a local MVP, and temporarily for a first private beta whose testers share one
+space holding only demonstration data and fictitious names (ADR
+[0042](docs/adr/0042-partager-temporairement-un-espace-entre-beta-testeurs.md)). Users must be
+identified before real data goes in or the application is opened to the public (ADR
 [0019](docs/adr/0019-authentification-differee.md)).
 
 Chess Decision, a personal chess-improvement tool that confronts the reasoning a player submits
@@ -634,26 +637,73 @@ checks it, then removes it. With `--keep`, it waits so that you can try it at th
 deploy/check.sh --keep
 ```
 
-On the server, two files that are never committed say how to run it. `deploy/.env`:
+`deploy/check.sh` needs Docker Compose 2.24.4 or later. CI runs it on every pull request, after
+`deploy/guards-test.sh`.
+
+### On the server
+
+Two files that are never committed say how to run it. `deploy/.env`:
 
 ```
 SITE_ADDRESS=www.example.org
 POSTGRES_PASSWORD=a-long-random-password
 ```
 
-and `deploy/users`, one line per person, their name then the hash that this command prints:
+`SITE_ADDRESS` is the domain alone. With `:80` or `http://`, passwords would travel in clear.
+
+`deploy/users` holds one line per person, their name then the hash of their password. Passwords are
+drawn at random, at least 20 characters long, and never chosen by hand:
 
 ```bash
+openssl rand -base64 18
 docker run --rm -it caddy:2 caddy hash-password
 ```
 
-Then, from the repository root:
+Only their owner may read both files:
+
+```bash
+chmod 600 deploy/.env deploy/users
+```
+
+Then, from the repository root, where `deploy/.env` is found without `--env-file`:
 
 ```bash
 docker compose -f deploy/compose.yaml up -d --build
 ```
 
-Not there yet: backups, and the redirection of the domain without `www`.
+To withdraw an access, remove its line from `deploy/users`, then restart the proxy: until then, the
+person still comes in.
+
+```bash
+docker compose -f deploy/compose.yaml restart proxy
+```
+
+To update the application and the images it is built from:
+
+```bash
+git pull
+docker compose -f deploy/compose.yaml build --pull
+docker compose -f deploy/compose.yaml pull postgres
+docker compose -f deploy/compose.yaml up -d
+```
+
+Never add `--volumes` to `down`: it deletes the database.
+
+### Checks after the first deployment
+
+The local check cannot see these. From a machine other than the server, with the real domain:
+
+| Check | Command | Expected |
+|---|---|---|
+| Plain HTTP is redirected | `curl -sI http://DOMAIN/chessmanager/api/games` | `308`, to `https://` |
+| The certificate is valid and access is closed | `curl -sI https://DOMAIN/chessmanager/api/games` | `401`, no certificate error |
+| An access opens | `curl -s -u NAME https://DOMAIN/chessmanager/api/games` | the list of games |
+| The database is closed | `nc -zv -w 3 DOMAIN 5432` | no connection |
+| The back-end is closed | `nc -zv -w 3 DOMAIN 8080` | no connection |
+| The browser asks for the password | open `https://DOMAIN/chessmanager/` | a prompt, then the application |
+
+Not there yet: backups, a limit on repeated password attempts, HSTS, and the redirection of the
+domain without `www`.
 
 ## Contract tests between the front-end and the back-end
 
@@ -986,6 +1036,9 @@ The job runs these steps in order:
    report site.
 6. The SonarQube Cloud analysis, after the report uploads. It is skipped for pull
    requests from forks, which receive no secret.
+
+A `Deployed application` job runs `deploy/guards-test.sh` then `deploy/check.sh`: it builds the
+images, starts them from an empty database and checks that nothing opens without a password.
 
 A separate `Front-end tests and build` job uses Node.js 26 with a cache of npm
 dependencies. In `front-end/`, it installs the dependencies from the lockfile
