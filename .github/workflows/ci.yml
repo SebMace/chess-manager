@@ -139,6 +139,24 @@ jobs:
       - name: Build the application
         run: npm run build
 
+  deployment:
+    name: Deployed application
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+
+      - name: Check the guards of a deployment
+        run: deploy/guards-test.sh
+
+      # Builds the images, starts them from an empty database and checks the access (ADR 0041).
+      - name: Build, start and check the deployed application
+        run: deploy/check.sh
+
   publish-reports:
     name: Publish reports to GitHub Pages
     needs: tests
