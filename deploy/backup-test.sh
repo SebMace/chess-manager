@@ -41,8 +41,8 @@ data() {
 
 # A stand-in for the object storage, which checks the signature of every request.
 mkdir -p "$work/storage/backups" "$work/alerts"
-chmod -R 777 "$work/storage"
-docker run --detach --name backup-test-storage --publish 127.0.0.1:18090:8080 --volume "$work/storage:/data" \
+# As the current user, so that what it writes can be thrown away afterwards.
+docker run --detach --name backup-test-storage --user "$(id -u):$(id -g)" --publish 127.0.0.1:18090:8080 --volume "$work/storage:/data" \
     rclone/rclone:1.76.1 serve s3 --auth-key test-key,test-secret --addr :8080 /data >/dev/null
 # A stand-in for the service that raises the alert: it only records what it is told.
 touch "$work/alerts/hc"

@@ -741,7 +741,8 @@ BACKUP_PING_URL=https://hc-ping.com/...
 ```
 
 6. Run `deploy/backup.sh` once, check the file in the console, then schedule it with `crontab -e`,
-   with the real path of the repository:
+   with the real path of the repository, as a user
+who can run Docker and read `deploy/.env`:
 
 ```
 17 3 * * * /home/USER/chess-manager/deploy/backup.sh >>/home/USER/backup.log 2>&1
@@ -757,7 +758,8 @@ backups hold the database only.
 On the server that runs the application, or on a new one set up as above:
 
 1. Download the backup to restore from the Scaleway console, and copy it to the server with the
-   private key.
+   private key, into your home folder, not into the repository. **If the server may have been broken
+   into, never give it the key: rebuild a new one.**
 2. Stop the application, and start the database alone:
 
 ```bash
@@ -766,7 +768,14 @@ docker compose -f deploy/compose.yaml up -d --wait postgres
 ```
 
 3. Only if the database already holds data, empty it. This deletes the current games: run
-   `deploy/backup.sh` first if it still works.
+   `deploy/backup.sh` first if it still works. First prove that the key opens the backup, and stop
+   here if this command fails:
+
+```bash
+age --decrypt --identity ~/chess-manager-backup.key --output /dev/null ~/chess-manager-DATE.dump.age
+```
+
+Then empty it:
 
 ```bash
 docker compose -f deploy/compose.yaml exec -T postgres dropdb --username chess_manager --force chess_manager
@@ -776,9 +785,9 @@ docker compose -f deploy/compose.yaml exec -T postgres createdb --username chess
 4. Restore, start the application, check the games, then delete the private key from the server:
 
 ```bash
-deploy/restore.sh chess-manager-DATE.dump.age chess-manager-backup.key
+deploy/restore.sh ~/chess-manager-DATE.dump.age ~/chess-manager-backup.key
 docker compose -f deploy/compose.yaml up -d
-rm chess-manager-backup.key chess-manager-DATE.dump.age
+rm ~/chess-manager-backup.key ~/chess-manager-DATE.dump.age
 ```
 
 **Before inviting the first tester**, do this once with a backup downloaded from Scaleway, and make a

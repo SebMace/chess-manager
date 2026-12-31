@@ -26,7 +26,7 @@ grep -q '2\.24\.4' "$work/output" || fail "check.sh does not say which Compose i
 
 # No secret, access file or database export can be committed by accident.
 for path in .env deploy/.env deploy/.env.bak deploy/.env.prod front-end/.env \
-    deploy/.env.backup deploy/users deploy/users.bak backups/chess.sql deploy/backups/chess.sql deploy/chess.dump; do
+    deploy/.env.backup deploy/users deploy/users.bak chess-manager-backup.key deploy/chess-manager-2026-12-31.dump.age backups/chess.sql deploy/backups/chess.sql deploy/chess.dump; do
     git check-ignore --quiet --no-index "../$path" || fail "$path can be committed"
 done
 # A migration, or a Java package named after backups, must still be committed.

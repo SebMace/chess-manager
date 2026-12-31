@@ -26,7 +26,10 @@ du porteur du projet. L'application accueillera quatre à cinq personnes.
 ## Conséquences
 
 - Une nouvelle dépendance sur le serveur, `age`, et deux services extérieurs.
-- Un serveur compromis ne peut ni lire ni supprimer les sauvegardes déjà envoyées.
+- Un serveur compromis ne peut ni lire ni supprimer les sauvegardes déjà envoyées. Il peut en
+  revanche les écraser : les originaux ne restent alors que 7 jours, et il faut s'en apercevoir dans
+  ce délai.
+- Une sauvegarde reste visible 30 jours et disparaît réellement au bout de 37 jours environ.
 - **Perdre la clé privée rend toutes les sauvegardes illisibles.**
 - Jusqu'à un jour de saisie peut être perdu.
 - La CI ne prouve rien sur Scaleway : un envoi et une restauration réels sont à faire avant la mise en

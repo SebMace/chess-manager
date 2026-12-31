@@ -71,7 +71,7 @@ du porteur du projet restent sur son ordinateur.
 WordPress viendra à la racine de `sebastienmace.fr`, avec le même Caddy, quand le porteur du projet le
 décidera.
 
-### PR C : identité, autorisations et propriété des parties (plus tard, non commencée)
+### PR C : identité, autorisations et propriété des parties (priorité haute, non commencée)
 
 Chaque utilisateur retrouve ses propres parties, y compris depuis son téléphone. À découper quand des
 parties privées ou réelles doivent entrer en ligne ; un ADR décidera alors de l'identité, des droits
