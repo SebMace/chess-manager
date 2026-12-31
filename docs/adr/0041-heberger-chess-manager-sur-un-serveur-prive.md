@@ -1,4 +1,4 @@
-# 40. Héberger Chess Manager sur un serveur, avec un accès par mot de passe
+# 41. Héberger Chess Manager sur un serveur, avec un accès par mot de passe
 
 Date : 2026-12-30
 
@@ -33,7 +33,9 @@ appels à `/api/…`, pièces de l'échiquier sous `/chessboard/`).
   Aucun code ne le nomme : le front utilise des adresses relatives, le back-end l'ignore.
 - **Accès** : mot de passe demandé par le proxy sur tout `/chessmanager/`, API comprise, en HTTPS
   seulement. Un identifiant par personne, pour pouvoir en retirer un.
-- **Données** : noms fictifs (ADR 0038). Le profil `dev`, qui vide des tables, n'est jamais activé.
+- **Données** : seulement des données fictives (ADR 0038), tant que les règles de confidentialité et
+  d'isolation des données ne sont pas établies. Le profil `dev`, qui vide des tables, n'est jamais
+  activé.
 - **Sauvegarde** : un export quotidien de la base, copié hors du serveur, conservé 30 jours. La
   restauration est essayée avant la première démonstration.
 - **Schéma** : à partir du premier déploiement, les migrations préservent les données. Les

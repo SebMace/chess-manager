@@ -13,7 +13,7 @@ Pour une nouvelle décision : copier [`template.md`](template.md) sous le numér
 accepté n'est plus réécrit : une décision qui change fait l'objet d'un nouvel ADR, et l'ancien
 passe au statut « Remplacée par NNNN ».
 
-Le numéro 0026 manque : il est porté par un travail non fusionné. Les numéros 0030 et
+Les numéros 0026 et 0040 manquent : ils sont portés par un travail non fusionné. Les numéros 0030 et
 0031, proposés par la PR #31, ne sont pas repris (voir
 [0038](0038-un-mvp-des-parties-montrable-et-deployable.md)).
 
@@ -55,4 +55,4 @@ Le numéro 0026 manque : il est porté par un travail non fusionné. Les numéro
 | [0037](0037-variantes-ecrites-dans-le-pgn.md) | Les variantes d'une partie sont écrites dans son PGN | Acceptée |
 | [0038](0038-un-mvp-des-parties-montrable-et-deployable.md) | Un MVP des parties, montrable et déployable | Acceptée |
 | [0039](0039-un-agent-par-bounded-context.md) | Un agent Claude Code par bounded context | Acceptée |
-| [0040](0040-heberger-chess-manager-sur-un-serveur-prive.md) | Héberger Chess Manager sur un serveur, avec un accès par mot de passe | Proposée |
+| [0041](0041-heberger-chess-manager-sur-un-serveur-prive.md) | Héberger Chess Manager sur un serveur, avec un accès par mot de passe | Proposée |
