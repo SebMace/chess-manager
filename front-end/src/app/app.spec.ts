@@ -59,7 +59,7 @@ describe('App', () => {
     linkNamed(page, 'Compétitions').click();
     await fixture.whenStable();
     TestBed.inject(HttpTestingController)
-      .expectOne({ method: 'GET', url: '/api/competitions' })
+      .expectOne({ method: 'GET', url: 'api/competitions' })
       .flush({ season: { yearBegin: 2026, yearEnd: 2027 }, competitions: [] });
     await fixture.whenStable();
 
@@ -84,12 +84,12 @@ describe('App', () => {
     linkNamed(page, 'Mes parties').click();
     await fixture.whenStable();
     const http = TestBed.inject(HttpTestingController);
-    http.expectOne({ method: 'GET', url: '/api/games' })
+    http.expectOne({ method: 'GET', url: 'api/games' })
       .flush([{ id: 'a', white: 'Alice', black: 'Hugo', result: 'UNKNOWN', pgn: '*' }]);
     await fixture.whenStable();
     buttonNamed(page, 'Consulter').click();
     await fixture.whenStable();
-    http.expectOne({ method: 'POST', url: '/api/games/replay' });
+    http.expectOne({ method: 'POST', url: 'api/games/replay' });
 
     linkNamed(page, 'Rejouer une partie').click();
     await fixture.whenStable();

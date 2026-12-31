@@ -26,5 +26,6 @@ declare module 'cm-chessboard/src/Chessboard.js' {
 declare module 'cm-chessboard/src/view/ChessboardView.js' {
   export class ChessboardView {
     redrawPieces(): void;
+    cacheSpriteToDiv(wrapperId: string, url: string): void;
   }
 }

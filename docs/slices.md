@@ -43,9 +43,9 @@ Une pull request à la fois (`AGENTS.md` §18.1). L'agent est celui de l'ADR 003
 
 | # | Pull request | Agent | Démontre | État |
 |---|---|---|---|---|
-| 1 | Ce backlog | — | les priorités | en cours |
-| 2 | Décider l'hébergement (PR #42, ADR 0041) | — | où et comment l'application tourne | ADR accepté |
-| 3 | Servir le front sous un chemin | `chessmoves` | l'application sous `/chessmanager/` | à venir |
+| 1 | Ce backlog | — | les priorités | livrée (PR #43) |
+| 2 | Décider l'hébergement (PR #42, ADR 0041) | — | où et comment l'application tourne | livrée (PR #42) |
+| 3 | Servir le front sous un chemin | `chessmoves` | l'application sous `/chessmanager/` | livrée (PR #46) |
 | 4 | Emballer et servir avec un accès réservé | — | une partie saisie à distance | à venir |
 | 5 | Sauvegarder et restaurer | — | une restauration réussie | à venir |
 | 6 | Corriger le commentaire « ; » qui tronque une partie | `chessmoves` | tous les coups sont lus | livrée (PR #44) |

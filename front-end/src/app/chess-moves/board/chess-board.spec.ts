@@ -116,3 +116,18 @@ describe('ChessBoard', () => {
     });
   });
 });
+
+describe('ChessBoard under a path', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it('loads the pieces relative to where the application is served', async () => {
+    vi.spyOn(ChessboardView.prototype, 'redrawPieces').mockImplementation(() => {});
+    const loading = vi.spyOn(ChessboardView.prototype, 'cacheSpriteToDiv').mockImplementation(() => {});
+    const fixture = TestBed.createComponent(ChessBoard);
+    fixture.componentRef.setInput('position', START);
+
+    await fixture.whenStable();
+
+    expect(loading).toHaveBeenCalledExactlyOnceWith('cm-chessboard-sprite', 'chessboard/pieces/standard.svg');
+  });
+});

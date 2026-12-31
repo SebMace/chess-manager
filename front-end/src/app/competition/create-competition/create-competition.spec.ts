@@ -37,7 +37,7 @@ describe('CreateCompetition', () => {
 
     buttonNamed(page, 'Créer la compétition').click();
 
-    const request = server.expectOne({ method: 'POST', url: '/api/competitions' });
+    const request = server.expectOne({ method: 'POST', url: 'api/competitions' });
     expect(request.request.body).toEqual({ name: 'Nationale 4', organizingLeague: 'Centre-Val de Loire', boards: 6 });
   });
 
@@ -47,7 +47,7 @@ describe('CreateCompetition', () => {
     fill(fieldLabelled(page, "Nombre d'échiquiers"), '6');
     buttonNamed(page, 'Créer la compétition').click();
 
-    server.expectOne({ method: 'POST', url: '/api/competitions' }).flush(null, { status: 201, statusText: 'Created' });
+    server.expectOne({ method: 'POST', url: 'api/competitions' }).flush(null, { status: 201, statusText: 'Created' });
     await fixture.whenStable();
 
     expect(notice(page)).toBe('La compétition Nationale 4 a été créée.');
@@ -62,7 +62,7 @@ describe('CreateCompetition', () => {
 
     expect(page.textContent).toContain('Le nom de la compétition est obligatoire.');
     expect(fieldLabelled(page, 'Nom de la compétition').getAttribute('aria-invalid')).toBe('true');
-    server.expectNone('/api/competitions');
+    server.expectNone('api/competitions');
   });
 
   it('asks for the organizing league and sends nothing without it', async () => {
@@ -74,7 +74,7 @@ describe('CreateCompetition', () => {
 
     expect(page.textContent).toContain('La ligue organisatrice est obligatoire.');
     expect(fieldLabelled(page, 'Ligue organisatrice').getAttribute('aria-invalid')).toBe('true');
-    server.expectNone('/api/competitions');
+    server.expectNone('api/competitions');
   });
 
   it.each(['', '0', '2.5'])('asks for a whole number of boards of at least 1, not %j, and sends nothing', async (boards) => {
@@ -87,7 +87,7 @@ describe('CreateCompetition', () => {
 
     expect(page.textContent).toContain("Le nombre d'échiquiers doit être un entier d'au moins 1.");
     expect(fieldLabelled(page, "Nombre d'échiquiers").getAttribute('aria-invalid')).toBe('true');
-    server.expectNone('/api/competitions');
+    server.expectNone('api/competitions');
   });
 
   it('tells the administrator that the competition could not be created when the back-end refuses it', async () => {
@@ -96,7 +96,7 @@ describe('CreateCompetition', () => {
     fill(fieldLabelled(page, "Nombre d'échiquiers"), '6');
     buttonNamed(page, 'Créer la compétition').click();
 
-    server.expectOne({ method: 'POST', url: '/api/competitions' }).flush(null, { status: 400, statusText: 'Bad Request' });
+    server.expectOne({ method: 'POST', url: 'api/competitions' }).flush(null, { status: 400, statusText: 'Bad Request' });
     await fixture.whenStable();
 
     expect(notice(page)).toBe("La compétition n'a pas pu être créée. Réessayez.");
@@ -107,11 +107,11 @@ describe('CreateCompetition', () => {
     fill(fieldLabelled(page, 'Ligue organisatrice'), 'Centre-Val de Loire');
     fill(fieldLabelled(page, "Nombre d'échiquiers"), '6');
     buttonNamed(page, 'Créer la compétition').click();
-    server.expectOne({ method: 'POST', url: '/api/competitions' }).flush(null, { status: 500, statusText: 'Server Error' });
+    server.expectOne({ method: 'POST', url: 'api/competitions' }).flush(null, { status: 500, statusText: 'Server Error' });
     await fixture.whenStable();
 
     buttonNamed(page, 'Créer la compétition').click();
-    server.expectOne({ method: 'POST', url: '/api/competitions' }).flush(null, { status: 201, statusText: 'Created' });
+    server.expectOne({ method: 'POST', url: 'api/competitions' }).flush(null, { status: 201, statusText: 'Created' });
     await fixture.whenStable();
 
     expect(page.querySelectorAll('[role="status"]').length).toBe(1);
@@ -124,7 +124,7 @@ describe('CreateCompetition', () => {
     fill(fieldLabelled(page, "Nombre d'échiquiers"), '6');
     buttonNamed(page, 'Créer la compétition').click();
 
-    const request = server.expectOne({ method: 'POST', url: '/api/competitions' });
+    const request = server.expectOne({ method: 'POST', url: 'api/competitions' });
     expect(request.request.body).toEqual({ name: 'Nationale 4', organizingLeague: 'Centre-Val de Loire', boards: 6 });
     request.flush(null, { status: 201, statusText: 'Created' });
     await fixture.whenStable();

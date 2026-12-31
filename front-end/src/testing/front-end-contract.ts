@@ -15,9 +15,16 @@ export const frontEndContract = new PactV4({
   logLevel: 'warn',
 });
 
-/** The adapters call relative URLs; during the test they reach the Pact mock server instead. */
-const towards = (baseUrl: string): HttpInterceptorFn => (request, next) =>
-  next(request.clone({ url: baseUrl + request.url }));
+/**
+ * The adapters call URLs relative to where the application is served, never to the root of the site:
+ * during the test they reach the Pact mock server instead.
+ */
+const towards = (baseUrl: string): HttpInterceptorFn => (request, next) => {
+  if (request.url.startsWith('/')) {
+    throw new Error(`The address ${request.url} starts at the root of the site: make it relative`);
+  }
+  return next(request.clone({ url: new URL(request.url, baseUrl).href }));
+};
 
 /** Provides an HTTP adapter whose requests reach the Pact mock server. */
 export function adapterAgainst<T>(adapter: Type<T>, mockServerUrl: string): T {

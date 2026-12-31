@@ -10,38 +10,38 @@ export class HttpGames implements Games {
   private readonly http = inject(HttpClient);
 
   enter(moves: string[], move: BoardMove): Observable<Entry> {
-    return this.entry('/api/games/moves', { moves, ...move });
+    return this.entry('api/games/moves', { moves, ...move });
   }
 
   enterTo(moves: string[], to: string, promotion: Promotion): Observable<Entry> {
-    return this.entry('/api/games/moves/to', { moves, to, promotion });
+    return this.entry('api/games/moves/to', { moves, to, promotion });
   }
 
   keep(game: GameToKeep): Observable<Kept> {
-    return this.http.post<Kept>('/api/games', game);
+    return this.http.post<Kept>('api/games', game);
   }
 
   keepAgain(id: string, game: GameToKeep): Observable<Kept> {
-    return this.http.put<Kept>(`/api/games/${id}`, game).pipe(
+    return this.http.put<Kept>(`api/games/${id}`, game).pipe(
       catchError((response: HttpErrorResponse) =>
         throwError(() => (response.error?.refusal === 'game-over' ? new GameAlreadyOver() : response))),
     );
   }
 
   kept(): Observable<KeptGame[]> {
-    return this.http.get<KeptGame[]>('/api/games');
+    return this.http.get<KeptGame[]>('api/games');
   }
 
   delete(id: string): Observable<null> {
-    return this.http.delete<null>(`/api/games/${id}`);
+    return this.http.delete<null>(`api/games/${id}`);
   }
 
   variationsOf(id: string): Observable<ProposedVariations> {
-    return this.http.get<ProposedVariations>(`/api/games/${id}/variations`);
+    return this.http.get<ProposedVariations>(`api/games/${id}/variations`);
   }
 
   propose(id: string, insteadOf: number, moves: string[]): Observable<Proposal> {
-    return this.http.put<{ pgn: string }>(`/api/games/${id}/variations/${insteadOf}`, { moves }).pipe(
+    return this.http.put<{ pgn: string }>(`api/games/${id}/variations/${insteadOf}`, { moves }).pipe(
       map(({ pgn }): Proposal => ({ kind: 'kept', pgn })),
       catchError((response: HttpErrorResponse) =>
         response.error?.refusal === 'same-as-played'
@@ -62,7 +62,7 @@ export class HttpGames implements Games {
   }
 
   replay(pgn: string): Observable<Replay> {
-    return this.http.post<Game & { result: GameResult }>('/api/games/replay', { pgn }).pipe(
+    return this.http.post<Game & { result: GameResult }>('api/games/replay', { pgn }).pipe(
       map(({ result, ...game }): Replay => ({ kind: 'replayed', game, result })),
       catchError((response: HttpErrorResponse) => {
         if (response.status !== 400) return throwError(() => response);

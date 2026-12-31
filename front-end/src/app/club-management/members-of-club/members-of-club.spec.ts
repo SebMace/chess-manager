@@ -6,7 +6,7 @@ import { MembersOfClub } from './members-of-club';
 import { Members } from '../ports/members';
 import { HttpMembers } from '../http/http-members';
 
-const MEMBERS = '/api/clubs/club-1/members';
+const MEMBERS = 'api/clubs/club-1/members';
 
 const CAMILLE = {
   firstName: 'Camille',

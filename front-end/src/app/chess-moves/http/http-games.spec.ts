@@ -1,3 +1,6 @@
+import { TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { MatchersV3 } from '@pact-foundation/pact';
 import { firstValueFrom } from 'rxjs';
 import { adapterAgainst, frontEndContract } from '../../../testing/front-end-contract';
@@ -255,4 +258,16 @@ describe('HttpGames', () => {
       .executeTest(async (mockServer) => {
         await expect(firstValueFrom(adapterAgainst(HttpGames, mockServer.url).delete(GAME_ID))).resolves.toBeNull();
       }));
+});
+
+describe('HttpGames under a path', () => {
+  it('asks for the kept games relative to where the application is served', () => {
+    TestBed.configureTestingModule({
+      providers: [HttpGames, provideHttpClient(), provideHttpClientTesting()],
+    });
+
+    TestBed.inject(HttpGames).kept().subscribe();
+
+    TestBed.inject(HttpTestingController).expectOne('api/games');
+  });
 });

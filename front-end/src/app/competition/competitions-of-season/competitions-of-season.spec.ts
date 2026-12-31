@@ -5,7 +5,7 @@ import { CompetitionsOfSeason } from './competitions-of-season';
 import { Competitions } from '../ports/competitions';
 import { HttpCompetitions } from '../http/http-competitions';
 
-const COMPETITIONS = '/api/competitions';
+const COMPETITIONS = 'api/competitions';
 const CURRENT_SEASON = { yearBegin: 2026, yearEnd: 2027 };
 
 const NATIONALE_4 = { name: 'Nationale 4', organizingLeague: 'Centre-Val de Loire', boards: 6 };
