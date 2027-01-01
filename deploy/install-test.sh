@@ -32,7 +32,15 @@ git ls-files --cached --others --exclude-standard -z | xargs -0 -I{} cp --parent
 ! install "http://localhost" alice >"$work/refused" 2>&1 || fail "an address that sends passwords in clear is accepted"
 grep -q "the domain alone" "$work/refused" || fail "the refusal does not say why"
 
-echo "Ports 80 and 443 before the installation:"
+# Published on 127.0.0.1 only: some CI runners already listen on 127.0.0.2:443, which makes publishing on
+# every address fail. The ports a server publishes are checked first, then narrowed in the copy.
+for port in 80 443; do
+    grep -qF -- "- '$port:$port'" "$copy/deploy/compose.yaml" || fail "the proxy does not publish port $port"
+    sed -i "s/- '$port:$port'/- '127.0.0.1:$port:$port'/" "$copy/deploy/compose.yaml"
+done
+# TEMPORARY, to prove the fix: stands in for what some runners run on that address.
+sudo timeout 600 python3 -m http.server 443 --bind 127.0.0.2 >/dev/null 2>&1 &
+sleep 2
 who_listens
 # The password printed by a failed installation stays out of the log.
 install localhost alice >"$work/first" 2>&1 ||
