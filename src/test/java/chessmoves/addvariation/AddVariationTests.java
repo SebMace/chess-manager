@@ -4,6 +4,7 @@ import chessmoves.chesslib.ChesslibPgnReader;
 import chessmoves.chesslib.ChesslibRules;
 import chessmoves.domain.GameId;
 import chessmoves.domain.GameResult;
+import chessmoves.domain.GameStillInProgress;
 import chessmoves.domain.Move;
 import chessmoves.domain.PlayedMove;
 import chessmoves.domain.Players;
