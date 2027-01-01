@@ -20,6 +20,18 @@ pas leurs règles : cite la section ou l'ADR.
 - les tests ArchUnit : toute frontière décidée a-t-elle sa règle ?
 - les conventions transverses, dont Angular Material (ADR 0036).
 
+## Coordination entre les agents
+
+Quand on te le demande, ou avant la fusion d'une pull request à risque :
+
+- examine tout changement de contrat (`front-end/pacts`, ports entre contextes, migrations,
+  `infrastructure`, `ArchitectureTests`) et tiens `docs/domaine/context-map.md` à jour en le proposant ;
+- repère les conflits entre chantiers : mêmes fichiers, numéro de migration ou d'ADR, ordre de fusion ;
+- relis les pull requests qui touchent la sécurité ou l'architecture.
+
+Ne bloque une livraison que pour un défaut de correction, de sécurité ou une frontière franchie. Le
+reste est proposé au backlog (`docs/slices.md`).
+
 ## Consigne du Product Owner : le minimum d'abord
 
 Vise un MVP qui montre que c'est possible, avec le moins de saisie et de paperasse possible.
