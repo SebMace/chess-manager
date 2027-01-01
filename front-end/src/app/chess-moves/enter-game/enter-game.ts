@@ -1,4 +1,6 @@
-import { Component, ElementRef, afterRenderEffect, computed, inject, linkedSignal, signal, viewChild } from '@angular/core';
+import {
+  Component, ElementRef, Injector, afterNextRender, afterRenderEffect, computed, inject, linkedSignal, signal, viewChild,
+} from '@angular/core';
 import { Location } from '@angular/common';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
@@ -36,7 +38,7 @@ type Keeping = 'ready' | 'keeping' | 'saved' | 'kept' | 'failed' | 'already-over
           <app-chess-board
             [position]="position()"
             [orientation]="orientation()"
-            [movable]="!entry.promoting() && !replacement() && !frozen() && (!over() || shown() < moves().length)"
+            [movable]="!entry.promoting() && !replacement() && !erasing() && !frozen() && (!over() || shown() < moves().length)"
             [redraw]="entry.redraw()"
             (moved)="entry.play($event)"
             (chosen)="entry.playTo($event)"
@@ -61,9 +63,24 @@ type Keeping = 'ready' | 'keeping' | 'saved' | 'kept' | 'failed' | 'already-over
               </div>
             </div>
           }
+          @if (erasing()) {
+            <div #confirmation role="alertdialog" tabindex="-1" aria-labelledby="erase-question" class="notice">
+              <p id="erase-question">Effacer les coups suivants ?</p>
+              <div class="actions">
+                <button matButton="filled" type="button" (click)="eraseFollowing()">Effacer</button>
+                <button matButton type="button" (click)="giveUpErasing()">Annuler</button>
+              </div>
+            </div>
+          }
           <app-game-navigation [played]="shown()" [last]="moves().length" (goTo)="goTo($event)" (turned)="turnAround()" />
           <div class="controls">
-            <button matButton="outlined" type="button" (click)="startOver()">Nouvelle partie</button>
+            <button #newGame matButton="outlined" type="button" (click)="startOver()">Nouvelle partie</button>
+            @if (moves().length) {
+              <button #correction matButton="outlined" type="button" [disabled]="frozen() || entry.waiting()"
+                (click)="shown() < moves().length ? erasing.set(true) : takeBack()">
+                {{ shown() < moves().length ? 'Effacer les coups suivants' : 'Annuler le dernier coup' }}
+              </button>
+            }
             @if (writtenMoves().length && !over()) {
               <button matButton="outlined" type="button" [disabled]="frozen() || entry.waiting()" (click)="saveProvisionally()">
                 Sauvegarde provisoire
@@ -181,6 +198,12 @@ export class EnterGame {
 
   /** The game another move leads to, waiting for the player to agree to lose the moves that followed. */
   protected readonly replacement = signal<PlayedMove[] | undefined>(undefined);
+  /** The player asked to erase the moves following the one on the board, and has not confirmed yet. */
+  protected readonly erasing = signal(false);
+  private readonly newGame = viewChild.required<string, ElementRef<HTMLElement>>('newGame', { read: ElementRef });
+  /** Takes the last move back, or erases the moves following the one on the board. */
+  private readonly correction = viewChild<string, ElementRef<HTMLElement>>('correction', { read: ElementRef });
+  private readonly injector = inject(Injector);
   private readonly confirmation = viewChild<ElementRef<HTMLElement>>('confirmation');
 
   /** The player double-clicked a move to propose a variation, which entry does not take. */
@@ -227,6 +250,7 @@ export class EnterGame {
 
   protected forgetPending(): void {
     this.replacement.set(undefined);
+    this.erasing.set(false);
     this.variationAsked.set(false);
     this.entry.forgetPending();
   }
@@ -240,6 +264,30 @@ export class EnterGame {
     this.forgetPending();
     this.shown.set(this.moves().length);
     this.ended.set(true);
+  }
+
+  /** Takes the last move back, one played by mistake. The game is no longer over. */
+  protected takeBack(): void {
+    this.forgetPending();
+    this.reopen();
+    this.change(this.moves().slice(0, -1));
+  }
+
+  protected eraseFollowing(): void {
+    this.forgetPending();
+    this.reopen();
+    this.change(this.moves().slice(0, this.shown()));
+    this.focusCorrection();
+  }
+
+  protected giveUpErasing(): void {
+    this.forgetPending();
+    this.focusCorrection();
+  }
+
+  /** The question closed takes the focus with it: gives it back, once the screen shows where it can go. */
+  private focusCorrection(): void {
+    afterNextRender(() => (this.correction() ?? this.newGame()).nativeElement.focus(), { injector: this.injector });
   }
 
   protected startOver(): void {
@@ -357,13 +405,21 @@ export class EnterGame {
 
   /** A move played on the board resumes the entry of a game over, whose result is to be told again. */
   private enterGame(game: PlayedMove[]): void {
-    this.variationAsked.set(false);
-    this.ended.set(false);
-    this.toldResult.set(undefined);
+    this.reopen();
     if (game.every((move, index) => move.san === this.moves()[index]?.san)) {
       this.shown.set(game.length);
       return;
     }
+    this.change(game);
+  }
+
+  private reopen(): void {
+    this.variationAsked.set(false);
+    this.ended.set(false);
+    this.toldResult.set(undefined);
+  }
+
+  private change(game: PlayedMove[]): void {
     this.moves.set(game);
     this.keeping.set('ready');
   }

@@ -359,8 +359,117 @@ describe('EnterGame', () => {
     expect(button('Fin de partie')).toBeUndefined();
   });
 
-  it('leaves no other way than the arrows to take a move back', () => {
+  const takeBack = () => press('Annuler le dernier coup');
+
+  it('takes back the last move played, and enters the next one in its place', async () => {
+    await enterTwoMoves();
+
+    await takeBack();
+
+    expect(board().position()).toBe(AFTER_E4);
+    expect(listed()).toEqual(['1.e4']);
+    await move('d7', 'd5', entered(E4, D4));
+    expect(asked.at(-1)![0]).toEqual(['e4']);
+  });
+
+  it('has no move to take back before the first one', () => {
     expect(button('Annuler le dernier coup')).toBeUndefined();
+  });
+
+  it('reopens a game ended when its last move is taken back', async () => {
+    await enterTwoMoves();
+    await endGame();
+
+    await takeBack();
+
+    expect(page.querySelector('select')).toBeNull();
+    expect(board().movable()).toBe(true);
+  });
+
+  it('asks before erasing the moves that follow the one on the board', async () => {
+    await enterTwoMoves();
+    await press('Coup précédent');
+
+    await press('Effacer les coups suivants');
+
+    expect(question()).toContain('Effacer les coups suivants ?');
+    expect(listed()).toEqual(['1.e4', '1...e5']);
+  });
+
+  const askToErase = async () => {
+    await press('Coup précédent');
+    await press('Effacer les coups suivants');
+  };
+
+  it('erases the moves that follow once confirmed, and goes on from the move on the board', async () => {
+    await enterTwoMoves();
+    await askToErase();
+
+    await press('Effacer');
+
+    expect(question()).toBeUndefined();
+    expect(board().position()).toBe(AFTER_E4);
+    expect(listed()).toEqual(['1.e4']);
+    expect(document.activeElement).toBe(button('Annuler le dernier coup'));
+    await move('d7', 'd5', entered(E4, D4));
+    expect(asked.at(-1)![0]).toEqual(['e4']);
+  });
+
+  it('erases nothing when the player gives up', async () => {
+    await enterTwoMoves();
+    await askToErase();
+    expect(board().movable()).toBe(false);
+
+    await press('Annuler');
+
+    expect(question()).toBeUndefined();
+    expect(listed()).toEqual(['1.e4', '1...e5']);
+    expect(board().movable()).toBe(true);
+    expect(document.activeElement).toBe(button('Effacer les coups suivants'));
+  });
+
+  it('forgets the erasure asked when the player walks through the game', async () => {
+    await enterTwoMoves();
+    await askToErase();
+
+    await press('Coup suivant');
+
+    expect(question()).toBeUndefined();
+    expect(listed()).toEqual(['1.e4', '1...e5']);
+  });
+
+  it('erases every move from the starting position, and keeps the names of the players', async () => {
+    await enterTwoMoves();
+    await type('Blancs', 'Alice Bernard');
+    await press('Début');
+    await press('Effacer les coups suivants');
+
+    await press('Effacer');
+
+    expect(listed()).toEqual([]);
+    expect(document.activeElement).toBe(button('Nouvelle partie'));
+    await move('e2', 'e4', entered(E4));
+    expect(page.querySelector<HTMLInputElement>('form input')!.value).toBe('Alice Bernard');
+  });
+
+  it('reopens a game ended when the moves that follow are erased', async () => {
+    await enterTwoMoves();
+    await endGame();
+    await askToErase();
+
+    await press('Effacer');
+
+    expect(page.querySelector('select')).toBeNull();
+    expect(board().movable()).toBe(true);
+  });
+
+  it('takes no move back from a game kept', async () => {
+    await enterTwoMoves();
+    await endGame();
+    await type('Résultat', 'DRAW');
+    await press('Conserver la partie');
+
+    expect((button('Annuler le dernier coup') as HTMLButtonElement).disabled).toBe(true);
   });
 
   it('reopens a game over when an earlier move is replaced, and keeps the names of its players', async () => {
