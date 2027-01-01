@@ -641,6 +641,14 @@ describe('ReplayGame', () => {
     expect(commentField()!.value).toBe('');
   });
 
+  it('raises the title of the field above a comment made before, so that both can be read', async () => {
+    await consultKept({ commentsOf: () => of([{ move: 1, comment: 'Classique.' }]) });
+
+    await press('Cf3');
+
+    expect(commentField()!.closest('mat-form-field')!.querySelector('.mdc-floating-label--float-above')).not.toBeNull();
+  });
+
   it('keeps on screen a comment that is not kept, and names its move', async () => {
     const answer = new Subject<never>();
     await consultKept({ comment: () => answer });

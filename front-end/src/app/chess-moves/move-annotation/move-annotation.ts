@@ -34,7 +34,7 @@ export interface CommentNotice {
       @if (commentable()) {
         <mat-form-field appearance="outline">
           <mat-label>Commentaire</mat-label>
-          <textarea matInput #written rows="3" (change)="commented.emit(written.value)"></textarea>
+          <textarea matInput #written rows="3" [value]="comment()" (change)="commented.emit(written.value)"></textarea>
           <mat-hint>Enregistré quand vous quittez le champ.</mat-hint>
         </mat-form-field>
       }
@@ -67,7 +67,6 @@ export class MoveAnnotation {
 
   protected readonly choices = JUDGEMENTS;
   private readonly select = viewChild<ElementRef<HTMLSelectElement>>('select');
-  private readonly written = viewChild<ElementRef<HTMLTextAreaElement>>('written');
 
   constructor() {
     // A choice is shown as kept only once it is: after a failure, the list goes back to what the game holds.
@@ -76,12 +75,6 @@ export class MoveAnnotation {
       this.judgementNotice();
       const select = this.select()?.nativeElement;
       if (select) select.value = this.judgement() ?? '';
-    });
-    // The text typed is never taken back: it changes with the move, or with the comment of that move.
-    afterRenderEffect(() => {
-      this.move();
-      const written = this.written()?.nativeElement;
-      if (written) written.value = this.comment();
     });
   }
 
