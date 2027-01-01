@@ -34,6 +34,11 @@ class PersonTests {
         assertThrows(IllegalArgumentException.class, () -> new EloRating(-1));
     }
 
+    @Test
+    void should_accept_an_elo_rating_of_zero() {
+        assertEquals(0, new EloRating(0).rating());
+    }
+
     // Day 3 12/07/2026
     // Personal data can evolve while identity stays unchanged.
     // Person's identity never changes

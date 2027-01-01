@@ -7,10 +7,13 @@ import au.com.dius.pact.provider.junitsupport.Provider;
 import au.com.dius.pact.provider.junitsupport.State;
 import au.com.dius.pact.provider.junitsupport.loader.PactFolder;
 import chessmoves.addvariation.AddVariation;
+import chessmoves.commentmove.CommentMove;
 import chessmoves.domain.GameId;
 import chessmoves.domain.GameResult;
 import chessmoves.domain.Move;
+import chessmoves.domain.MoveJudgement;
 import chessmoves.domain.Players;
+import chessmoves.judgemove.JudgeMove;
 import chessmoves.keepgame.KeepGame;
 import chessmoves.keepgame.KeptGame;
 import clubmanagement.createclub.CreateClub;
@@ -62,6 +65,11 @@ class FrontEndContractTests {
     private KeepGame keepGame;
     @Autowired
     private AddVariation addVariation;
+    @Autowired
+    private JudgeMove judgeMove;
+
+    @Autowired
+    private CommentMove commentMove;
 
     FrontEndContractTests(@Autowired CreateClub createClub, @Autowired RegisterNewMember registerNewMember,
                           @Autowired CreateCompetition createCompetition) {
@@ -127,6 +135,20 @@ class FrontEndContractTests {
     Map<String, Object> aLineIsProposedInsteadOfTheFirstMoveOfAKeptGame() {
         Map<String, Object> kept = aGameOfAliceBernardAgainstHugoDuboisIsKept();
         addVariation.propose(new GameId(UUID.fromString((String) kept.get("gameId"))), 1, List.of(new Move("d4")));
+        return kept;
+    }
+
+    @State("the first move of a kept game is judged good")
+    Map<String, Object> theFirstMoveOfAKeptGameIsJudgedGood() {
+        Map<String, Object> kept = aGameOfAliceBernardAgainstHugoDuboisIsKept();
+        judgeMove.judge(new GameId(UUID.fromString((String) kept.get("gameId"))), 1, MoveJudgement.GOOD);
+        return kept;
+    }
+
+    @State("the first move of a kept game is commented")
+    Map<String, Object> theFirstMoveOfAKeptGameIsCommented() {
+        Map<String, Object> kept = aGameOfAliceBernardAgainstHugoDuboisIsKept();
+        commentMove.comment(new GameId(UUID.fromString((String) kept.get("gameId"))), 1, "Prend le centre.");
         return kept;
     }
 

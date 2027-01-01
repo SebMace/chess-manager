@@ -4,6 +4,63 @@
   },
   "interactions": [
     {
+      "description": "a comment that a PGN cannot hold",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a game of Alice Bernard against Hugo Dubois is kept"
+        }
+      ],
+      "request": {
+        "body": {
+          "content": {
+            "comment": "Bien }"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "generators": {
+          "path": {
+            "expression": "/api/games/${gameId}/moves/1/comment",
+            "type": "ProviderState"
+          }
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "path": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type"
+              }
+            ]
+          }
+        },
+        "method": "PUT",
+        "path": "/api/games/5d3c5b0e-6a52-4f3f-9c57-2a1d8c1b7f10/moves/1/comment"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "refusal": "unwritable-comment"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "status": 400
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
       "description": "a game to keep",
       "pending": false,
       "request": {
@@ -497,6 +554,67 @@
       "type": "Synchronous/HTTP"
     },
     {
+      "description": "a request for the comments of a kept game",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "the first move of a kept game is commented"
+        }
+      ],
+      "request": {
+        "generators": {
+          "path": {
+            "expression": "/api/games/${gameId}/comments",
+            "type": "ProviderState"
+          }
+        },
+        "matchingRules": {
+          "path": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type"
+              }
+            ]
+          }
+        },
+        "method": "GET",
+        "path": "/api/games/5d3c5b0e-6a52-4f3f-9c57-2a1d8c1b7f10/comments"
+      },
+      "response": {
+        "body": {
+          "content": [
+            {
+              "comment": "Prend le centre.",
+              "move": 1
+            }
+          ],
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "min": 1
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
       "description": "a request for the communes of a committee",
       "pending": false,
       "request": {
@@ -689,6 +807,67 @@
               "matchers": [
                 {
                   "match": "type"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "description": "a request for the judgements of a kept game",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "the first move of a kept game is judged good"
+        }
+      ],
+      "request": {
+        "generators": {
+          "path": {
+            "expression": "/api/games/${gameId}/judgements",
+            "type": "ProviderState"
+          }
+        },
+        "matchingRules": {
+          "path": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type"
+              }
+            ]
+          }
+        },
+        "method": "GET",
+        "path": "/api/games/5d3c5b0e-6a52-4f3f-9c57-2a1d8c1b7f10/judgements"
+      },
+      "response": {
+        "body": {
+          "content": [
+            {
+              "judgement": "GOOD",
+              "move": 1
+            }
+          ],
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "min": 1
                 }
               ]
             }
@@ -1071,6 +1250,75 @@
       "type": "Synchronous/HTTP"
     },
     {
+      "description": "the comment of a move",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a game of Alice Bernard against Hugo Dubois is kept"
+        }
+      ],
+      "request": {
+        "body": {
+          "content": {
+            "comment": "Prend le centre."
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "generators": {
+          "path": {
+            "expression": "/api/games/${gameId}/moves/1/comment",
+            "type": "ProviderState"
+          }
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "path": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type"
+              }
+            ]
+          }
+        },
+        "method": "PUT",
+        "path": "/api/games/5d3c5b0e-6a52-4f3f-9c57-2a1d8c1b7f10/moves/1/comment"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "pgn": "1. e4 {Prend le centre.} 1-0"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.pgn": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
       "description": "the creation of a club",
       "pending": false,
       "request": {
@@ -1271,6 +1519,75 @@
       "type": "Synchronous/HTTP"
     },
     {
+      "description": "the judgement of a move",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a game of Alice Bernard against Hugo Dubois is kept"
+        }
+      ],
+      "request": {
+        "body": {
+          "content": {
+            "judgement": "GOOD"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "generators": {
+          "path": {
+            "expression": "/api/games/${gameId}/moves/1/judgement",
+            "type": "ProviderState"
+          }
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "path": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type"
+              }
+            ]
+          }
+        },
+        "method": "PUT",
+        "path": "/api/games/5d3c5b0e-6a52-4f3f-9c57-2a1d8c1b7f10/moves/1/judgement"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "pgn": "1. e4 $1 1-0"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.pgn": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
       "description": "the registration of a new member of a club",
       "pending": false,
       "providerStates": [
@@ -1420,6 +1737,120 @@
       },
       "response": {
         "status": 400
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "description": "the withdrawal of the comment of a move",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a game of Alice Bernard against Hugo Dubois is kept"
+        }
+      ],
+      "request": {
+        "generators": {
+          "path": {
+            "expression": "/api/games/${gameId}/moves/1/comment",
+            "type": "ProviderState"
+          }
+        },
+        "matchingRules": {
+          "path": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type"
+              }
+            ]
+          }
+        },
+        "method": "DELETE",
+        "path": "/api/games/5d3c5b0e-6a52-4f3f-9c57-2a1d8c1b7f10/moves/1/comment"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "pgn": "1. e4 {Prend le centre.} 1-0"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.pgn": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "description": "the withdrawal of the judgement of a move",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a game of Alice Bernard against Hugo Dubois is kept"
+        }
+      ],
+      "request": {
+        "generators": {
+          "path": {
+            "expression": "/api/games/${gameId}/moves/1/judgement",
+            "type": "ProviderState"
+          }
+        },
+        "matchingRules": {
+          "path": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type"
+              }
+            ]
+          }
+        },
+        "method": "DELETE",
+        "path": "/api/games/5d3c5b0e-6a52-4f3f-9c57-2a1d8c1b7f10/moves/1/judgement"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "pgn": "1. e4 $1 1-0"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.pgn": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
       },
       "type": "Synchronous/HTTP"
     }

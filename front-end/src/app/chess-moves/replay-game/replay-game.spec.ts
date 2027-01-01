@@ -59,7 +59,7 @@ describe('ReplayGame', () => {
   };
 
   const replay = async (pgn = '1. Nf3 Nf6 *') => {
-    page.querySelector('textarea')!.value = pgn;
+    page.querySelector<HTMLTextAreaElement>('#pgn')!.value = pgn;
     await press('Rejouer');
   };
 
@@ -199,7 +199,7 @@ describe('ReplayGame', () => {
 
   it('lets the player paste and replay a game', () => {
     expect(page.querySelector('label')!.textContent).toBe('Collez la partie (PGN)');
-    expect(page.querySelector('textarea')!.readOnly).toBe(false);
+    expect(page.querySelector<HTMLTextAreaElement>('#pgn')!.readOnly).toBe(false);
     expect(button('Rejouer')).toBeDefined();
   });
 
@@ -247,7 +247,7 @@ describe('ReplayGame', () => {
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
       providers: [
-        { provide: Games, useValue: { replay: () => answer, variationsOf: () => of(NONE), ...games } },
+        { provide: Games, useValue: { replay: () => answer, variationsOf: () => of(NONE), judgementsOf: () => of([]), commentsOf: () => of([]), ...games } },
         { provide: Location, useValue: { getState: () => ({ pgn: '1. Nf3 Nf6 *', id: 'GAME-1' }) } },
       ],
     });
@@ -280,7 +280,7 @@ describe('ReplayGame', () => {
 
     expect(asked).toEqual(['GAME-1']);
     expect(proposedLine()).toBe('(1.e4)');
-    expect(page.querySelector('textarea')!.value).toBe('1. Nf3 (1. e4) 1... Nf6 *');
+    expect(page.querySelector<HTMLTextAreaElement>('#pgn')!.value).toBe('1. Nf3 (1. e4) 1... Nf6 *');
   });
 
   it('goes along a proposed line with the arrows, then back to the game', async () => {
@@ -358,7 +358,7 @@ describe('ReplayGame', () => {
     expect(board()!.position()).toBe(AFTER_D5);
     expect(proposedLine()).toBe('(1...d5)');
     expect(current()).toBe('d5');
-    expect(page.querySelector('textarea')!.value).toBe(D5.pgn);
+    expect(page.querySelector<HTMLTextAreaElement>('#pgn')!.value).toBe(D5.pgn);
   });
 
   it('goes on with a proposed line from a double-click on one of its moves', async () => {
@@ -484,6 +484,229 @@ describe('ReplayGame', () => {
     expect(proposedLine()).toBe('(1...d5)');
   });
 
+  const judgementField = () => page.querySelector('select');
+
+  const judge = async (judgement: string) => {
+    judgementField()!.value = judgement;
+    judgementField()!.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+  };
+
+  const status = () => page.querySelector('app-move-annotation [role="status"]')!.textContent!.trim();
+
+  it('lets the player judge the move on the board', async () => {
+    const judged: unknown[] = [];
+    await consultKept({
+      judge: (id, move, judgement) => (judged.push([id, move, judgement]), of({ pgn: '1. Nf3 Nf6 $1 *' })),
+    });
+
+    await press('Cf6');
+    expect(page.textContent).toContain('Votre avis sur 1... Cf6');
+    expect(judgementField()!.closest('mat-form-field')!.textContent).toContain('Jugement du coup');
+    await judge('GOOD');
+
+    expect(judged).toEqual([['GAME-1', 2, 'GOOD']]);
+    expect(current()).toBe('Cf6!');
+    expect(button('Cf6!, bon coup')).toBeDefined();
+    expect(judgementField()!.value).toBe('GOOD');
+    expect(status()).toBe('Jugement enregistré.');
+    expect(page.querySelector<HTMLTextAreaElement>('#pgn')!.value).toBe('1. Nf3 Nf6 $1 *');
+  });
+
+  it('shows the judgements given before on a consulted game', async () => {
+    await consultKept({ judgementsOf: () => of([{ move: 1, judgement: 'VERY_BAD' as const }]) });
+
+    await press('Cf3??, très mauvais coup');
+
+    expect(judgementField()!.value).toBe('VERY_BAD');
+  });
+
+  it('offers the six judgements by their name before their sign', async () => {
+    await consultKept();
+
+    await press('Cf6');
+
+    expect(Array.from(judgementField()!.options, (option) => option.textContent!.trim())).toEqual([
+      'Aucun', 'Très bon coup (!!)', 'Bon coup (!)', 'Coup intéressant (!?)', 'Coup douteux (?!)',
+      'Mauvais coup (?)', 'Très mauvais coup (??)',
+    ]);
+  });
+
+  it('withdraws the judgement of a move', async () => {
+    const judged: unknown[] = [];
+    await consultKept({
+      judgementsOf: () => of([{ move: 2, judgement: 'GOOD' as const }]),
+      judge: (_, move, judgement) => (judged.push([move, judgement]), of({ pgn: '1. Nf3 Nf6 *' })),
+    });
+    await press('Cf6!, bon coup');
+
+    await judge('');
+
+    expect(judged).toEqual([[2, undefined]]);
+    expect(current()).toBe('Cf6');
+  });
+
+  it('tells that a judgement is not kept, and shows the one that is', async () => {
+    await consultKept({ judge: () => throwError(() => new Error('down')) });
+    await press('Cf6');
+
+    await judge('GOOD');
+
+    expect(alerts()).toEqual(['Le jugement n\'a pas été enregistré. Réessayez.']);
+    expect(judgementField()!.value).toBe('');
+    expect(current()).toBe('Cf6');
+  });
+
+  it('keeps one judgement after the other', async () => {
+    const first = new Subject<{ pgn: string }>();
+    const judged: number[] = [];
+    await consultKept({
+      judge: (_, move) => (judged.push(move), move === 1 ? first : of({ pgn: '1. Nf3 $1 Nf6 $2 *' })),
+    });
+    await press('Cf3');
+    await judge('GOOD');
+    await press('Cf6');
+    await judge('BAD');
+    expect(judged).toEqual([1]);
+
+    first.next({ pgn: '1. Nf3 $1 Nf6 *' });
+    first.complete();
+    await fixture.whenStable();
+
+    expect(judged).toEqual([1, 2]);
+    expect(current()).toBe('Cf6?');
+  });
+
+  it('asks for a judgement on a move of the game only', async () => {
+    await consultKept({ variationsOf: () => of(D5) });
+
+    expect(judgementField()).toBeNull();
+    await press('d5');
+    expect(judgementField()).toBeNull();
+  });
+
+  it.each<[string, Partial<Games>, 'WHITE_WINS' | 'UNKNOWN']>([
+    ['on a game still being entered', {}, 'UNKNOWN'],
+    ['before the judgements given are known', { judgementsOf: () => NEVER }, 'WHITE_WINS'],
+  ])('asks for no judgement %s', async (_, games, result) => {
+    await consultKept(games, result);
+
+    await press('Cf6');
+
+    expect(judgementField()).toBeNull();
+  });
+
+  it('tells that the judgements cannot be read', async () => {
+    await consultKept({ judgementsOf: () => throwError(() => new Error('down')) });
+
+    expect(alerts()).toContain('Les jugements n\'ont pas pu être lus. Réessayez.');
+  });
+
+  const commentField = () => page.querySelector<HTMLTextAreaElement>('app-move-annotation textarea');
+
+  /** Writes a comment, then leaves the field. */
+  const comment = async (written: string) => {
+    commentField()!.value = written;
+    commentField()!.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+  };
+
+  const commentStatus = () => page.querySelector('app-move-annotation .comment-status')!.textContent!.trim();
+
+  const keptAs = (pgn: string) => of({ kind: 'kept' as const, pgn });
+
+  it('keeps the comment of the move on the board when the field is left', async () => {
+    const commented: unknown[] = [];
+    await consultKept({
+      comment: (id, move, written) => (commented.push([id, move, written]), keptAs('1. Nf3 Nf6 {Bien.} *')),
+    });
+
+    await press('Cf6');
+    expect(commentField()!.closest('mat-form-field')!.textContent).toContain('Commentaire');
+    await comment('Bien.');
+
+    expect(commented).toEqual([['GAME-1', 2, 'Bien.']]);
+    expect(commentField()!.value).toBe('Bien.');
+    expect(commentStatus()).toBe('Commentaire enregistré.');
+    expect(page.querySelector<HTMLTextAreaElement>('#pgn')!.value).toBe('1. Nf3 Nf6 {Bien.} *');
+  });
+
+  it('shows on each move the comment made before on it', async () => {
+    await consultKept({ commentsOf: () => of([{ move: 1, comment: 'Classique.' }]) });
+
+    await press('Cf3');
+    expect(commentField()!.value).toBe('Classique.');
+    await press('Cf6');
+
+    expect(commentField()!.value).toBe('');
+  });
+
+  it('raises the title of the field above a comment made before, so that both can be read', async () => {
+    await consultKept({ commentsOf: () => of([{ move: 1, comment: 'Classique.' }]) });
+
+    await press('Cf3');
+
+    expect(commentField()!.closest('mat-form-field')!.querySelector('.mdc-floating-label--float-above')).not.toBeNull();
+  });
+
+  it('keeps on screen a comment that is not kept, and names its move', async () => {
+    const answer = new Subject<never>();
+    await consultKept({ comment: () => answer });
+    await press('Cf3');
+    await comment('Classique.');
+    await press('Cf6');
+
+    answer.error(new Error('down'));
+    await fixture.whenStable();
+
+    expect(alerts()).toEqual(['Le commentaire de 1. Cf3 n\'a pas été enregistré. Réessayez.']);
+    await press('Cf3');
+    expect(commentField()!.value).toBe('Classique.');
+  });
+
+  it('tells that a comment cannot hold a closing brace', async () => {
+    await consultKept({ comment: () => of({ kind: 'unwritable' as const }) });
+    await press('Cf6');
+
+    await comment('Bien }');
+
+    expect(alerts()).toEqual(['Un commentaire ne peut pas contenir « } ».']);
+    expect(commentField()!.value).toBe('Bien }');
+  });
+
+  it('keeps a comment and a judgement one after the other, even once the screen is left', async () => {
+    const first = new Subject<{ kind: 'kept'; pgn: string }>();
+    const asked: string[] = [];
+    await consultKept({
+      comment: () => (asked.push('comment'), first),
+      judge: () => (asked.push('judge'), of({ pgn: '*' })),
+    });
+    await press('Cf6');
+    await comment('Bien.');
+    await judge('GOOD');
+    expect(asked).toEqual(['comment']);
+
+    fixture.destroy();
+    first.next({ kind: 'kept', pgn: '*' });
+    first.complete();
+
+    expect(asked).toEqual(['comment', 'judge']);
+  });
+
+  it('asks for no comment on a game still being entered', async () => {
+    await consultKept({}, 'UNKNOWN');
+
+    await press('Cf6');
+
+    expect(commentField()).toBeNull();
+  });
+
+  it('tells that the comments cannot be read', async () => {
+    await consultKept({ commentsOf: () => throwError(() => new Error('down')) });
+
+    expect(alerts()).toContain('Les commentaires n\'ont pas pu être lus. Réessayez.');
+  });
+
   it('asks to finish entering a game before proposing a line on it', async () => {
     await consultKept({}, 'UNKNOWN');
 
@@ -530,8 +753,8 @@ describe('ReplayGame', () => {
     await openWith('1. Nf3 *');
 
     expect(replayed).toEqual(['1. Nf3 *']);
-    expect(page.querySelector('textarea')!.value).toBe('1. Nf3 *');
-    expect(page.querySelector('textarea')!.readOnly).toBe(true);
+    expect(page.querySelector<HTMLTextAreaElement>('#pgn')!.value).toBe('1. Nf3 *');
+    expect(page.querySelector<HTMLTextAreaElement>('#pgn')!.readOnly).toBe(true);
     expect(page.querySelector('label')!.textContent).toBe('PGN');
     expect(button('Rejouer')).toBeUndefined();
     expect(board()!.position()).toBe(START);
