@@ -56,7 +56,7 @@ Une pull request à la fois (`AGENTS.md` §18.1). L'agent est celui de l'ADR 003
 | 8b | Installer le serveur en une commande, avec le guide `docs/mise-en-ligne.md` | un serveur neuf sert l'application en HTTPS | livrée |
 | 9 | Mettre en ligne, avec l'accord du porteur du projet | une partie saisie à distance | à venir |
 | 10 | PR C : utilisateurs et propriété des parties (**priorité haute**) | chacun retrouve ses parties | à découper |
-| 11 | Déployer depuis GitHub Actions vers le VPS OVHcloud | une mise en production validée à la main, et réversible | à venir |
+| 11 | Déployer depuis GitHub Actions vers le serveur | une mise en production validée à la main, et réversible | à venir |
 | 12 | Protéger la connexion contre les essais répétés, avec l'étape 10 | des essais répétés sont freinés | à venir ; plus tôt s'ils ralentissent l'application |
 
 Pour l'étape 11 : lancement validé à la main depuis `main`, secrets réservés à l'environnement de

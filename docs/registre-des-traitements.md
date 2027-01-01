@@ -105,7 +105,7 @@ journalisation des accès.
 
 ## Hébergement
 
-L'hébergeur envisagé est OVHcloud, sur un serveur situé en France (ADR 0041) ; rien n'est commandé.
+L'hébergeur envisagé est PulseHeberg, sur un serveur situé en France (ADR 0049) ; rien n'est commandé.
 Le proxy ne tient pas de journal d'accès aujourd'hui. Tout journal contenant des adresses IP sera
 décrit ici avant sa mise en place.
 
