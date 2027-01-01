@@ -62,6 +62,54 @@ Questions ouvertes :
 - l'identifiant de connexion est-il un pseudonyme (proposé) ou un courriel ?
 - toutes les parties conservées aujourd'hui sont-elles à rattacher au porteur du projet ?
 
+## Terminer une partie sur son propre écran
+
+Demandé le 1er janvier 2027, **avant les comptes**. C'est une évolution de *Keep a game* : saisir les
+noms sous l'échiquier se voit mal.
+
+> **Étant donné** une partie en cours de saisie
+> **Quand** elle se termine, par un mat ou parce que les joueurs l'arrêtent
+> **Alors** celui qui la saisit indique, à part de l'échiquier, le résultat, les joueurs, puis la conserve
+>
+> **Quand** il la sauvegarde provisoirement
+> **Alors** il peut nommer les joueurs, sans résultat, puis reprendre sa saisie
+>
+> **Quand** il l'a arrêtée par erreur
+> **Alors** il revient à sa saisie, sans avoir perdu de coup
+
+Pour chaque joueur : prénom et nom obligatoires, Elo facultatif. « Ne pas nommer ce joueur » l'écrit
+« NN », sans prénom, nom ni Elo, par respect de sa vie privée ; un joueur inconnu d'une ancienne partie
+reste « ? ».
+
+> **Étant donné** une partie sauvegardée provisoirement avec ses joueurs
+> **Quand** celui qui la saisit la termine
+> **Alors** il n'indique plus que le résultat
+>
+> **Quand** il cherche à nommer d'autres joueurs
+> **Alors** les joueurs enregistrés ne changent pas ; seul l'administrateur les corrigera (à venir)
+
+| Étape | Démontre | État |
+|---|---|---|
+| 1 | la fin de partie et la sauvegarde provisoire ont leur écran | livrée |
+| 2 | prénom, nom, Elo facultatif, joueur non nommé, joueurs définitifs | livrée |
+
+Hors de cette évolution : la liste des joueurs et le choix d'une compétition.
+
+## Administrateur et base des joueurs (à venir, non planifié)
+
+Signalé le 1er janvier 2027, à détailler plus tard :
+
+- un administrateur verra les parties enregistrées et corrigera les noms ;
+- la base des joueurs sera gérée ensuite ; un joueur y portera son identifiant FIDE et son Elo ;
+- une partie importée d'un PGN pourra nommer des pseudos ; l'application ne dira jamais quel joueur se
+  cache derrière un pseudo.
+- un joueur pourra donner lui-même son pseudo Lichess ou chess.com, seulement s'il le veut ; sans son
+  accord, aucun lien n'est fait. Qui verra ce lien reste à décider.
+- les parties sous pseudo, le plus souvent venues de Lichess, n'entrent pas dans la gestion des
+  compétitions FFE.
+- le nombre de parties importées de Lichess sera limité ; la limite, et si elle vaut par utilisateur,
+  restent à décider.
+
 ## MVP des parties (livré)
 
 Depuis le 26 décembre 2026, la priorité a été de lire et d'écrire des parties sur un échiquier (ADR

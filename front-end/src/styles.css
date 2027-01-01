@@ -32,6 +32,11 @@ h2 {
   padding: 0.5rem;
 }
 
+/* A title in the type of the Material theme, quieter than the serif one. */
+h2.screen-title {
+  font: var(--mat-sys-title-large);
+}
+
 fieldset {
   margin: 0 0 1rem;
   padding: 0;

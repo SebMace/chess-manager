@@ -2,7 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Observable, catchError, map, of, throwError } from 'rxjs';
 import {
-  BoardMove, CommentedMove, Commenting, Entry, Game, GameAlreadyOver, GameResult, GameToKeep, Games, JudgedMove, Kept, KeptGame, MoveJudgement, Promotion, Proposal, ProposedVariations, Replay,
+  BoardMove, CommentedMove, Commenting, Entry, Game, GameAlreadyOver, PlayersAlreadySet, GameResult, GameToKeep, Games, JudgedMove, Kept, KeptGame, MoveJudgement, Promotion, Proposal, ProposedVariations, Replay,
 } from '../ports/games';
 
 @Injectable()
@@ -24,7 +24,10 @@ export class HttpGames implements Games {
   keepAgain(id: string, game: GameToKeep): Observable<Kept> {
     return this.http.put<Kept>(`api/games/${id}`, game).pipe(
       catchError((response: HttpErrorResponse) =>
-        throwError(() => (response.error?.refusal === 'game-over' ? new GameAlreadyOver() : response))),
+        throwError(() => {
+          if (response.error?.refusal === 'game-over') return new GameAlreadyOver();
+          return response.error?.refusal === 'players-set' ? new PlayersAlreadySet() : response;
+        })),
     );
   }
 

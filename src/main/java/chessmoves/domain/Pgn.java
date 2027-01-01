@@ -1,5 +1,7 @@
 package chessmoves.domain;
 
+import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -9,7 +11,7 @@ public final class Pgn {
     }
 
     public static Players playersOf(String pgn) {
-        return new Players(tag(pgn, "White"), tag(pgn, "Black"));
+        return new Players(tag(pgn, "White"), tag(pgn, "Black"), rating(pgn, "WhiteElo"), rating(pgn, "BlackElo"));
     }
 
     public static GameResult resultOf(String pgn) {
@@ -20,11 +22,17 @@ public final class Pgn {
         return value.replace("\\", "\\\\").replace("\"", "\\\"");
     }
 
+    private static OptionalInt rating(String pgn, String name) {
+        return optionalTag(pgn, name).map(value -> OptionalInt.of(Integer.parseInt(value))).orElse(OptionalInt.empty());
+    }
+
     private static String tag(String pgn, String name) {
+        return optionalTag(pgn, name)
+                .orElseThrow(() -> new IllegalArgumentException("The PGN has no " + name + " tag"));
+    }
+
+    private static Optional<String> optionalTag(String pgn, String name) {
         Matcher tag = Pattern.compile("\\[" + name + " \"((?:\\\\.|[^\"\\\\])*)\"]").matcher(pgn);
-        if (!tag.find()) {
-            throw new IllegalArgumentException("The PGN has no " + name + " tag");
-        }
-        return tag.group(1).replaceAll("\\\\(.)", "$1");
+        return tag.find() ? Optional.of(tag.group(1).replaceAll("\\\\(.)", "$1")) : Optional.empty();
     }
 }

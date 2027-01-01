@@ -40,6 +40,9 @@ public class KeepGame {
             if (Pgn.resultOf(kept) != GameResult.UNKNOWN) {
                 throw new GameAlreadyOver();
             }
+            if (!players.keeps(Pgn.playersOf(kept))) {
+                throw new PlayersAlreadySet();
+            }
             Game game = gameAfter(moves);
             carryOverVariations(kept, moves, game);
             String pgn = game.pgn(players, result);

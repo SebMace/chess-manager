@@ -159,6 +159,13 @@ class FrontEndContractTests {
         return Map.of("gameId", id.value().toString());
     }
 
+    @State("a game still going on is kept with its players")
+    Map<String, Object> aGameStillGoingOnIsKeptWithItsPlayers() {
+        GameId id = keepGame.keep(List.of(new Move("e4")), new Players("Bernard, Alice", "NN"), GameResult.UNKNOWN)
+                .id();
+        return Map.of("gameId", id.value().toString());
+    }
+
     /** The states share one database: each creates its club under an FFE identifier of its own. */
     private ClubId aClubOfTheCommittee45(String name, String ffeClubId) {
         PostalAddress address = new PostalAddress("12 rue des Échecs", "45200", "Montargis");

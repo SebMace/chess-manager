@@ -5,6 +5,7 @@ import chessmoves.chesslib.ChesslibRules;
 import chessmoves.domain.GameId;
 import chessmoves.domain.GameResult;
 import chessmoves.domain.IllegalMove;
+import chessmoves.domain.ImpossibleRating;
 import chessmoves.domain.Move;
 import chessmoves.domain.Players;
 import chessmoves.ports.InMemoryKeptGames;
@@ -13,6 +14,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
 import java.util.Arrays;
+import java.util.OptionalInt;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -73,6 +75,31 @@ class KeepGameTests {
     }
 
     @Test
+    void writes_the_ratings_told_after_the_result() {
+        Players rated = new Players("A", "B", OptionalInt.of(1850), OptionalInt.of(2100));
+
+        GameId id = keepGame.keep(moves("e4"), rated, GameResult.DRAW).id();
+
+        assertTrue(pgnOf(id).contains("[Result \"1/2-1/2\"]\n[WhiteElo \"1850\"]\n[BlackElo \"2100\"]\n\n1. e4"),
+                pgnOf(id));
+    }
+
+    @Test
+    void keeps_no_rating_of_a_player_left_unnamed() {
+        Players rated = new Players("NN", "B", OptionalInt.of(1850), OptionalInt.empty());
+
+        GameId id = keepGame.keep(moves("e4"), rated, GameResult.DRAW).id();
+
+        assertFalse(pgnOf(id).contains("Elo"), pgnOf(id));
+    }
+
+    @Test
+    void refuses_a_rating_that_is_not_positive() {
+        assertThrows(ImpossibleRating.class,
+                () -> new Players("A", "B", OptionalInt.empty(), OptionalInt.of(0)));
+    }
+
+    @Test
     void writes_a_player_left_blank_as_unknown() {
         GameId id = keepGame.keep(moves("e4"), new Players("  ", null), GameResult.UNKNOWN).id();
 
@@ -107,6 +134,30 @@ class KeepGameTests {
         assertEquals(1, keptGames.all().size());
         assertEquals(again.pgn(), pgnOf(id));
         assertTrue(again.pgn().endsWith("1. e4 e5 1/2-1/2\n"));
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {"Durand, Alice | NN | 1850", "Bernard, Alice | Dubois, Hugo | 1850",
+            "Bernard, Alice | NN | 1900"})
+    void does_not_change_the_players_saved_with_a_game(String white, String black, int whiteElo) {
+        KeptGame saved = keepGame.keep(moves("e4"),
+                new Players("Bernard, Alice", "NN", OptionalInt.of(1850), OptionalInt.empty()), GameResult.UNKNOWN);
+        Players changed = new Players(white, black, OptionalInt.of(whiteElo), OptionalInt.empty());
+
+        assertThrows(PlayersAlreadySet.class,
+                () -> keepGame.keepAgain(saved.id(), moves("e4"), changed, GameResult.DRAW));
+
+        assertEquals(saved.pgn(), pgnOf(saved.id()));
+    }
+
+    @ParameterizedTest
+    @CsvSource({"?", "Bernard"})
+    void completes_a_player_saved_without_both_names(String saved) {
+        GameId id = keepGame.keep(moves("e4"), new Players(saved, "NN"), GameResult.UNKNOWN).id();
+
+        keepGame.keepAgain(id, moves("e4"), new Players("Bernard, Alice", "NN"), GameResult.DRAW);
+
+        assertTrue(pgnOf(id).contains("[White \"Bernard, Alice\"]"), pgnOf(id));
     }
 
     @Test

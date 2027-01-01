@@ -1,5 +1,5 @@
 import {
-  Component, ElementRef, Injector, afterNextRender, afterRenderEffect, computed, inject, linkedSignal, signal, viewChild,
+  Component, ElementRef, Injector, afterNextRender, afterRenderEffect, computed, inject, linkedSignal, signal, untracked, viewChild,
 } from '@angular/core';
 import { Location } from '@angular/common';
 import { MatButtonModule } from '@angular/material/button';
@@ -10,24 +10,33 @@ import { Subscription, map, switchMap } from 'rxjs';
 import { ChessBoard, Orientation } from '../board/chess-board';
 import { BoardEntry, PROMOTION_PIECES } from '../board-entry/board-entry';
 import { inFrench, numbered } from '../notation/notation';
-import { playersAround } from '../notation/players';
+import {
+  NOT_TOLD, PlayerEntry, isTold, nameOf, playerWritten, playersAround, ratingOf,
+} from '../notation/players';
+import { PlayerFields } from './player-fields';
 import { pgnFile, pgnFileName as fileNameOf, tagOf } from '../notation/pgn-file';
 import { DownloadHelp } from '../download-help/download-help';
 import { GameNavigation } from '../navigation/game-navigation';
 import { MoveList } from '../move-list/move-list';
-import { GameAlreadyOver, GameResult, Games, PlayedMove } from '../ports/games';
+import { GameAlreadyOver, PlayersAlreadySet, GameResult, Games, PlayedMove } from '../ports/games';
 
 const STARTING_POSITION = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 
-type Keeping = 'ready' | 'keeping' | 'saved' | 'kept' | 'failed' | 'already-over';
+type Keeping = 'ready' | 'keeping' | 'saved' | 'kept' | 'failed' | 'already-over' | 'players-set';
+
+const refusalOf = (error: unknown): Keeping => {
+  if (error instanceof GameAlreadyOver) return 'already-over';
+  return error instanceof PlayersAlreadySet ? 'players-set' : 'failed';
+};
 
 @Component({
   selector: 'app-enter-game',
-  imports: [ChessBoard, DownloadHelp, GameNavigation, MoveList, MatButtonModule, MatCardModule, MatFormFieldModule, MatInputModule],
+  imports: [ChessBoard, DownloadHelp, GameNavigation, MoveList, PlayerFields, MatButtonModule, MatCardModule, MatFormFieldModule, MatInputModule],
   template: `
     <mat-card appearance="outlined" class="page-card" role="region" aria-labelledby="enter-game-title">
       <mat-card-content>
-      <h2 id="enter-game-title">Saisir une partie</h2>
+      <h2 id="enter-game-title" class="screen-title">{{ titles[screen()] }}</h2>
+      @if (screen() === 'entry') {
       <p>Jouez un coup : glissez une pièce, ou cliquez sa case de départ puis sa case d'arrivée. Si une seule pièce peut
         aller sur une case, cliquez simplement cette case.</p>
       <div class="game">
@@ -81,10 +90,12 @@ type Keeping = 'ready' | 'keeping' | 'saved' | 'kept' | 'failed' | 'already-over
                 {{ shown() < moves().length ? 'Effacer les coups suivants' : 'Annuler le dernier coup' }}
               </button>
             }
-            @if (writtenMoves().length && !over()) {
-              <button matButton="outlined" type="button" [disabled]="frozen() || entry.waiting()" (click)="saveProvisionally()">
-                Sauvegarde provisoire
-              </button>
+            @if (writtenMoves().length) {
+              @if (!over()) {
+                <button matButton="outlined" type="button" [disabled]="frozen() || entry.waiting()" (click)="askProvisionalSave()">
+                  Sauvegarde provisoire
+                </button>
+              }
               <button matButton="filled" type="button" [disabled]="entry.waiting()" (click)="endGame()">Fin de partie</button>
             }
           </div>
@@ -103,21 +114,26 @@ type Keeping = 'ready' | 'keeping' | 'saved' | 'kept' | 'failed' | 'already-over
           « Consulter ».
         </p>
       }
-      @if (writtenMoves().length) {
-        <form class="keep" aria-label="Conserver la partie" (submit)="keep($event)">
+      } @else {
+        <p>{{ sideToMove() }}</p>
+        <form #form class="keep" aria-label="Conserver la partie" (submit)="keep($event)">
+          @if (playersSaved()) {
+            <p class="player">Blancs : {{ white() }}</p>
+            <p class="player">Noirs : {{ black() }}</p>
+          } @else {
+            <app-player-fields side="Blancs" [disabled]="frozen() || whiteSet()" [player]="whitePlayer()"
+              (playerChange)="tellWhite($event)" />
+            <app-player-fields side="Noirs" [disabled]="frozen() || blackSet()" [player]="blackPlayer()"
+              (playerChange)="tellBlack($event)" />
+            @if (screen() === 'provisional') {
+              <p class="hint">Après la sauvegarde, les joueurs ne pourront plus être modifiés.</p>
+            }
+          }
           <div class="fields">
-          <mat-form-field appearance="outline">
-            <mat-label>Blancs</mat-label>
-            <input matInput type="text" [disabled]="frozen()" [value]="white()" (input)="nameWhite($event)" />
-          </mat-form-field>
-          <mat-form-field appearance="outline">
-            <mat-label>Noirs</mat-label>
-            <input matInput type="text" [disabled]="frozen()" [value]="black()" (input)="nameBlack($event)" />
-          </mat-form-field>
-          @if (over()) {
+          @if (screen() === 'end') {
           <mat-form-field appearance="outline">
             <mat-label>Résultat</mat-label>
-            <select matNativeControl [disabled]="frozen() || !!checkmate()" (change)="tellResult($event)">
+            <select #resultChoice matNativeControl [disabled]="frozen() || !!checkmate()" (change)="tellResult($event)">
               <option value="" disabled [selected]="!result()">Choisir…</option>
               @for (choice of results; track choice.result) {
                 <option [value]="choice.result" [selected]="choice.result === result()">{{ choice.name }}</option>
@@ -126,11 +142,15 @@ type Keeping = 'ready' | 'keeping' | 'saved' | 'kept' | 'failed' | 'already-over
           </mat-form-field>
           }
           </div>
-          @if (over()) {
-            <div class="actions">
-              <button matButton="filled" type="submit" [disabled]="frozen() || entry.waiting() || !result()">Conserver la partie</button>
-            </div>
-          }
+          <div class="actions">
+            <button #submit matButton="filled" type="submit" [disabled]="frozen() || entry.waiting() || !playersTold() || (screen() === 'end' && !result())">
+              {{ screen() === 'end' ? 'Conserver la partie' : 'Sauvegarder' }}
+            </button>
+            @if (!frozen()) {
+              <button matButton type="button" (click)="resume()">Revenir à la partie</button>
+            }
+            <button matButton="outlined" type="button" (click)="startOver()">Nouvelle partie</button>
+          </div>
         </form>
       }
       @if (notTakenUp()) {
@@ -149,6 +169,11 @@ type Keeping = 'ready' | 'keeping' | 'saved' | 'kept' | 'failed' | 'already-over
       } @else if (keeping() === 'already-over') {
         <p role="alert" class="notice">
           Cette partie est déjà terminée : elle n'a pas été modifiée. Retrouvez-la dans « Mes parties ».
+        </p>
+      } @else if (keeping() === 'players-set') {
+        <p role="alert" class="notice">
+          Les joueurs de cette partie sont déjà enregistrés : ils n'ont pas été modifiés. Reprenez-la depuis
+          « Mes parties ».
         </p>
       } @else if (keeping() === 'failed') {
         <p role="alert" class="notice">La partie n'a pas pu être conservée. Réessayez.</p>
@@ -171,8 +196,17 @@ export class EnterGame {
   protected readonly moves = signal<PlayedMove[]>([]);
   /** How many moves are on the board: all of them, until the player goes back through the game. */
   protected readonly shown = linkedSignal({ source: this.moves, computation: (moves) => moves.length });
-  protected readonly white = signal('');
-  protected readonly black = signal('');
+  protected readonly whitePlayer = signal<PlayerEntry>(NOT_TOLD);
+  protected readonly blackPlayer = signal<PlayerEntry>(NOT_TOLD);
+  protected readonly white = computed(() => nameOf(this.whitePlayer()));
+  protected readonly black = computed(() => nameOf(this.blackPlayer()));
+  protected readonly playersTold = computed(() => isTold(this.whitePlayer()) && isTold(this.blackPlayer()));
+  /** The players are kept with the game, for good: they are recalled, and not asked for again. */
+  protected readonly playersSaved = signal(false);
+  /** A side saved complete with the game, while the other is still to be completed. */
+  protected readonly whiteSet = signal(false);
+  protected readonly blackSet = signal(false);
+  private readonly form = viewChild<ElementRef<HTMLFormElement>>('form');
   /** The result the player chooses, when the board does not give it. */
   private readonly toldResult = signal<GameResult | undefined>(undefined);
   protected readonly keeping = signal<Keeping>('ready');
@@ -200,11 +234,17 @@ export class EnterGame {
   protected readonly replacement = signal<PlayedMove[] | undefined>(undefined);
   /** The player asked to erase the moves following the one on the board, and has not confirmed yet. */
   protected readonly erasing = signal(false);
-  private readonly newGame = viewChild.required<string, ElementRef<HTMLElement>>('newGame', { read: ElementRef });
+  private readonly newGame = viewChild<string, ElementRef<HTMLElement>>('newGame', { read: ElementRef });
   /** Takes the last move back, or erases the moves following the one on the board. */
   private readonly correction = viewChild<string, ElementRef<HTMLElement>>('correction', { read: ElementRef });
   private readonly injector = inject(Injector);
   private readonly confirmation = viewChild<ElementRef<HTMLElement>>('confirmation');
+
+  /** The players and the result of a game are told on screens of their own, away from the board. */
+  protected readonly screen = signal<'entry' | 'end' | 'provisional'>('entry');
+  protected readonly titles = { entry: 'Saisir une partie', end: 'Fin de partie', provisional: 'Sauvegarde provisoire' };
+  private readonly submit = viewChild<string, ElementRef<HTMLElement>>('submit', { read: ElementRef });
+  private readonly resultChoice = viewChild<string, ElementRef<HTMLElement>>('resultChoice', { read: ElementRef });
 
   /** The player double-clicked a move to propose a variation, which entry does not take. */
   protected readonly variationAsked = signal(false);
@@ -244,6 +284,14 @@ export class EnterGame {
 
   constructor() {
     afterRenderEffect(() => this.confirmation()?.nativeElement.focus());
+    // A screen opened to tell a game takes the focus to what is left to do: a name, the result, or saving.
+    afterRenderEffect(() => {
+      const screen = this.screen();
+      if (screen === 'entry') return;
+      const name = untracked(() => this.form())?.nativeElement.querySelector<HTMLElement>('input:invalid');
+      const resultMissing = screen === 'end' && untracked(() => !this.result());
+      (name ?? (resultMissing ? this.resultChoice() : this.submit())?.nativeElement)?.focus();
+    });
     const saved = this.location.getState() as { id?: string } | null;
     if (saved?.id) this.takeUp(saved.id);
   }
@@ -264,6 +312,14 @@ export class EnterGame {
     this.forgetPending();
     this.shown.set(this.moves().length);
     this.ended.set(true);
+    this.screen.set('end');
+  }
+
+  /** Goes back to the board: a game stopped by mistake goes on. */
+  protected resume(): void {
+    this.reopen();
+    this.keeping.set('ready');
+    this.focusCorrection();
   }
 
   /** Takes the last move back, one played by mistake. The game is no longer over. */
@@ -287,7 +343,7 @@ export class EnterGame {
 
   /** The question closed takes the focus with it: gives it back, once the screen shows where it can go. */
   private focusCorrection(): void {
-    afterNextRender(() => (this.correction() ?? this.newGame()).nativeElement.focus(), { injector: this.injector });
+    afterNextRender(() => (this.correction() ?? this.newGame())?.nativeElement.focus(), { injector: this.injector });
   }
 
   protected startOver(): void {
@@ -299,20 +355,24 @@ export class EnterGame {
     this.keptId = undefined;
     this.notTakenUp.set(false);
     this.ended.set(false);
+    this.screen.set('entry');
     this.moves.set([]);
-    this.white.set('');
-    this.black.set('');
+    this.whitePlayer.set(NOT_TOLD);
+    this.blackPlayer.set(NOT_TOLD);
+    this.playersSaved.set(false);
+    this.whiteSet.set(false);
+    this.blackSet.set(false);
     this.toldResult.set(undefined);
     this.keeping.set('ready');
   }
 
-  protected nameWhite(event: Event): void {
-    this.white.set((event.target as HTMLInputElement).value);
+  protected tellWhite(player: PlayerEntry): void {
+    this.whitePlayer.set(player);
     this.keeping.set('ready');
   }
 
-  protected nameBlack(event: Event): void {
-    this.black.set((event.target as HTMLInputElement).value);
+  protected tellBlack(player: PlayerEntry): void {
+    this.blackPlayer.set(player);
     this.keeping.set('ready');
   }
 
@@ -323,19 +383,27 @@ export class EnterGame {
 
   protected keep(event: Event): void {
     event.preventDefault();
+    if (!this.playersTold()) return;
     const result = this.result();
-    if (this.over() && result) this.store(result);
+    if (this.screen() === 'provisional') this.store('UNKNOWN');
+    else if (this.over() && result) this.store(result);
   }
 
-  /** Keeps a game still going on, to be finished later. */
-  protected saveProvisionally(): void {
-    this.store('UNKNOWN');
+  /** A game still going on, to be finished later, is saved once its players are told. */
+  protected askProvisionalSave(): void {
+    this.forgetPending();
+    this.screen.set('provisional');
   }
 
   private store(result: GameResult): void {
     this.forgetPending();
     this.keeping.set('keeping');
-    const game = { moves: this.sans(), white: this.white(), black: this.black(), result };
+    const whiteElo = ratingOf(this.whitePlayer());
+    const blackElo = ratingOf(this.blackPlayer());
+    const game = {
+      moves: this.sans(), white: this.white(), black: this.black(), result,
+      ...(whiteElo && { whiteElo }), ...(blackElo && { blackElo }),
+    };
     // An answer that comes after the game has changed says nothing of the game on screen.
     const stillShown = () => this.keeping() === 'keeping';
     const request = this.keptId ? this.games.keepAgain(this.keptId, game) : this.games.keep(game);
@@ -343,11 +411,17 @@ export class EnterGame {
       next: ({ id, pgn }) => {
         if (!stillShown()) return;
         this.keptId = id;
+        this.playersSaved.set(true);
         this.pgn.set(pgn);
         this.keeping.set(result === 'UNKNOWN' ? 'saved' : 'kept');
+        // A provisional save done, the entry of the game goes on.
+        if (this.screen() === 'provisional') {
+          this.screen.set('entry');
+          this.focusCorrection();
+        }
       },
       error: (error) =>
-        stillShown() && this.keeping.set(error instanceof GameAlreadyOver ? 'already-over' : 'failed'),
+        stillShown() && this.keeping.set(refusalOf(error)),
     });
   }
 
@@ -369,10 +443,13 @@ export class EnterGame {
         this.takingUp.set(false);
         if (replay.kind !== 'replayed') return this.notTakenUp.set(true);
         if (replay.result !== 'UNKNOWN') return this.keeping.set('already-over');
-        const known = (name: string) => (name === '?' ? '' : name);
+        const player = (side: string) => playerWritten(tagOf(pgn, side), tagOf(pgn, `${side}Elo`));
         this.keptId = id;
-        this.white.set(known(tagOf(pgn, 'White')));
-        this.black.set(known(tagOf(pgn, 'Black')));
+        this.whitePlayer.set(player('White'));
+        this.blackPlayer.set(player('Black'));
+        this.playersSaved.set(this.playersTold());
+        this.whiteSet.set(isTold(this.whitePlayer()));
+        this.blackSet.set(isTold(this.blackPlayer()));
         this.moves.set(replay.game.moves);
       },
       error: () => {
@@ -416,11 +493,13 @@ export class EnterGame {
   private reopen(): void {
     this.variationAsked.set(false);
     this.ended.set(false);
+    this.screen.set('entry');
     this.toldResult.set(undefined);
   }
 
   private change(game: PlayedMove[]): void {
     this.moves.set(game);
     this.keeping.set('ready');
+    if (this.checkmate()) this.screen.set('end');
   }
 }

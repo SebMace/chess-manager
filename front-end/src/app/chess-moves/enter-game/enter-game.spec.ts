@@ -4,7 +4,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NEVER, Observable, Subject, of, throwError } from 'rxjs';
 import { EnterGame } from './enter-game';
 import { ChessBoard, Orientation, SquaresMove } from '../board/chess-board';
-import { BoardMove, Entry, GameAlreadyOver, GameToKeep, Games, ProposedVariations, Replay } from '../ports/games';
+import { BoardMove, Entry, GameAlreadyOver, GameToKeep, Games, PlayersAlreadySet, ProposedVariations, Replay } from '../ports/games';
 
 /** Stands for the drawing of the board, which needs a real browser. */
 @Component({ selector: 'app-chess-board', template: '' })
@@ -267,13 +267,14 @@ describe('EnterGame', () => {
 
   it('keeps the whole game while an earlier move is shown', async () => {
     await enterTwoMoves();
-    await press('Fin de partie');
     await press('Début');
+    await press('Fin de partie');
     const result = page.querySelector('select')!;
     result.value = 'DRAW';
     result.dispatchEvent(new Event('change'));
     await fixture.whenStable();
 
+    await leaveTheRestUnnamed();
     await press('Conserver la partie');
 
     expect(kept[0].moves).toEqual(['e4', 'e5']);
@@ -323,10 +324,23 @@ describe('EnterGame', () => {
     expect(board().redraw()).toBeGreaterThan(before);
   });
 
+  /** The fields of one side; « Blancs » or « Noirs » alone stands for that player's last name. */
+  const sideOf = (side: string) => Array.from(page.querySelectorAll('fieldset'))
+    .find((candidate) => candidate.querySelector('legend')!.textContent!.trim() === side)!;
+
   const type = async (label: string, value: string) => {
-    const named = Array.from(page.querySelectorAll('label'))
-      .find((candidate) => candidate.textContent?.trim().startsWith(label))!;
+    const [side, field_] = label === 'Blancs' || label === 'Noirs' ? [label, 'Nom'] : label.split(' : ').reverse();
+    const within: ParentNode = field_ ? sideOf(side) : page;
+    const wanted = field_ ?? side;
+    const named = Array.from(within.querySelectorAll('label'))
+      .find((candidate) => candidate.textContent?.trim().startsWith(wanted))!;
     const field = page.querySelector<HTMLInputElement | HTMLSelectElement>(`#${named.htmlFor}`)!;
+    // « Blancs » or « Noirs » with a whole name fills in the first name and the last name.
+    if (label === side && (side === 'Blancs' || side === 'Noirs')) {
+      const [first, ...last] = value.split(' ');
+      await type(`Prénom : ${side}`, first);
+      value = last.join(' ');
+    }
     field.value = value;
     field.dispatchEvent(new Event(field instanceof HTMLSelectElement ? 'change' : 'input'));
     await fixture.whenStable();
@@ -339,8 +353,25 @@ describe('EnterGame', () => {
 
   const keepGame = async () => {
     if (button('Fin de partie')) await endGame();
+    await leaveTheRestUnnamed();
     await type('Résultat', 'WHITE_WINS');
     await press('Conserver la partie');
+  };
+
+  /** Leaves unnamed each side whose names are still asked for and not given. */
+  const leaveTheRestUnnamed = async () => {
+    for (const side of Array.from(page.querySelectorAll('fieldset'))) {
+      const box = side.querySelector<HTMLInputElement>('input[type="checkbox"]')!;
+      const names = Array.from(side.querySelectorAll<HTMLInputElement>('input[required]'));
+      if (!box.checked && names.some((name) => !name.value)) box.click();
+    }
+    await fixture.whenStable();
+  };
+
+  const saveProvisionally = async () => {
+    await press('Sauvegarde provisoire');
+    await leaveTheRestUnnamed();
+    await press('Sauvegarder');
   };
 
   const keepButton = () => Array.from(page.querySelectorAll('button'))
@@ -355,7 +386,7 @@ describe('EnterGame', () => {
 
     expect(page.querySelector('select')).not.toBeNull();
     expect(page.textContent).toContain('Partie terminée.');
-    expect(board().movable()).toBe(false);
+    expect(drawnBoard()).toBeNull();
     expect(button('Fin de partie')).toBeUndefined();
   });
 
@@ -376,14 +407,14 @@ describe('EnterGame', () => {
     expect(button('Annuler le dernier coup')).toBeUndefined();
   });
 
-  it('reopens a game ended when its last move is taken back', async () => {
-    await enterTwoMoves();
-    await endGame();
+  it('reopens a game mated by mistake when its last move is taken back', async () => {
+    await move('d8', 'h4', mateBy(4));
+    await press('Revenir à la partie');
 
     await takeBack();
 
-    expect(page.querySelector('select')).toBeNull();
     expect(board().movable()).toBe(true);
+    expect(page.textContent).not.toContain('Échec et mat');
   });
 
   it('asks before erasing the moves that follow the one on the board', async () => {
@@ -440,7 +471,9 @@ describe('EnterGame', () => {
 
   it('erases every move from the starting position, and keeps the names of the players', async () => {
     await enterTwoMoves();
+    await endGame();
     await type('Blancs', 'Alice Bernard');
+    await press('Revenir à la partie');
     await press('Début');
     await press('Effacer les coups suivants');
 
@@ -449,27 +482,32 @@ describe('EnterGame', () => {
     expect(listed()).toEqual([]);
     expect(document.activeElement).toBe(button('Nouvelle partie'));
     await move('e2', 'e4', entered(E4));
-    expect(page.querySelector<HTMLInputElement>('form input')!.value).toBe('Alice Bernard');
+    await endGame();
+    expect(page.querySelector<HTMLInputElement>('form input')!.value).toBe('Bernard');
   });
 
-  it('reopens a game ended when the moves that follow are erased', async () => {
-    await enterTwoMoves();
-    await endGame();
+  it('reopens a game mated by mistake when the moves that follow are erased', async () => {
+    await move('d8', 'h4', mateBy(4));
+    await press('Revenir à la partie');
     await askToErase();
 
     await press('Effacer');
 
-    expect(page.querySelector('select')).toBeNull();
     expect(board().movable()).toBe(true);
+    expect(page.textContent).not.toContain('Échec et mat');
   });
 
-  it('takes no move back from a game kept', async () => {
+  it('offers no way back to the entry of a game kept', async () => {
     await enterTwoMoves();
     await endGame();
     await type('Résultat', 'DRAW');
+    await leaveTheRestUnnamed();
     await press('Conserver la partie');
 
-    expect((button('Annuler le dernier coup') as HTMLButtonElement).disabled).toBe(true);
+    expect(button('Revenir à la partie')).toBeUndefined();
+    expect(drawnBoard()).toBeNull();
+    await press('Nouvelle partie');
+    expect(board().movable()).toBe(true);
   });
 
   it('reopens a game over when an earlier move is replaced, and keeps the names of its players', async () => {
@@ -478,6 +516,7 @@ describe('EnterGame', () => {
     await type('Blancs', 'Alice Bernard');
     await type('Résultat', 'DRAW');
 
+    await press('Revenir à la partie');
     await press('Coup précédent');
     expect(board().movable()).toBe(true);
     await move('d7', 'd5', entered(E4, D4));
@@ -486,19 +525,8 @@ describe('EnterGame', () => {
     expect(page.querySelector('select')).toBeNull();
     expect(listed()).toEqual(['1.e4', '1...d4']);
     await endGame();
-    expect(page.querySelector<HTMLInputElement>('form input')!.value).toBe('Alice Bernard');
+    expect(page.querySelector<HTMLInputElement>('form input')!.value).toBe('Bernard');
     expect(page.querySelector<HTMLSelectElement>('select')!.value).toBe('');
-  });
-
-  it('reopens a game ended by mistake when a move of it is played again', async () => {
-    await enterTwoMoves();
-    await endGame();
-
-    await press('Coup précédent');
-    await move('e7', 'e5', entered(E4, E5));
-
-    expect(page.querySelector('select')).toBeNull();
-    expect(board().movable()).toBe(true);
   });
 
   it('asks for the result of the game before keeping it', async () => {
@@ -508,6 +536,7 @@ describe('EnterGame', () => {
     const choices = Array.from(page.querySelectorAll('option:not([disabled])'), (option) => option.textContent!.trim());
     expect(choices).toEqual(['1-0', '0-1', '½-½']);
     expect(keepButton()!.disabled).toBe(true);
+    await leaveTheRestUnnamed();
     await type('Résultat', 'BLACK_WINS');
     expect(keepButton()!.disabled).toBe(false);
   });
@@ -521,7 +550,7 @@ describe('EnterGame', () => {
 
     await press('Conserver la partie');
 
-    expect(kept).toEqual([{ moves: ['e4', 'e5'], white: 'Alice Bernard', black: 'Hugo Dubois', result: 'DRAW' }]);
+    expect(kept).toEqual([{ moves: ['e4', 'e5'], white: 'Bernard, Alice', black: 'Dubois, Hugo', result: 'DRAW' }]);
     expect(page.textContent).toContain('La partie a été conservée.');
   });
 
@@ -531,25 +560,14 @@ describe('EnterGame', () => {
       .filter((button) => ['Conserver la partie'].includes(button.textContent!.trim())),
   ];
 
-  it('freezes the entry of a game kept, which can still be turned around', async () => {
-    await move('e2', 'e4', entered(E4));
-
-    await keepGame();
-
-    expect(board().movable()).toBe(false);
-    expect(entryTools().map((tool) => tool.disabled)).toEqual([true, true, true, true]);
-    await press('Retourner');
-    expect(board().orientation()).toBe('black');
-  });
-
   it('freezes the entry while the game is being kept', async () => {
     keeping = NEVER;
     await move('e2', 'e4', entered(E4));
 
     await keepGame();
 
-    expect(board().movable()).toBe(false);
-    expect(entryTools().every((tool) => tool.disabled)).toBe(true);
+    expect(button('Revenir à la partie')).toBeUndefined();
+    expect(result().disabled).toBe(true);
   });
 
   it('gives the entry back with a new game', async () => {
@@ -593,11 +611,12 @@ describe('EnterGame', () => {
     await press('Nouvelle partie');
     await move('e2', 'e4', entered(E4));
     await endGame();
-    expect(keepButton()!.disabled).toBe(true);
+    expect(page.querySelector<HTMLInputElement>('form input')!.value).toBe('');
     await type('Résultat', 'DRAW');
+    await leaveTheRestUnnamed();
     await press('Conserver la partie');
 
-    expect(kept.at(-1)).toEqual({ moves: ['e4'], white: '', black: '', result: 'DRAW' });
+    expect(kept.at(-1)).toEqual({ moves: ['e4'], white: 'NN', black: 'NN', result: 'DRAW' });
   });
 
   const mateBy = (plies: number) =>
@@ -614,24 +633,26 @@ describe('EnterGame', () => {
     expect(page.textContent).toContain(told);
     expect(page.textContent).not.toContain('de jouer');
     expect(result().value).toBe(won);
+    await leaveTheRestUnnamed();
     await press('Conserver la partie');
     expect(kept.at(-1)!.result).toBe(won);
   });
 
-  it('blocks the board and the result after checkmate, but not the names', async () => {
+  it('takes the result of a checkmate from the board, but not the names', async () => {
     await move('d8', 'h4', mateBy(4));
 
-    expect(board().movable()).toBe(false);
     expect(button('Fin de partie')).toBeUndefined();
     expect(result().disabled).toBe(true);
     expect(Array.from(page.querySelectorAll<HTMLInputElement>('form input'), (name) => name.disabled))
-      .toEqual([false, false]);
+      .not.toContain(true);
+    await leaveTheRestUnnamed();
     expect(keepButton()!.disabled).toBe(false);
   });
 
   it('lets a checkmate entered wrong be replaced from the move before', async () => {
     await move('d8', 'h4', mateBy(4));
 
+    await press('Revenir à la partie');
     await press('Coup précédent');
     expect(board().movable()).toBe(true);
     await move('d8', 'e7', entered(E4, E4, E4, E5));
@@ -667,9 +688,9 @@ describe('EnterGame', () => {
   });
 
   it.each([
-    ['Alice Bernard', 'Hugo Dubois', 'Alice_Bernard_B_Hugo_Dubois_N.pgn'],
-    ['  Gaëlle ', 'a/b:c', 'Gaëlle_B_a_b_c_N.pgn'],
-    ['', '  ', 'Inconnu_B_Inconnu_N.pgn'],
+    ['Alice Bernard', 'Hugo Dubois', 'Bernard,_Alice_B_Dubois,_Hugo_N.pgn'],
+    ['Gaëlle  Le/Goff', 'a:b c*d', 'Le_Goff,_Gaëlle_B_c_d,_a_b_N.pgn'],
+    ['', '', 'NN_B_NN_N.pgn'],
   ])('names the PGN file after the players "%s" and "%s"', async (white, black, file) => {
     await move('e2', 'e4', entered(E4));
     await endGame();
@@ -684,25 +705,27 @@ describe('EnterGame', () => {
   it('saves provisionally a game still going on, with an unknown result', async () => {
     expect(button('Sauvegarde provisoire')).toBeUndefined();
     await enterTwoMoves();
+    await endGame();
     await type('Blancs', 'Alice Bernard');
+    await press('Revenir à la partie');
 
-    await press('Sauvegarde provisoire');
+    await saveProvisionally();
 
-    expect(kept).toEqual([{ moves: ['e4', 'e5'], white: 'Alice Bernard', black: '', result: 'UNKNOWN' }]);
+    expect(kept).toEqual([{ moves: ['e4', 'e5'], white: 'Bernard, Alice', black: 'NN', result: 'UNKNOWN' }]);
     expect(page.textContent).toContain('La partie est sauvegardée provisoirement.');
     expect(board().movable()).toBe(true);
   });
 
   it('keeps the same game again after a provisional save', async () => {
     await move('e2', 'e4', entered(E4));
-    await press('Sauvegarde provisoire');
+    await saveProvisionally();
 
     await move('e7', 'e5', entered(E4, E5));
     expect(page.textContent).not.toContain('sauvegardée provisoirement');
     await keepGame();
 
     expect(kept.length).toBe(1);
-    expect(keptAgain).toEqual([['g1', { moves: ['e4', 'e5'], white: '', black: '', result: 'WHITE_WINS' }]]);
+    expect(keptAgain).toEqual([['g1', { moves: ['e4', 'e5'], white: 'NN', black: 'NN', result: 'WHITE_WINS' }]]);
     expect(page.textContent).toContain('La partie a été conservée.');
   });
 
@@ -734,11 +757,11 @@ describe('EnterGame', () => {
 
   it('tells that a game finished elsewhere was not written over', async () => {
     await move('e2', 'e4', entered(E4));
-    await press('Sauvegarde provisoire');
+    await saveProvisionally();
     await move('e7', 'e5', entered(E4, E5));
     keeping = throwError(() => new GameAlreadyOver());
 
-    await press('Sauvegarde provisoire');
+    await saveProvisionally();
 
     expect(page.textContent).toContain('Cette partie est déjà terminée : elle n\'a pas été modifiée.');
     expect(page.textContent).not.toContain('Réessayez');
@@ -746,11 +769,11 @@ describe('EnterGame', () => {
 
   it('keeps a new game apart from the one saved before', async () => {
     await move('e2', 'e4', entered(E4));
-    await press('Sauvegarde provisoire');
+    await saveProvisionally();
 
     await press('Nouvelle partie');
     await move('e2', 'e4', entered(E4));
-    await press('Sauvegarde provisoire');
+    await saveProvisionally();
 
     expect(kept.length).toBe(2);
     expect(keptAgain).toEqual([]);
@@ -760,19 +783,21 @@ describe('EnterGame', () => {
   const aroundTheBoard = () => Array.from(page.querySelectorAll('.board .player, .board app-chess-board'),
     (element) => element.tagName === 'APP-CHESS-BOARD' ? 'board' : element.textContent!.trim());
 
-  it('names each player on their side of the board as soon as the name is given', async () => {
+  it('names each player on their side of the board once the names are given', async () => {
     await move('e2', 'e4', entered(E4));
     expect(aroundTheBoard()).toEqual(['board']);
 
+    await endGame();
     await type('Blancs', 'Alice Bernard');
     await type('Noirs', 'Hugo Dubois');
-    expect(aroundTheBoard()).toEqual(['Hugo Dubois (noirs)', 'board', 'Alice Bernard (blancs)']);
+    await press('Revenir à la partie');
+    expect(aroundTheBoard()).toEqual(['Dubois, Hugo (noirs)', 'board', 'Bernard, Alice (blancs)']);
 
     await press('Retourner');
-    expect(aroundTheBoard()).toEqual(['Alice Bernard (blancs)', 'board', 'Hugo Dubois (noirs)']);
+    expect(aroundTheBoard()).toEqual(['Bernard, Alice (blancs)', 'board', 'Dubois, Hugo (noirs)']);
   });
 
-  const UNFINISHED = '[White "Alice Bernard"]\n[Black "?"]\n[Result "*"]\n\n1. e4 e5 *\n';
+  const UNFINISHED = '[White "Bernard, Alice"]\n[Black "?"]\n[Result "*"]\n\n1. e4 e5 *\n';
 
   /** Opens the screen as « Reprendre » does, or as a reload of it: the browser kept what it was opened with. */
   const takeUp = async (state: object, read: Observable<ProposedVariations>) => {
@@ -794,10 +819,10 @@ describe('EnterGame', () => {
     expect(read).toEqual(['g7']);
     expect(replayedPgns).toEqual([UNFINISHED]);
     expect(board().position()).toBe(AFTER_E5);
-    expect(aroundTheBoard()).toEqual(['board', 'Alice Bernard (blancs)']);
-    await press('Sauvegarde provisoire');
+    expect(aroundTheBoard()).toEqual(['board', 'Bernard, Alice (blancs)']);
+    await saveProvisionally();
 
-    expect(keptAgain).toEqual([['g7', { moves: ['e4', 'e5'], white: 'Alice Bernard', black: '', result: 'UNKNOWN' }]]);
+    expect(keptAgain).toEqual([['g7', { moves: ['e4', 'e5'], white: 'Bernard, Alice', black: 'NN', result: 'UNKNOWN' }]]);
   });
 
   it('does not take up a game finished since', async () => {
@@ -833,5 +858,178 @@ describe('EnterGame', () => {
 
     expect(board().position()).toBe(START);
     expect(board().movable()).toBe(true);
+  });
+
+  const screenTitle = () => page.querySelector('h2')!.textContent!.trim();
+  const drawnBoard = () => page.querySelector('app-chess-board');
+
+  it('takes a game that ends to a screen of its own, away from the board', async () => {
+    await enterTwoMoves();
+
+    await endGame();
+
+    expect(screenTitle()).toBe('Fin de partie');
+    expect(drawnBoard()).toBeNull();
+    expect(page.querySelector('select')).not.toBeNull();
+    expect(document.activeElement).toBe(page.querySelector('form input'));
+  });
+
+  it('opens the end screen by itself on a checkmate', async () => {
+    await move('e2', 'e4', entered({ san: 'Qh4#', position: AFTER_E4 }));
+
+    expect(screenTitle()).toBe('Fin de partie');
+    expect(document.activeElement).toBe(page.querySelector('form input'));
+  });
+
+  it('asks nothing of the players while the moves are entered', async () => {
+    await enterTwoMoves();
+
+    expect(page.querySelector('form')).toBeNull();
+  });
+
+  it('goes back to the entry, no move lost, when the game was ended by mistake', async () => {
+    await enterTwoMoves();
+    await endGame();
+
+    await press('Revenir à la partie');
+
+    expect(screenTitle()).toBe('Saisir une partie');
+    expect(board().position()).toBe(AFTER_E5);
+    expect(board().movable()).toBe(true);
+    expect(listed().length).toBe(2);
+  });
+
+  it('asks the names of the players, and no result, to save a game provisionally', async () => {
+    await enterTwoMoves();
+
+    await press('Sauvegarde provisoire');
+    expect(screenTitle()).toBe('Sauvegarde provisoire');
+    expect(document.activeElement).toBe(page.querySelector('form input'));
+    expect(page.querySelector('select')).toBeNull();
+    expect(kept).toEqual([]);
+    await type('Blancs', 'Alice Bernard');
+    await leaveUnnamed('Noirs');
+    await press('Sauvegarder');
+
+    expect(kept).toEqual([{ moves: ['e4', 'e5'], white: 'Bernard, Alice', black: 'NN', result: 'UNKNOWN' }]);
+    expect(page.textContent).toContain('La partie est sauvegardée provisoirement.');
+    expect(screenTitle()).toBe('Saisir une partie');
+    expect(board().movable()).toBe(true);
+  });
+
+  const leaveUnnamed = async (side: string) => {
+    sideOf(side).querySelector<HTMLInputElement>('input[type="checkbox"]')!.click();
+    await fixture.whenStable();
+  };
+
+  it('keeps each player by last name and first name, with the rating when it is told', async () => {
+    await enterTwoMoves();
+    await endGame();
+    await type('Prénom : Blancs', 'Alice');
+    await type('Nom : Blancs', 'Bernard');
+    await type('Elo : Blancs', '1850');
+    await type('Prénom : Noirs', 'Hugo');
+    await type('Nom : Noirs', 'Dubois');
+
+    await keepGame();
+
+    expect(kept).toEqual([
+      { moves: ['e4', 'e5'], white: 'Bernard, Alice', black: 'Dubois, Hugo', whiteElo: 1850, result: 'WHITE_WINS' },
+    ]);
+  });
+
+  it('names « NN », with no rating, a player who is not to be named', async () => {
+    await enterTwoMoves();
+    await press('Sauvegarde provisoire');
+    await type('Nom : Noirs', 'Dubois');
+    await type('Elo : Noirs', '1500');
+
+    await leaveUnnamed('Noirs');
+    await leaveUnnamed('Blancs');
+    expect(Array.from(sideOf('Noirs').querySelectorAll<HTMLInputElement>('input:not([type="checkbox"])'),
+      (field) => field.disabled)).toEqual([true, true, true]);
+    await press('Sauvegarder');
+
+    expect(kept).toEqual([{ moves: ['e4', 'e5'], white: 'NN', black: 'NN', result: 'UNKNOWN' }]);
+  });
+
+  it.each(['0', '-5', '18a'])('does not keep the rating « %s »', async (rating) => {
+    await enterTwoMoves();
+    await press('Sauvegarde provisoire');
+
+    await type('Elo : Blancs', rating);
+
+    expect(page.textContent).toContain('Le classement Elo est un nombre entier positif.');
+    expect((button('Sauvegarder') as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it('takes up again the players of a game saved provisionally', async () => {
+    const saved = '[White "Bernard, Alice"]\n[Black "NN"]\n[Result "*"]\n[WhiteElo "1850"]\n\n1. e4 e5 *\n';
+    await takeUp({ id: 'g7' }, of({ pgn: saved, variations: [] }));
+
+    await saveProvisionally();
+
+    expect(keptAgain).toEqual([
+      ['g7', { moves: ['e4', 'e5'], white: 'Bernard, Alice', black: 'NN', whiteElo: 1850, result: 'UNKNOWN' }],
+    ]);
+  });
+
+  it('asks for both names of each player named', async () => {
+    await enterTwoMoves();
+    await press('Sauvegarde provisoire');
+    await type('Nom : Blancs', 'Bernard');
+    await leaveUnnamed('Noirs');
+
+    expect((button('Sauvegarder') as HTMLButtonElement).disabled).toBe(true);
+    await type('Prénom : Blancs', 'Alice');
+
+    expect((button('Sauvegarder') as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it('recalls, without asking again, the players saved with the game', async () => {
+    await enterTwoMoves();
+    await press('Sauvegarde provisoire');
+    await type('Blancs', 'Alice Bernard');
+    await leaveUnnamed('Noirs');
+    await press('Sauvegarder');
+
+    await endGame();
+
+    expect(page.querySelector('fieldset')).toBeNull();
+    expect(page.querySelector('form')!.textContent).toContain('Blancs : Bernard, Alice');
+    expect(page.querySelector('form')!.textContent).toContain('Noirs : NN');
+    expect(document.activeElement).toBe(page.querySelector('select'));
+    expect(button('Corriger les joueurs')).toBeUndefined();
+  });
+
+  const NO_LONGER = 'Après la sauvegarde, les joueurs ne pourront plus être modifiés.';
+
+  it('warns that the players saved can no longer be changed', async () => {
+    await enterTwoMoves();
+
+    await press('Sauvegarde provisoire');
+
+    expect(page.textContent).toContain(NO_LONGER);
+  });
+
+  it('tells that the players set elsewhere were not changed', async () => {
+    keeping = throwError(() => new PlayersAlreadySet());
+    await enterTwoMoves();
+
+    await saveProvisionally();
+
+    expect(page.textContent).toContain('Les joueurs de cette partie sont déjà enregistrés');
+    expect(page.textContent).not.toContain('Réessayez');
+  });
+
+  it('asks again only for the player saved without both names', async () => {
+    const saved = '[White "Bernard, Alice"]\n[Black "?"]\n[Result "*"]\n\n1. e4 e5 *\n';
+    await takeUp({ id: 'g7' }, of({ pgn: saved, variations: [] }));
+
+    await endGame();
+
+    expect(Array.from(sideOf('Blancs').querySelectorAll('input'), (field) => field.disabled))
+      .toEqual([true, true, true, true]);
+    expect(sideOf('Noirs').querySelector('input')!.disabled).toBe(false);
   });
 });
