@@ -2,6 +2,7 @@ package chessmoves.chesslib;
 
 import chessmoves.domain.GameResult;
 import chessmoves.domain.Move;
+import chessmoves.domain.MoveJudgement;
 import chessmoves.domain.Position;
 import chessmoves.ports.PgnReader;
 import chessmoves.ports.RecordedGame;
@@ -12,6 +13,7 @@ import com.github.bhlangonijr.chesslib.pgn.PgnHolder;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Reads a PGN with chesslib, which also drops the comments, variations and annotations of the movetext. It reads a
@@ -35,7 +37,12 @@ public class ChesslibPgnReader implements PgnReader {
 
     @Override
     public List<RecordedVariation> variationsOf(String pgn) {
-        return ProposedLines.of(pgn);
+        return WrittenMovetext.of(pgn).variations();
+    }
+
+    @Override
+    public Map<Integer, MoveJudgement> judgementsOf(String pgn) {
+        return WrittenMovetext.of(pgn).judgements();
     }
 
     private static Game onlyGameOf(String pgn) {

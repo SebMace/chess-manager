@@ -5,6 +5,9 @@ import { MatButtonModule } from '@angular/material/button';
 export interface WrittenMove {
   number: string;
   san: string;
+  /** The sign judging the move, and what it means. */
+  mark?: string;
+  meaning?: string;
   variation?: WrittenMove[];
 }
 
@@ -26,7 +29,8 @@ export interface VariationStep {
           <span class="number">{{ move.number }}</span>
           <button [matButton]="current() === ply ? 'filled' : 'text'" type="button"
             [attr.aria-current]="current() === ply ? 'step' : null"
-            (click)="choose($event); goTo.emit(ply)" (dblclick)="vary.emit(ply)">{{ move.san }}</button>
+            [attr.aria-label]="move.mark ? move.san + move.mark + ', ' + move.meaning : null"
+            (click)="choose($event); goTo.emit(ply)" (dblclick)="vary.emit(ply)">{{ move.san }}{{ move.mark }}</button>
         </li>
         @if (move.variation; as line) {
           <li class="variation">

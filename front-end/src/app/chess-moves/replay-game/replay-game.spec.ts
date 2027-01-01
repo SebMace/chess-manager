@@ -247,7 +247,7 @@ describe('ReplayGame', () => {
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
       providers: [
-        { provide: Games, useValue: { replay: () => answer, variationsOf: () => of(NONE), ...games } },
+        { provide: Games, useValue: { replay: () => answer, variationsOf: () => of(NONE), judgementsOf: () => of([]), ...games } },
         { provide: Location, useValue: { getState: () => ({ pgn: '1. Nf3 Nf6 *', id: 'GAME-1' }) } },
       ],
     });
@@ -482,6 +482,124 @@ describe('ReplayGame', () => {
 
     expect(proposed).toEqual([]);
     expect(proposedLine()).toBe('(1...d5)');
+  });
+
+  const judgementField = () => page.querySelector('select');
+
+  const judge = async (judgement: string) => {
+    judgementField()!.value = judgement;
+    judgementField()!.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+  };
+
+  const status = () => page.querySelector('app-move-judgement [role="status"]')!.textContent!.trim();
+
+  it('lets the player judge the move on the board', async () => {
+    const judged: unknown[] = [];
+    await consultKept({
+      judge: (id, move, judgement) => (judged.push([id, move, judgement]), of({ pgn: '1. Nf3 Nf6 $1 *' })),
+    });
+
+    await press('Cf6');
+    expect(page.textContent).toContain('Votre avis sur 1... Cf6');
+    expect(judgementField()!.closest('mat-form-field')!.textContent).toContain('Jugement du coup');
+    await judge('GOOD');
+
+    expect(judged).toEqual([['GAME-1', 2, 'GOOD']]);
+    expect(current()).toBe('Cf6!');
+    expect(button('Cf6!, bon coup')).toBeDefined();
+    expect(judgementField()!.value).toBe('GOOD');
+    expect(status()).toBe('Jugement enregistré.');
+    expect(page.querySelector('textarea')!.value).toBe('1. Nf3 Nf6 $1 *');
+  });
+
+  it('shows the judgements given before on a consulted game', async () => {
+    await consultKept({ judgementsOf: () => of([{ move: 1, judgement: 'VERY_BAD' as const }]) });
+
+    await press('Cf3??, très mauvais coup');
+
+    expect(judgementField()!.value).toBe('VERY_BAD');
+  });
+
+  it('offers the six judgements by their name before their sign', async () => {
+    await consultKept();
+
+    await press('Cf6');
+
+    expect(Array.from(judgementField()!.options, (option) => option.textContent!.trim())).toEqual([
+      'Aucun', 'Très bon coup (!!)', 'Bon coup (!)', 'Coup intéressant (!?)', 'Coup douteux (?!)',
+      'Mauvais coup (?)', 'Très mauvais coup (??)',
+    ]);
+  });
+
+  it('withdraws the judgement of a move', async () => {
+    const judged: unknown[] = [];
+    await consultKept({
+      judgementsOf: () => of([{ move: 2, judgement: 'GOOD' as const }]),
+      judge: (_, move, judgement) => (judged.push([move, judgement]), of({ pgn: '1. Nf3 Nf6 *' })),
+    });
+    await press('Cf6!, bon coup');
+
+    await judge('');
+
+    expect(judged).toEqual([[2, undefined]]);
+    expect(current()).toBe('Cf6');
+  });
+
+  it('tells that a judgement is not kept, and shows the one that is', async () => {
+    await consultKept({ judge: () => throwError(() => new Error('down')) });
+    await press('Cf6');
+
+    await judge('GOOD');
+
+    expect(alerts()).toEqual(['Le jugement n\'a pas été enregistré. Réessayez.']);
+    expect(judgementField()!.value).toBe('');
+    expect(current()).toBe('Cf6');
+  });
+
+  it('keeps one judgement after the other', async () => {
+    const first = new Subject<{ pgn: string }>();
+    const judged: number[] = [];
+    await consultKept({
+      judge: (_, move) => (judged.push(move), move === 1 ? first : of({ pgn: '1. Nf3 $1 Nf6 $2 *' })),
+    });
+    await press('Cf3');
+    await judge('GOOD');
+    await press('Cf6');
+    await judge('BAD');
+    expect(judged).toEqual([1]);
+
+    first.next({ pgn: '1. Nf3 $1 Nf6 *' });
+    first.complete();
+    await fixture.whenStable();
+
+    expect(judged).toEqual([1, 2]);
+    expect(current()).toBe('Cf6?');
+  });
+
+  it('asks for a judgement on a move of the game only', async () => {
+    await consultKept({ variationsOf: () => of(D5) });
+
+    expect(judgementField()).toBeNull();
+    await press('d5');
+    expect(judgementField()).toBeNull();
+  });
+
+  it.each<[string, Partial<Games>, 'WHITE_WINS' | 'UNKNOWN']>([
+    ['on a game still being entered', {}, 'UNKNOWN'],
+    ['before the judgements given are known', { judgementsOf: () => NEVER }, 'WHITE_WINS'],
+  ])('asks for no judgement %s', async (_, games, result) => {
+    await consultKept(games, result);
+
+    await press('Cf6');
+
+    expect(judgementField()).toBeNull();
+  });
+
+  it('tells that the judgements cannot be read', async () => {
+    await consultKept({ judgementsOf: () => throwError(() => new Error('down')) });
+
+    expect(alerts()).toContain('Les jugements n\'ont pas pu être lus. Réessayez.');
   });
 
   it('asks to finish entering a game before proposing a line on it', async () => {

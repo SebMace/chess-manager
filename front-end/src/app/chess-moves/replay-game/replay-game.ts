@@ -1,4 +1,6 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Subject, catchError, concatMap, map, of } from 'rxjs';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -12,7 +14,9 @@ import { pgnFile, pgnFileNameOf, tagOf } from '../notation/pgn-file';
 import { DownloadHelp } from '../download-help/download-help';
 import { GameNavigation } from '../navigation/game-navigation';
 import { MoveList, VariationStep } from '../move-list/move-list';
-import { GameResult, Games, PlayedMove, Replay, Variation } from '../ports/games';
+import { MoveJudgementField } from '../move-judgement/move-judgement';
+import { JUDGEMENTS } from '../notation/judgements';
+import { GameResult, Games, MoveJudgement, PlayedMove, Replay, Variation } from '../ports/games';
 
 const FINAL_SCORES: Record<GameResult, string | undefined> = {
   WHITE_WINS: '1-0 · Victoire des blancs',
@@ -36,7 +40,7 @@ const writtenLine = (from: string, line: PlayedMove[]) =>
 
 @Component({
   selector: 'app-replay-game',
-  imports: [NgTemplateOutlet, ChessBoard, DownloadHelp, GameNavigation, MoveList, MatButtonModule, MatCardModule, MatFormFieldModule, MatInputModule],
+  imports: [NgTemplateOutlet, ChessBoard, DownloadHelp, GameNavigation, MoveList, MoveJudgementField, MatButtonModule, MatCardModule, MatFormFieldModule, MatInputModule],
   template: `
     <mat-card appearance="outlined" class="page-card" role="region" aria-labelledby="replay-game-title">
       <mat-card-content>
@@ -75,6 +79,13 @@ const writtenLine = (from: string, line: PlayedMove[]) =>
               </div>
             }
             <p aria-live="polite">{{ caption() }}</p>
+            @if (keptId) {
+              <app-move-judgement [move]="judgeable()" [judgement]="judgements().get(played())"
+                [notice]="judgementNotice()" (judged)="judge($event)" />
+            }
+            @if (unreadJudgements()) {
+              <p role="alert" class="notice">Les jugements n'ont pas pu être lus. Réessayez.</p>
+            }
             @if (variationsRead() && over() && !proposing()) {
               <p class="hint">Double-cliquez sur un coup de la partie pour proposer une variante, ou sur un coup d'une variante pour la continuer. Tout est enregistré automatiquement.</p>
             }
@@ -185,6 +196,13 @@ export class ReplayGame {
   protected readonly saving = signal(false);
   protected readonly refusal = signal<Refusal>('none');
   protected readonly pieces = PROMOTION_PIECES;
+  /** The judgements kept, by half-move. */
+  protected readonly judgements = signal<ReadonlyMap<number, MoveJudgement>>(new Map());
+  /** A judgement given replaces the one kept: none is asked for before those kept are known. */
+  private readonly judgementsRead = signal(false);
+  protected readonly unreadJudgements = signal(false);
+  protected readonly judgementNotice = signal<'none' | 'saved' | 'failed'>('none');
+  private readonly toJudge = new Subject<{ move: number; judgement: MoveJudgement | undefined }>();
   protected readonly entry = new BoardEntry(
     this.games,
     () => this.lineSoFar(),
@@ -194,7 +212,11 @@ export class ReplayGame {
 
   constructor() {
     if (this.openedWith) this.show(this.openedWith);
-    if (this.keptId) this.readVariations(this.keptId);
+    if (this.keptId) {
+      this.readVariations(this.keptId);
+      this.readJudgements(this.keptId);
+      this.keepJudgements(this.keptId, inject(DestroyRef));
+    }
   }
 
   private readonly game = computed(() => {
@@ -235,15 +257,25 @@ export class ReplayGame {
     this.branch() ? this.played() + this.line().length : this.moves().length,
   );
 
+  /** The move of the game on the board that can be judged: one of a finished game that is kept. */
+  protected readonly judgeable = computed(() =>
+    this.judgementsRead() && this.over() && !this.branch() && this.played() > 0
+      ? this.moves()[this.played() - 1].written
+      : undefined,
+  );
+
   protected readonly moves = computed(() =>
     (this.game()?.moves ?? []).map((move, index) => {
       const before = this.positions()[index];
       const written = numbered(before, inFrench(move.san));
       const line = this.lineAt(index + 1);
+      const judged = JUDGEMENTS.find(({ judgement }) => judgement === this.judgements().get(index + 1));
       return {
         number: written.split(' ')[0],
         san: inFrench(move.san),
         written,
+        mark: judged?.sign,
+        meaning: judged?.name.toLowerCase(),
         variation: line.length ? writtenLine(before, line) : undefined,
       };
     }),
@@ -293,6 +325,7 @@ export class ReplayGame {
   /** Shows a position of the game. */
   protected goTo(played: number): void {
     this.stopProposing();
+    this.judgementNotice.set('none');
     this.branch.set(undefined);
     this.played.set(Math.max(0, Math.min(this.moves().length, played)));
   }
@@ -344,6 +377,42 @@ export class ReplayGame {
         this.variationsRead.set(true);
       },
       error: () => this.unread.set(true),
+    });
+  }
+
+  protected judge(judgement: MoveJudgement | undefined): void {
+    this.judgementNotice.set('none');
+    this.toJudge.next({ move: this.played(), judgement });
+  }
+
+  private readJudgements(id: string): void {
+    this.games.judgementsOf(id).subscribe({
+      next: (judged) => {
+        this.judgements.set(new Map(judged.map(({ move, judgement }) => [move, judgement])));
+        this.judgementsRead.set(true);
+      },
+      error: () => this.unreadJudgements.set(true),
+    });
+  }
+
+  /** Each judgement rewrites the kept game: they are kept one after the other, in the order given. */
+  private keepJudgements(id: string, destroyed: DestroyRef): void {
+    this.toJudge.pipe(
+      concatMap((given) => this.games.judge(id, given.move, given.judgement).pipe(
+        map(({ pgn }) => ({ ...given, pgn })),
+        catchError(() => of({ ...given, pgn: undefined })),
+      )),
+      takeUntilDestroyed(destroyed),
+    ).subscribe(({ move, judgement, pgn }) => {
+      this.judgementNotice.set(pgn === undefined ? 'failed' : 'saved');
+      if (pgn === undefined) return;
+      this.keptPgn.set(pgn);
+      this.judgements.update((judgements) => {
+        const updated = new Map(judgements);
+        if (judgement) updated.set(move, judgement);
+        else updated.delete(move);
+        return updated;
+      });
     });
   }
 

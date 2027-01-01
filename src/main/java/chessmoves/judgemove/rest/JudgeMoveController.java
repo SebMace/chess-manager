@@ -1,0 +1,69 @@
+package chessmoves.judgemove.rest;
+
+import chessmoves.domain.GameId;
+import chessmoves.domain.GameStillInProgress;
+import chessmoves.domain.MoveJudgement;
+import chessmoves.judgemove.JudgeMove;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+@RestController
+public class JudgeMoveController {
+    private final JudgeMove judgeMove;
+
+    public JudgeMoveController(JudgeMove judgeMove) {
+        this.judgeMove = judgeMove;
+    }
+
+    @GetMapping("/games/{id}/judgements")
+    public ResponseEntity<List<JudgedMoveResponse>> judgementsOf(@PathVariable UUID id) {
+        return ResponseEntity.of(judgeMove.judgementsOf(new GameId(id)).map(JudgeMoveController::response));
+    }
+
+    @PutMapping("/games/{id}/moves/{move}/judgement")
+    public ResponseEntity<KeptJudgementResponse> judge(@PathVariable UUID id, @PathVariable int move,
+            @RequestBody JudgementRequest request) {
+        return ResponseEntity.of(judgeMove.judge(new GameId(id), move, request.judgement())
+                .map(KeptJudgementResponse::new));
+    }
+
+    @DeleteMapping("/games/{id}/moves/{move}/judgement")
+    public ResponseEntity<KeptJudgementResponse> withdraw(@PathVariable UUID id, @PathVariable int move) {
+        return ResponseEntity.of(judgeMove.withdraw(new GameId(id), move).map(KeptJudgementResponse::new));
+    }
+
+    @ExceptionHandler(GameStillInProgress.class)
+    public ResponseEntity<RefusalResponse> refuseAGameStillInProgress() {
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(new RefusalResponse("game-in-progress"));
+    }
+
+    private static List<JudgedMoveResponse> response(Map<Integer, MoveJudgement> judgements) {
+        return judgements.entrySet().stream()
+                .sorted(Map.Entry.comparingByKey())
+                .map(judged -> new JudgedMoveResponse(judged.getKey(), judged.getValue()))
+                .toList();
+    }
+
+    public record JudgementRequest(MoveJudgement judgement) {
+    }
+
+    public record JudgedMoveResponse(int move, MoveJudgement judgement) {
+    }
+
+    public record KeptJudgementResponse(String pgn) {
+    }
+
+    public record RefusalResponse(String refusal) {
+    }
+}

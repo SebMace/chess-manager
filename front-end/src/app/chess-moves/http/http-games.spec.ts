@@ -247,6 +247,35 @@ describe('HttpGames', () => {
         await expect(propose(mockServer.url, ['e4'])).resolves.toEqual({ kind: 'same-as-played' });
       }));
 
+  it('gives the judgements of the moves of a kept game', () =>
+    frontEndContract
+      .addInteraction()
+      .given('the first move of a kept game is judged good')
+      .uponReceiving('a request for the judgements of a kept game')
+      .withRequest('GET', MatchersV3.fromProviderState('/api/games/${gameId}/judgements', `/api/games/${GAME_ID}/judgements`))
+      .willRespondWith(200, (response) => response.jsonBody(MatchersV3.eachLike({ move: 1, judgement: 'GOOD' })))
+      .executeTest(async (mockServer) => {
+        await expect(firstValueFrom(adapterAgainst(HttpGames, mockServer.url).judgementsOf(GAME_ID)))
+          .resolves.toEqual([{ move: 1, judgement: 'GOOD' }]);
+      }));
+
+  const judging = (description: string, method: 'PUT' | 'DELETE', judgement?: 'GOOD') =>
+    frontEndContract
+      .addInteraction()
+      .given('a game of Alice Bernard against Hugo Dubois is kept')
+      .uponReceiving(description)
+      .withRequest(method, MatchersV3.fromProviderState('/api/games/${gameId}/moves/1/judgement', `/api/games/${GAME_ID}/moves/1/judgement`),
+        (request) => (judgement ? request.jsonBody({ judgement }) : request))
+      .willRespondWith(200, (response) => response.jsonBody({ pgn: MatchersV3.string('1. e4 $1 1-0') }))
+      .executeTest(async (mockServer) => {
+        await expect(firstValueFrom(adapterAgainst(HttpGames, mockServer.url).judge(GAME_ID, 1, judgement)))
+          .resolves.toEqual({ pgn: '1. e4 $1 1-0' });
+      });
+
+  it('keeps the judgement of a move', () => judging('the judgement of a move', 'PUT', 'GOOD'));
+
+  it('withdraws the judgement of a move', () => judging('the withdrawal of the judgement of a move', 'DELETE'));
+
   it('deletes a kept game', () =>
     frontEndContract
       .addInteraction()

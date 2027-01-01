@@ -1,9 +1,9 @@
 package chessmoves.addvariation.rest;
 
 import chessmoves.addvariation.AddVariation;
-import chessmoves.addvariation.GameStillInProgress;
 import chessmoves.addvariation.ProposedVariations;
 import chessmoves.domain.GameId;
+import chessmoves.domain.GameStillInProgress;
 import chessmoves.domain.Move;
 import chessmoves.domain.SameAsPlayedMove;
 import org.springframework.http.HttpStatus;

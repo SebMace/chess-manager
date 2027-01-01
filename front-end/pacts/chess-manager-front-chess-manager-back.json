@@ -699,6 +699,67 @@
       "type": "Synchronous/HTTP"
     },
     {
+      "description": "a request for the judgements of a kept game",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "the first move of a kept game is judged good"
+        }
+      ],
+      "request": {
+        "generators": {
+          "path": {
+            "expression": "/api/games/${gameId}/judgements",
+            "type": "ProviderState"
+          }
+        },
+        "matchingRules": {
+          "path": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type"
+              }
+            ]
+          }
+        },
+        "method": "GET",
+        "path": "/api/games/5d3c5b0e-6a52-4f3f-9c57-2a1d8c1b7f10/judgements"
+      },
+      "response": {
+        "body": {
+          "content": [
+            {
+              "judgement": "GOOD",
+              "move": 1
+            }
+          ],
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "min": 1
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
       "description": "a request for the lines proposed on a kept game",
       "pending": false,
       "providerStates": [
@@ -1271,6 +1332,75 @@
       "type": "Synchronous/HTTP"
     },
     {
+      "description": "the judgement of a move",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a game of Alice Bernard against Hugo Dubois is kept"
+        }
+      ],
+      "request": {
+        "body": {
+          "content": {
+            "judgement": "GOOD"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "generators": {
+          "path": {
+            "expression": "/api/games/${gameId}/moves/1/judgement",
+            "type": "ProviderState"
+          }
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "path": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type"
+              }
+            ]
+          }
+        },
+        "method": "PUT",
+        "path": "/api/games/5d3c5b0e-6a52-4f3f-9c57-2a1d8c1b7f10/moves/1/judgement"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "pgn": "1. e4 $1 1-0"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.pgn": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
       "description": "the registration of a new member of a club",
       "pending": false,
       "providerStates": [
@@ -1420,6 +1550,63 @@
       },
       "response": {
         "status": 400
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "description": "the withdrawal of the judgement of a move",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a game of Alice Bernard against Hugo Dubois is kept"
+        }
+      ],
+      "request": {
+        "generators": {
+          "path": {
+            "expression": "/api/games/${gameId}/moves/1/judgement",
+            "type": "ProviderState"
+          }
+        },
+        "matchingRules": {
+          "path": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type"
+              }
+            ]
+          }
+        },
+        "method": "DELETE",
+        "path": "/api/games/5d3c5b0e-6a52-4f3f-9c57-2a1d8c1b7f10/moves/1/judgement"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "pgn": "1. e4 $1 1-0"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.pgn": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
       },
       "type": "Synchronous/HTTP"
     }

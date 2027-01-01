@@ -60,3 +60,4 @@ Le numéro 0026 manque : il est porté par un travail non fusionné. Les numéro
 | [0042](0042-partager-temporairement-un-espace-entre-beta-testeurs.md) | Partager temporairement un même espace entre les bêta-testeurs | Acceptée, temporaire |
 | [0043](0043-sauvegarder-la-base-chiffree-chez-scaleway.md) | Sauvegarder la base, chiffrée, chez Scaleway | Acceptée |
 | [0044](0044-servir-chess-manager-sur-son-sous-domaine.md) | Servir Chess Manager sur son propre sous-domaine | Acceptée |
+| [0045](0045-annotations-ecrites-dans-le-pgn.md) | Les annotations d'une partie saisie sont écrites dans son PGN | Proposée |

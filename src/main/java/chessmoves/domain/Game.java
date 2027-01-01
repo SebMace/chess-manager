@@ -14,6 +14,8 @@ public final class Game {
     private final List<PlayedMove> playedMoves = new ArrayList<>();
     private final SortedMap<Integer, Variation> variations = new TreeMap<>();
 
+    private final Map<Integer, MoveJudgement> judgements = new TreeMap<>();
+
     private Game(Position startingPosition) {
         this.startingPosition = startingPosition;
     }
@@ -39,9 +41,7 @@ public final class Game {
      * without a move withdraws the proposal.
      */
     public void propose(List<Move> line, int insteadOfMove, ChessRules rules) {
-        if (insteadOfMove < 1 || insteadOfMove > playedMoves.size()) {
-            throw new IllegalArgumentException("The game has no half-move " + insteadOfMove);
-        }
+        requirePlayed(insteadOfMove);
         if (line.isEmpty()) {
             variations.remove(insteadOfMove);
             return;
@@ -62,6 +62,21 @@ public final class Game {
         return List.copyOf(variations.values());
     }
 
+    /** Judges a move of the game, in place of the judgement given before on that move. */
+    public void judge(int move, MoveJudgement judgement) {
+        requirePlayed(move);
+        judgements.put(move, judgement);
+    }
+
+    public void withdrawJudgement(int move) {
+        requirePlayed(move);
+        judgements.remove(move);
+    }
+
+    public Map<Integer, MoveJudgement> judgements() {
+        return Map.copyOf(judgements);
+    }
+
     public void playOnBoard(BoardMove move, ChessRules rules) {
         play(rules.written(currentPosition(), move), rules);
     }
@@ -73,7 +88,8 @@ public final class Game {
     }
 
     /**
-     * The game as a complete PGN: the seven mandatory tags, then the moves closed by the result. The tags the
+     * The game as a complete PGN: the seven mandatory tags, then the moves, with their judgements and
+     * the lines proposed, closed by the result. The tags the
      * player is not asked for are unknown. A checkmate decides the result, whatever is told.
      */
     public String pgn(Players players, GameResult told) {
@@ -101,7 +117,7 @@ public final class Game {
     }
 
     private String movetext(GameResult result) {
-        String moves = line(startingPosition, playedMoves, variations);
+        String moves = line(startingPosition, playedMoves, variations, judgements);
         return moves.isEmpty() ? result.written() : moves + " " + result.written();
     }
 
@@ -109,21 +125,32 @@ public final class Game {
      * A score sheet numbers each move of white; black's answer follows without repeating the number, unless a
      * proposed line came between. Each proposed line stands in parentheses after the move it replaces.
      */
-    private static String line(Position from, List<PlayedMove> moves, Map<Integer, Variation> proposals) {
+    private static String line(Position from, List<PlayedMove> moves, Map<Integer, Variation> proposals,
+            Map<Integer, MoveJudgement> judged) {
         StringJoiner line = new StringJoiner(" ");
         Position before = from;
         boolean numberNext = true;
         for (int index = 0; index < moves.size(); index++) {
             PlayedMove played = moves.get(index);
             line.add(numberNext || before.whiteToMove() ? before.numbered(played.move()) : played.move().san());
+            MoveJudgement judgement = judged.get(index + 1);
+            if (judgement != null) {
+                line.add(judgement.written());
+            }
             Variation proposal = proposals.get(index + 1);
             if (proposal != null) {
-                line.add("(" + line(before, proposal.moves(), Map.of()) + ")");
+                line.add("(" + line(before, proposal.moves(), Map.of(), Map.of()) + ")");
             }
             numberNext = proposal != null;
             before = played.position();
         }
         return line.toString();
+    }
+
+    private void requirePlayed(int move) {
+        if (move < 1 || move > playedMoves.size()) {
+            throw new IllegalArgumentException("The game has no half-move " + move);
+        }
     }
 
     private Position positionBefore(int move) {

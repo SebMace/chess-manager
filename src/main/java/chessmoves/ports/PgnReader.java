@@ -1,6 +1,9 @@
 package chessmoves.ports;
 
+import chessmoves.domain.MoveJudgement;
+
 import java.util.List;
+import java.util.Map;
 
 /** Reads the game that a PGN tells. It only reads: whether the moves are legal is for the rules to say. */
 public interface PgnReader {
@@ -8,4 +11,7 @@ public interface PgnReader {
 
     /** The lines that a PGN written by this application proposes instead of moves of its game. */
     List<RecordedVariation> variationsOf(String pgn);
+
+    /** The judgements that such a PGN gives on moves of its game, by half-move, the first being 1. */
+    Map<Integer, MoveJudgement> judgementsOf(String pgn);
 }

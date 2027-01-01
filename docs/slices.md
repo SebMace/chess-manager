@@ -693,6 +693,7 @@ Demandé le 23 octobre 2026, devenu la priorité le 26 décembre 2026 (ADR 0032)
 | Replay a kept game | `chessmoves.keptgames` | livrée | Keep a game |
 | Delete a kept game | `chessmoves.deletegame` | livrée | Replay a kept game |
 | Add a variation to a game | `chessmoves.addvariation` | livrée | Replay a kept game |
+| Judge a move | `chessmoves.judgemove` | livrée | Replay a kept game |
 | Save a game provisionally and take it up again | `chessmoves.keepgame` | livrée | Keep a game |
 | Keep a game from its PGN | `chessmoves.keeppgn` | prochaine, après le déploiement | Keep a game |
 | Find the kept games reaching a position | `chessmoves.gamesofposition` | à venir | Keep a game from its PGN |
@@ -792,6 +793,18 @@ avec son cas d'usage.
   Safari ne permet pas à une page d'effacer un fichier : le bandeau donne le nom du PGN à supprimer
   à la main dans les Téléchargements.
 - **État** : livrée. REST (`DELETE /api/games/{id}`), contrat et écran « Mes parties ».
+
+### Judge a move
+
+- **Intention** : sur une partie terminée et conservée, le joueur dit ce que vaut un coup joué.
+- **Exemple** : sur « 1. e4 e5 2. Cf3 », juger 2. Cf3 bon coup donne « 1. e4 e5 2. Cf3! ».
+- **Décisions** (1er janvier 2027) : six jugements, de « Très bon coup (!!) » à « Très mauvais coup
+  (??) » ; un seul par coup, qu'on peut changer ou retirer. Écrits dans le PGN (ADR 0045). À l'écran,
+  sous le coup affiché, une liste « Jugement du coup », utilisable au clavier ; la liste des coups
+  montre le signe, et son nom est lu. Les coups d'une variante ne se jugent pas encore.
+- **Limite connue** : deux écritures simultanées sur la même partie ; la dernière gagne.
+- **État** : livrée. REST (`GET /api/games/{id}/judgements`, `PUT` et `DELETE
+  /api/games/{id}/moves/{move}/judgement`), contrat et écran de consultation.
 
 ### Add a variation to a game
 
@@ -989,9 +1002,13 @@ a board of a match* ?
 
 | Slice | Contexte | État | Dépend de |
 |---|---|---|---|
-| Annotate a move | `chessmoves` | à venir | Keep a game |
+| Judge a move | `chessmoves` | livrée | Keep a game |
+| Comment a move | `chessmoves` | à venir | Judge a move |
+| Annotate a move of a variation | `chessmoves` | à venir | Comment a move, Add a variation to a game |
+| Evaluate a position | `chessmoves` | à venir | Judge a move |
+| Propose a variation with the keyboard | écran | à venir | Add a variation to a game |
 | Add a variation to a game | `chessmoves` | livrée | Keep a game |
-| Confront the analysis with an engine | à décider | à venir | Add a variation to a game, Annotate a move |
+| Confront the analysis with an engine | à décider | à venir | Add a variation to a game, Comment a move, Evaluate a position |
 | Confront the analysis with an AI | à décider | à venir | Confront the analysis with an engine |
 
 - **Ajouter une variante** : livrée, voir *Add a variation to a game*. Demande d'origine, avec son
@@ -1004,17 +1021,14 @@ a board of a match* ?
   L'écran « Rejouer une partie » permet déjà de se placer sur un coup. Geste souhaité : un
   double-clic. Le porteur se contenterait de 3 ou 4 niveaux ; le PGN n'en limite aucun. Question :
   faut-il vraiment une limite, qui serait une règle de plus ?
-- **Annoter un coup** : commentaire, qualité du coup (!, ?), évaluation. Choisi le 27 décembre
-  2026 en premier, avec le seul signe « ! ». Premier test :
-
-  > **Étant donné** la partie conservée « 1. e4 e5 2. Cf3 », pas encore annotée
-  > **Quand** Camille juge 2. Cf3 comme un bon coup
-  > **Alors** la partie se lit « 1. e4 e5 2. Cf3! »
-  > **Et** elle est annotée par Camille
-
-  Exemple suivant : une autre personne veut annoter la même partie, ce que la règle du seul
-  commentateur interdit. Questions : `chesslib` relit-il un PGN qui contient « ! » (à caractériser
-  avant de s'y fier) ?
+- **Juger un coup** : livrée, voir *Judge a move*.
+- **Commenter, évaluer, annoter une variante** : à venir. Évaluations proposées : égalité, peu
+  claire, avantage léger, net ou décisif, pour les Blancs ou les Noirs.
+- **Nom du commentateur** : la première slice livrée ne le demande pas (1er janvier 2027,
+  proposition à confirmer). Il viendrait avec la connexion ; tant qu'il manque, la règle du seul
+  commentateur n'est pas vérifiée.
+- **Proposer une variante au clavier** : aujourd'hui seul le double-clic l'ouvre, ce qui ne
+  respecte pas l'ADR 0040.
 - **Confronter à un moteur, puis à une IA** : le joueur compare son analyse à la leur. Chacun demande
   un ADR (quel moteur et quelle licence, quelles données sortent de l'application).
 

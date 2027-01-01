@@ -71,6 +71,15 @@ export interface ProposedVariations {
   variations: Variation[];
 }
 
+/** How good a move was. */
+export type MoveJudgement = 'VERY_GOOD' | 'GOOD' | 'INTERESTING' | 'DUBIOUS' | 'BAD' | 'VERY_BAD';
+
+/** The judgement given on a move of a game, that move named by its place among the half-moves, from 1. */
+export interface JudgedMove {
+  move: number;
+  judgement: MoveJudgement;
+}
+
 /** What comes of a line proposed on a kept game: the PGN that now keeps it, or why it is not kept. */
 export type Proposal = { kind: 'kept'; pgn: string } | { kind: 'same-as-played' };
 
@@ -88,6 +97,9 @@ export abstract class Games {
   abstract variationsOf(id: string): Observable<ProposedVariations>;
   /** Keeps the line proposed instead of a move of a kept game; a line without a move withdraws it. */
   abstract propose(id: string, insteadOf: number, moves: string[]): Observable<Proposal>;
+  abstract judgementsOf(id: string): Observable<JudgedMove[]>;
+  /** Keeps the judgement of a move of a kept game, or withdraws it, and gives the PGN that now keeps the game. */
+  abstract judge(id: string, move: number, judgement: MoveJudgement | undefined): Observable<{ pgn: string }>;
 }
 
 /** The game to write over has a result: it is finished, and stays as it was kept. */

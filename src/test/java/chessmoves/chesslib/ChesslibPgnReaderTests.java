@@ -105,6 +105,13 @@ class ChesslibPgnReaderTests {
     }
 
     @Test
+    void should_not_count_the_judgement_of_a_move_as_a_move() {
+        String pgn = "1. e4 $1 e5 (1... c5) 2. Nf3 1-0";
+
+        assertEquals(List.of(new RecordedVariation(2, List.of(new Move("c5")))), reader.variationsOf(pgn));
+    }
+
+    @Test
     void should_not_take_the_parentheses_of_a_player_name_for_a_proposed_line() {
         String pgn = "[White \"Bernard (Montargis)\"]\n[Black \"Hugo \\\"(\\\" Dubois\"]\n\n1. e4 (1. d4) *";
 
