@@ -80,6 +80,15 @@ export interface JudgedMove {
   judgement: MoveJudgement;
 }
 
+/** The comment made on a move of a game, that move named by its place among the half-moves, from 1. */
+export interface CommentedMove {
+  move: number;
+  comment: string;
+}
+
+/** What comes of a comment: the PGN that now keeps the game, or why it is not written down. */
+export type Commenting = { kind: 'kept'; pgn: string } | { kind: 'unwritable' };
+
 /** What comes of a line proposed on a kept game: the PGN that now keeps it, or why it is not kept. */
 export type Proposal = { kind: 'kept'; pgn: string } | { kind: 'same-as-played' };
 
@@ -100,6 +109,9 @@ export abstract class Games {
   abstract judgementsOf(id: string): Observable<JudgedMove[]>;
   /** Keeps the judgement of a move of a kept game, or withdraws it, and gives the PGN that now keeps the game. */
   abstract judge(id: string, move: number, judgement: MoveJudgement | undefined): Observable<{ pgn: string }>;
+  abstract commentsOf(id: string): Observable<CommentedMove[]>;
+  /** Keeps the comment of a move of a kept game; a blank one withdraws it. */
+  abstract comment(id: string, move: number, comment: string): Observable<Commenting>;
 }
 
 /** The game to write over has a result: it is finished, and stays as it was kept. */

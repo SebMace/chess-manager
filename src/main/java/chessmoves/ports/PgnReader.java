@@ -14,4 +14,7 @@ public interface PgnReader {
 
     /** The judgements that such a PGN gives on moves of its game, by half-move, the first being 1. */
     Map<Integer, MoveJudgement> judgementsOf(String pgn);
+
+    /** The comments that such a PGN makes on moves of its game, by half-move. */
+    Map<Integer, String> commentsOf(String pgn);
 }

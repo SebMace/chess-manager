@@ -694,6 +694,7 @@ Demandé le 23 octobre 2026, devenu la priorité le 26 décembre 2026 (ADR 0032)
 | Delete a kept game | `chessmoves.deletegame` | livrée | Replay a kept game |
 | Add a variation to a game | `chessmoves.addvariation` | livrée | Replay a kept game |
 | Judge a move | `chessmoves.judgemove` | livrée | Replay a kept game |
+| Comment a move | `chessmoves.commentmove` | livrée | Judge a move |
 | Save a game provisionally and take it up again | `chessmoves.keepgame` | livrée | Keep a game |
 | Keep a game from its PGN | `chessmoves.keeppgn` | prochaine, après le déploiement | Keep a game |
 | Find the kept games reaching a position | `chessmoves.gamesofposition` | à venir | Keep a game from its PGN |
@@ -805,6 +806,18 @@ avec son cas d'usage.
 - **Limite connue** : deux écritures simultanées sur la même partie ; la dernière gagne.
 - **État** : livrée. REST (`GET /api/games/{id}/judgements`, `PUT` et `DELETE
   /api/games/{id}/moves/{move}/judgement`), contrat et écran de consultation.
+
+### Comment a move
+
+- **Intention** : sur une partie terminée et conservée, le joueur écrit ce qu'il pense d'un coup joué.
+- **Exemple** : sur « 1. e4 e5 2. Cf3 », commenter 2. Cf3 donne « 1. e4 e5 2. Cf3 {Attaque e5.} ».
+- **Décisions** (1er janvier 2027) : un commentaire par coup, qu'on remplace, ou qu'on retire en vidant
+  le champ. Texte libre sur une ligne, sans « } » (ADR 0045). À l'écran, sous le jugement, un champ
+  « Commentaire », enregistré quand on le quitte. Les coups d'une variante ne se commentent pas encore.
+- **Limites connues** : deux écritures simultanées, la dernière gagne ; la liste des coups ne montre
+  pas quels coups sont commentés ; aucune longueur maximale.
+- **État** : livrée. REST (`GET /api/games/{id}/comments`, `PUT` et `DELETE
+  /api/games/{id}/moves/{move}/comment`), contrat et écran de consultation.
 
 ### Add a variation to a game
 
@@ -1003,7 +1016,7 @@ a board of a match* ?
 | Slice | Contexte | État | Dépend de |
 |---|---|---|---|
 | Judge a move | `chessmoves` | livrée | Keep a game |
-| Comment a move | `chessmoves` | à venir | Judge a move |
+| Comment a move | `chessmoves` | livrée | Judge a move |
 | Annotate a move of a variation | `chessmoves` | à venir | Comment a move, Add a variation to a game |
 | Evaluate a position | `chessmoves` | à venir | Judge a move |
 | Propose a variation with the keyboard | écran | à venir | Add a variation to a game |
@@ -1022,7 +1035,8 @@ a board of a match* ?
   double-clic. Le porteur se contenterait de 3 ou 4 niveaux ; le PGN n'en limite aucun. Question :
   faut-il vraiment une limite, qui serait une règle de plus ?
 - **Juger un coup** : livrée, voir *Judge a move*.
-- **Commenter, évaluer, annoter une variante** : à venir. Évaluations proposées : égalité, peu
+- **Commenter un coup** : livrée, voir *Comment a move*.
+- **Évaluer, annoter une variante** : à venir. Évaluations proposées : égalité, peu
   claire, avantage léger, net ou décisif, pour les Blancs ou les Noirs.
 - **Nom du commentateur** : la première slice livrée ne le demande pas (1er janvier 2027,
   proposition à confirmer). Il viendrait avec la connexion ; tant qu'il manque, la règle du seul

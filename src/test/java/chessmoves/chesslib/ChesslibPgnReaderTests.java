@@ -10,6 +10,7 @@ import chessmoves.ports.UnreadablePgn;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -160,5 +161,14 @@ class ChesslibPgnReaderTests {
     @Test
     void should_refuse_an_empty_text() {
         assertThrows(UnreadablePgn.class, () -> reader.read(""));
+    }
+
+    @Test
+    void should_read_the_comments_apart_from_the_moves_of_a_commented_game() {
+        String pgn = "1. e4 {Le centre (déjà).} 1... e5 $1 {Réponse.} (1... c5) 2. Nf3 1-0";
+
+        assertEquals(List.of(new Move("e4"), new Move("e5"), new Move("Nf3")), reader.read(pgn).moves());
+        assertEquals(Map.of(1, "Le centre (déjà).", 2, "Réponse."), reader.commentsOf(pgn));
+        assertEquals(List.of(new RecordedVariation(2, List.of(new Move("c5")))), reader.variationsOf(pgn));
     }
 }

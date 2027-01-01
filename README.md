@@ -169,7 +169,8 @@ use cases are delivered end to end: `GET /api/games` and `DELETE /api/games/{id}
 `/games` (consulting a kept game opens it on `/games/consult`), `POST /api/games/moves`,
 `POST /api/games/moves/to`, `POST /api/games` and `PUT /api/games/{id}` (an unfinished game saved, then taken up
 again) with the screen `/games/enter`, `GET /api/games/{id}/variations` and
-`PUT /api/games/{id}/variations/{insteadOf}`, `GET /api/games/{id}/judgements`, `PUT` and `DELETE /api/games/{id}/moves/{move}/judgement`
+`PUT /api/games/{id}/variations/{insteadOf}`, `GET /api/games/{id}/judgements`, `PUT` and `DELETE /api/games/{id}/moves/{move}/judgement`,
+`GET /api/games/{id}/comments`, `PUT` and `DELETE /api/games/{id}/moves/{move}/comment`
 on a consulted game, and `POST /api/games/replay` with the screen
 `/games/replay`, whose board is drawn by [cm-chessboard](https://github.com/shaack/cm-chessboard) (ADR 0033) with
 the Wikimedia Commons pieces (CC BY-SA 3.0). See `docs/slices.md`.

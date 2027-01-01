@@ -2,10 +2,36 @@ package chessmoves.ports;
 
 import chessmoves.domain.ChessRules;
 import chessmoves.domain.Game;
+import chessmoves.domain.GameId;
+import chessmoves.domain.GameResult;
+import chessmoves.domain.GameStillInProgress;
+import chessmoves.domain.Pgn;
+
+import java.util.Optional;
+import java.util.function.Consumer;
 
 /** Rebuilds the game of a PGN written by this application, with everything it was annotated with. */
 public final class AnnotatedGame {
     private AnnotatedGame() {
+    }
+
+    /**
+     * Annotates a finished kept game, writes it over and answers with the PGN kept, or nothing if no such game is
+     * kept.
+     */
+    public static Optional<String> annotate(GameId id, Consumer<Game> annotation, KeptGames keptGames,
+            PgnReader reader, ChessRules rules) {
+        return keptGames.pgnOf(id).map(pgn -> {
+            GameResult result = Pgn.resultOf(pgn);
+            if (result == GameResult.UNKNOWN) {
+                throw new GameStillInProgress();
+            }
+            Game game = readFrom(pgn, reader, rules);
+            annotation.accept(game);
+            String rewritten = game.pgn(Pgn.playersOf(pgn), result);
+            keptGames.rewrite(id, rewritten);
+            return rewritten;
+        });
     }
 
     public static Game readFrom(String pgn, PgnReader reader, ChessRules rules) {
@@ -14,6 +40,7 @@ public final class AnnotatedGame {
         recorded.moves().forEach(move -> game.play(move, rules));
         reader.variationsOf(pgn).forEach(proposed -> game.propose(proposed.moves(), proposed.insteadOfMove(), rules));
         reader.judgementsOf(pgn).forEach(game::judge);
+        reader.commentsOf(pgn).forEach(game::comment);
         return game;
     }
 }

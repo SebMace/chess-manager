@@ -3,6 +3,7 @@ package acceptance.steps;
 import chessmoves.addvariation.AddVariation;
 import chessmoves.chesslib.ChesslibPgnReader;
 import chessmoves.chesslib.ChesslibRules;
+import chessmoves.commentmove.CommentMove;
 import chessmoves.domain.GameId;
 import chessmoves.domain.GameResult;
 import chessmoves.domain.GameStillInProgress;
@@ -28,6 +29,7 @@ public class AnnotationSteps {
     private final KeepGame keepGame = new KeepGame(new ChesslibPgnReader(), new ChesslibRules(), keptGames);
     private final AddVariation addVariation = new AddVariation(new ChesslibPgnReader(), new ChesslibRules(), keptGames);
     private final JudgeMove judgeMove = new JudgeMove(new ChesslibPgnReader(), new ChesslibRules(), keptGames);
+    private final CommentMove commentMove = new CommentMove(new ChesslibPgnReader(), new ChesslibRules(), keptGames);
     private GameId kept;
     private GameStillInProgress refusal;
 
@@ -59,6 +61,16 @@ public class AnnotationSteps {
     public void moveIsJudged(String playedMove, String judgement) {
         assertEquals(judgementNamed(judgement),
                 judgeMove.judgementsOf(kept).orElseThrow().get(halfMoveOf(playedMove)));
+    }
+
+    @When("the player comments {string} with {string}")
+    public void playerComments(String playedMove, String comment) {
+        commentMove.comment(kept, halfMoveOf(playedMove), comment);
+    }
+
+    @Then("the comment on {string} is {string}")
+    public void commentOnMoveIs(String playedMove, String comment) {
+        assertEquals(comment, commentMove.commentsOf(kept).orElseThrow().get(halfMoveOf(playedMove)));
     }
 
     @Then("the player is told to finish entering the game first")

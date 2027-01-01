@@ -24,7 +24,7 @@ public class ChesslibPgnReader implements PgnReader {
     @Override
     public RecordedGame read(String pgn) {
         try {
-            String readable = RestOfLineComments.removedFrom(pgn);
+            String readable = RestOfLineComments.withoutBracedComments(RestOfLineComments.removedFrom(pgn));
             Game game = onlyGameOf(readable);
             List<Move> moves = Arrays.stream(game.getHalfMoves().toSanArray()).map(Move::new).toList();
             return new RecordedGame(startingPositionOf(game), moves, resultOf(readable, game));
@@ -43,6 +43,11 @@ public class ChesslibPgnReader implements PgnReader {
     @Override
     public Map<Integer, MoveJudgement> judgementsOf(String pgn) {
         return WrittenMovetext.of(pgn).judgements();
+    }
+
+    @Override
+    public Map<Integer, String> commentsOf(String pgn) {
+        return WrittenMovetext.of(pgn).comments();
     }
 
     private static Game onlyGameOf(String pgn) {

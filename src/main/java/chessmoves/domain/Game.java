@@ -16,6 +16,8 @@ public final class Game {
 
     private final Map<Integer, MoveJudgement> judgements = new TreeMap<>();
 
+    private final Map<Integer, String> comments = new TreeMap<>();
+
     private Game(Position startingPosition) {
         this.startingPosition = startingPosition;
     }
@@ -77,6 +79,27 @@ public final class Game {
         return Map.copyOf(judgements);
     }
 
+    /**
+     * Comments a move of the game, in place of the comment made before on that move. A PGN tells it on one line. A
+     * blank comment withdraws the one made.
+     */
+    public void comment(int move, String comment) {
+        requirePlayed(move);
+        String written = comment.strip().replaceAll("\\s+", " ");
+        if (written.contains("}")) {
+            throw new UnwritableComment();
+        }
+        if (written.isEmpty()) {
+            comments.remove(move);
+        } else {
+            comments.put(move, written);
+        }
+    }
+
+    public Map<Integer, String> comments() {
+        return Map.copyOf(comments);
+    }
+
     public void playOnBoard(BoardMove move, ChessRules rules) {
         play(rules.written(currentPosition(), move), rules);
     }
@@ -88,8 +111,8 @@ public final class Game {
     }
 
     /**
-     * The game as a complete PGN: the seven mandatory tags, then the moves, with their judgements and
-     * the lines proposed, closed by the result. The tags the
+     * The game as a complete PGN: the seven mandatory tags, then the moves, with their judgements,
+     * their comments and the lines proposed, closed by the result. The tags the
      * player is not asked for are unknown. A checkmate decides the result, whatever is told.
      */
     public String pgn(Players players, GameResult told) {
@@ -117,16 +140,16 @@ public final class Game {
     }
 
     private String movetext(GameResult result) {
-        String moves = line(startingPosition, playedMoves, variations, judgements);
+        String moves = line(startingPosition, playedMoves, variations, judgements, comments);
         return moves.isEmpty() ? result.written() : moves + " " + result.written();
     }
 
     /**
      * A score sheet numbers each move of white; black's answer follows without repeating the number, unless a
-     * proposed line came between. Each proposed line stands in parentheses after the move it replaces.
+     * proposed line or a comment came between. Each proposed line stands in parentheses after the move it replaces.
      */
     private static String line(Position from, List<PlayedMove> moves, Map<Integer, Variation> proposals,
-            Map<Integer, MoveJudgement> judged) {
+            Map<Integer, MoveJudgement> judged, Map<Integer, String> commented) {
         StringJoiner line = new StringJoiner(" ");
         Position before = from;
         boolean numberNext = true;
@@ -137,11 +160,15 @@ public final class Game {
             if (judgement != null) {
                 line.add(judgement.written());
             }
+            String comment = commented.get(index + 1);
+            if (comment != null) {
+                line.add("{" + comment + "}");
+            }
             Variation proposal = proposals.get(index + 1);
             if (proposal != null) {
-                line.add("(" + line(before, proposal.moves(), Map.of(), Map.of()) + ")");
+                line.add("(" + line(before, proposal.moves(), Map.of(), Map.of(), Map.of()) + ")");
             }
-            numberNext = proposal != null;
+            numberNext = proposal != null || comment != null;
             before = played.position();
         }
         return line.toString();

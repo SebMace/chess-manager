@@ -2,7 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Observable, catchError, map, of, throwError } from 'rxjs';
 import {
-  BoardMove, Entry, Game, GameAlreadyOver, GameResult, GameToKeep, Games, JudgedMove, Kept, KeptGame, MoveJudgement, Promotion, Proposal, ProposedVariations, Replay,
+  BoardMove, CommentedMove, Commenting, Entry, Game, GameAlreadyOver, GameResult, GameToKeep, Games, JudgedMove, Kept, KeptGame, MoveJudgement, Promotion, Proposal, ProposedVariations, Replay,
 } from '../ports/games';
 
 @Injectable()
@@ -57,6 +57,24 @@ export class HttpGames implements Games {
   judge(id: string, move: number, judgement: MoveJudgement | undefined): Observable<{ pgn: string }> {
     const url = `api/games/${id}/moves/${move}/judgement`;
     return judgement ? this.http.put<{ pgn: string }>(url, { judgement }) : this.http.delete<{ pgn: string }>(url);
+  }
+
+  commentsOf(id: string): Observable<CommentedMove[]> {
+    return this.http.get<CommentedMove[]>(`api/games/${id}/comments`);
+  }
+
+  comment(id: string, move: number, comment: string): Observable<Commenting> {
+    const url = `api/games/${id}/moves/${move}/comment`;
+    const asked = comment.trim()
+      ? this.http.put<{ pgn: string }>(url, { comment })
+      : this.http.delete<{ pgn: string }>(url);
+    return asked.pipe(
+      map(({ pgn }): Commenting => ({ kind: 'kept', pgn })),
+      catchError((response: HttpErrorResponse) =>
+        response.error?.refusal === 'unwritable-comment'
+          ? of<Commenting>({ kind: 'unwritable' })
+          : throwError(() => response)),
+    );
   }
 
   private entry(url: string, body: object): Observable<Entry> {

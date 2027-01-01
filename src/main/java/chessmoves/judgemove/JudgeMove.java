@@ -3,10 +3,7 @@ package chessmoves.judgemove;
 import chessmoves.domain.ChessRules;
 import chessmoves.domain.Game;
 import chessmoves.domain.GameId;
-import chessmoves.domain.GameResult;
-import chessmoves.domain.GameStillInProgress;
 import chessmoves.domain.MoveJudgement;
-import chessmoves.domain.Pgn;
 import chessmoves.ports.AnnotatedGame;
 import chessmoves.ports.KeptGames;
 import chessmoves.ports.PgnReader;
@@ -41,16 +38,6 @@ public class JudgeMove {
     }
 
     private Optional<String> annotate(GameId id, Consumer<Game> annotation) {
-        return keptGames.pgnOf(id).map(pgn -> {
-            GameResult result = Pgn.resultOf(pgn);
-            if (result == GameResult.UNKNOWN) {
-                throw new GameStillInProgress();
-            }
-            Game game = AnnotatedGame.readFrom(pgn, pgnReader, rules);
-            annotation.accept(game);
-            String rewritten = game.pgn(Pgn.playersOf(pgn), result);
-            keptGames.rewrite(id, rewritten);
-            return rewritten;
-        });
+        return AnnotatedGame.annotate(id, annotation, keptGames, pgnReader, rules);
     }
 }

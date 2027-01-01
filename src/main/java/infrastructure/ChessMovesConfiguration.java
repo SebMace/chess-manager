@@ -5,6 +5,8 @@ import chessmoves.addvariation.rest.AddVariationController;
 import chessmoves.chesslib.ChesslibPgnReader;
 import chessmoves.chesslib.ChesslibRules;
 import chessmoves.entergame.EnterGame;
+import chessmoves.commentmove.CommentMove;
+import chessmoves.commentmove.rest.CommentMoveController;
 import chessmoves.deletegame.DeleteGame;
 import chessmoves.deletegame.rest.DeleteGameController;
 import chessmoves.entergame.rest.EnterGameController;
@@ -87,6 +89,16 @@ class ChessMovesConfiguration {
     @Bean
     JudgeMoveController judgeMoveController(JudgeMove judgeMove) {
         return new JudgeMoveController(judgeMove);
+    }
+
+    @Bean
+    CommentMove commentMove(KeptGames keptGames) {
+        return new CommentMove(new ChesslibPgnReader(), new ChesslibRules(), keptGames);
+    }
+
+    @Bean
+    CommentMoveController commentMoveController(CommentMove commentMove) {
+        return new CommentMoveController(commentMove);
     }
 
     @Bean

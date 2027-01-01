@@ -15,7 +15,8 @@ Les variantes sont déjà écrites dans le PGN de la partie (ADR
 ## Décision
 
 Nous écrivons les annotations d'une partie saisie dans son PGN. Le domaine `Game` les porte. Un
-jugement s'écrit avec son code numérique (`$1` pour « ! »), un commentaire s'écrira entre accolades.
+jugement s'écrit avec son code numérique (`$1` pour « ! »), un commentaire s'écrit entre accolades, sur une seule ligne,
+et ne peut pas contenir « } ».
 `chesslib` les écarte à la lecture : notre adaptateur les relit. Toute réécriture les conserve.
 
 ## Conséquences
