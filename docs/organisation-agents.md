@@ -15,7 +15,8 @@ contrats sont dans la [context map](domaine/context-map.md).
 | Team Competition | `competition` | oui |
 | Comptes | `accounts`, à créer avec sa première slice (ADR 0047) | oui |
 
-Aucun agent pour Player Directory, Calendar, Chess Training : il n'y a pas de contexte.
+Player Directory aura son agent avec sa première slice (ADR 0048). Aucun pour Calendar ni Chess
+Training : il n'y a pas de contexte.
 
 ## Un chantier
 

@@ -24,6 +24,20 @@ constats sur le code et les protections à vérifier.
 
 Les slices 2 et 3 sont nécessaires avant tout bêta-testeur.
 
+## Après l'isolation
+
+L'ADR 0048 (proposée) ajoute, dans cet ordre, sans rien ouvrir par défaut :
+
+| # | Livraison | Démontre |
+|---|---|---|
+| 4 | « Je suis ce joueur », validé par l'administrateur | un compte désigne un joueur |
+| 5 | Visibilité `public` | le propriétaire partage une partie avec les connectés |
+| 6 | Visibilité `protected` | les membres de son club la voient, et eux seuls |
+
+Les comptes étant créés à la main, la slice 4 peut rester très petite. La slice 6 est la plus
+sensible : à tester avec un membre du club, un membre d'un autre club, un compte sans joueur et une
+désignation non validée.
+
 ## Protections
 
 | Sujet | Disposition |

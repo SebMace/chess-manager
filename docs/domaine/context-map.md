@@ -16,7 +16,7 @@ Un bounded context est ici un package Java et un dossier Angular d'un même mono
 | Team Competition | **confirmé**, commencé | `competition`, `competition/` |
 | Game Management | pas un contexte : conserver, lister, supprimer une partie est déjà dans Chess Moves | `chessmoves.keepgame`, `keptgames`, `deletegame` |
 | Identity & Access | module générique `accounts` proposé (ADR 0047, pas encore acceptée), pas un contexte métier | rien |
-| Player Directory | à ne pas créer maintenant, voir plus bas | `Person` (club), `Players` (deux noms d'une partie) |
+| Player Directory | **décidé** : un joueur existe sans club (ADR 0048, proposée), pas encore de code | `Person` (club), `Players` (deux noms d'une partie) |
 | Calendar | Craft Calendar, décidé ([ADR 0016](../adr/0016-craft-calendar-contexte-generique.md)), non extrait | port `ClubCalendar`, `Session` |
 | Chess Training | rien : Chess Decision est en pause | rien |
 
@@ -73,25 +73,33 @@ flowchart LR
 | `accounts` ↔ contextes métier ; Spring Security hors `accounts` et `infrastructure` | à ajouter avec `accounts` |
 | Règle d'échecs dans le front-end ([ADR 0009](../adr/0009-front-end-angular-separe.md)) | non, relecture |
 
-## Player Directory : pas maintenant
+## Joueur, utilisateur, personne
 
-Aujourd'hui un joueur d'une partie est un **nom libre** (`Players`), et un joueur de club est une
-`Person` de Club Management. Aucun cas d'usage ne relie les deux : un référentiel serait vide et
-obligerait à saisir avant d'importer.
+```mermaid
+flowchart LR
+    U[User account] -- "« je suis ce joueur », validé" --> P[Player]
+    G[Partie conservée] -- propriétaire --> U
+    G -. Blancs, Noirs : désignation facultative .-> P
+    PE[Person d'un club] -. même personne .-> P
+```
 
-Le créer se justifiera quand un cas d'usage demandera de reconnaître le même joueur d'une partie à
-l'autre (recherche par joueur, homonymes, identifiant FIDE). Il devra alors :
+Règles : [ADR 0048](../adr/0048-joueur-compte-et-visibilite-des-parties.md).
 
-- rester facultatif : une partie s'importe avec un nom inconnu ou vide ;
-- ne pas classer les joueurs en catégories exclusives (historique, professionnel, affilié FIDE ou
-  FFE, de club) : ce sont des faits qui se cumulent ;
-- être relié par identifiant, sans partager son modèle.
+Player Directory est **en amont** : il ne dépend d'aucun contexte. Chess Moves et Club Management le
+désignent par un identifiant, sans partager son modèle. Un nom libre reste toujours possible : aucun
+joueur n'est à référencer pour saisir ou importer une partie.
+
+### Visibilité des parties
+
+`chessmoves` demande, par un port qu'il définit, quels propriétaires partagent le club du lecteur.
+La réponse traverse trois endroits (compte, joueur, affiliation de la saison) ; l'adaptateur vit dans
+`infrastructure` et aucun contexte n'en importe un autre.
 
 ## Zones ambiguës
 
 | Zone | Problème | Quand trancher |
 |---|---|---|
-| `Person` | porte à la fois l'identité d'un joueur (FIDE, titre, Elo) et des données de club (courriel, licence) | avec Player Directory |
+| `Person` | porte à la fois l'identité d'un joueur (FIDE, titre, Elo), qui ira à Player Directory, et des données de club (courriel, licence) | avec la première slice de Player Directory |
 | `Team.club` | rien ne garantit que le club existe | avec l'anticorruption |
 | `Season` | deux records identiques, un par contexte : duplication voulue, mais aucun des deux ne refuse des années incohérentes | au premier besoin |
 | Résultat `*` | signifie à la fois « inconnu » et « partie en cours » : une partie historique au résultat inconnu serait traitée comme inachevée | avant *Keep a game from its PGN* |
