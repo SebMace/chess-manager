@@ -220,11 +220,13 @@
                         <param>*Tests</param>
                     </targetTests>
                     <!-- ArchUnit checks dependencies, not behavior; Cucumber repeats use-case tests more slowly;
-                         end-to-end and adapter tests start PostgreSQL, too slow to run for each mutation. -->
+                         end-to-end, infrastructure and adapter tests start PostgreSQL, too slow to run for each mutation
+                         and killed as TIMED_OUT, which PIT counts as a detected mutant. -->
                     <excludedTestClasses>
                         <param>acceptance.*</param>
                         <param>architecture.*</param>
                         <param>endtoend.*</param>
+                        <param>infrastructure.*</param>
                         <param>contract.*</param>
                         <param>clubmanagement.persistence.*</param>
                         <param>clubmanagement.insee.*</param>
