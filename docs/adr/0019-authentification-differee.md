@@ -4,7 +4,7 @@ Date : 2026-09-25 (consignée le 2026-10-05)
 
 ## Statut
 
-Acceptée
+Remplacée par [0047](0047-identifier-les-utilisateurs-et-donner-un-proprietaire-aux-parties.md)
 
 ## Contexte
 
