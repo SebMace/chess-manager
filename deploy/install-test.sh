@@ -19,6 +19,11 @@ cleanup() {
     as_root rm -rf "$work"
 }
 trap cleanup EXIT
+# The installation needs ports 80 and 443: when it fails, says what holds them.
+who_listens() {
+    as_root ss --all --tcp --numeric --processes '( sport = :80 or sport = :443 )' >&2 || true
+    docker ps --all --format '{{.Names}} {{.Status}} {{.Ports}}' >&2 || true
+}
 
 # The files as they are in the working tree, without the secrets that git ignores.
 mkdir "$copy"
@@ -27,7 +32,11 @@ git ls-files --cached --others --exclude-standard -z | xargs -0 -I{} cp --parent
 ! install "http://localhost" alice >"$work/refused" 2>&1 || fail "an address that sends passwords in clear is accepted"
 grep -q "the domain alone" "$work/refused" || fail "the refusal does not say why"
 
-install localhost alice >"$work/first" 2>&1 || { tail -30 "$work/first" >&2; fail "the installation fails"; }
+echo "Ports 80 and 443 before the installation:"
+who_listens
+# The password printed by a failed installation stays out of the log.
+install localhost alice >"$work/first" 2>&1 ||
+    { grep -v '^Password of ' "$work/first" | tail -30 >&2; who_listens; fail "the installation fails"; }
 password=$(sed -n 's/^Password of alice: //p' "$work/first")
 [ "${#password}" -ge 20 ] || fail "no long password is given for the first access"
 # Shown last: a long build would scroll it away, and a failed one would leave it unseen.
