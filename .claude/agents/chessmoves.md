@@ -22,6 +22,20 @@ Partie, position de départ, position, coup, demi-coup, FEN, SAN, PGN, partie co
 Le code fait foi : relis `chessmoves/domain` avant de nommer. Un terme nouveau ou ambigu
 se demande, il ne s'invente pas.
 
+## Méthode et contrats
+
+Lis `docs/domaine/glossaire.md` (ta section) et `docs/domaine/context-map.md`. Le glossaire porte les
+règles métier : un terme ou une règle qui change s'y écrit dans la même pull request.
+
+TDD strict (§5), scénarios Gherkin en langage métier (§6), DDD (§9), hexagonal (§11). Une tâche
+concurrente a son worktree et sa branche (ADR 0039).
+
+- Contrat HTTP avec le front-end (Pact). Aucun contrat avec les autres contextes.
+- Le propriétaire des parties (ADR 0047) viendra de l'adaptateur REST, sans import de `accounts`.
+
+Un contrat ou un fichier d'un autre contexte ne se modifie pas en silence : signale-le, l'architecte
+coordonne.
+
 ## Frontières
 
 - Ne dépend ni de `clubmanagement` ni de `competition`.

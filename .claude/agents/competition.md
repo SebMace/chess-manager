@@ -23,6 +23,20 @@ composition, feuille de match, résultat.
 Le code fait foi : relis `competition/domain` avant de nommer. Un terme nouveau ou ambigu
 se demande, il ne s'invente pas.
 
+## Méthode et contrats
+
+Lis `docs/domaine/glossaire.md` (ta section) et `docs/domaine/context-map.md`. Le glossaire porte les
+règles métier : un terme ou une règle qui change s'y écrit dans la même pull request.
+
+TDD strict (§5), scénarios Gherkin en langage métier (§6), DDD (§9), hexagonal (§11). Une tâche
+concurrente a son worktree et sa branche (ADR 0039).
+
+- Contrat HTTP avec le front-end (Pact).
+- En aval de Club Management : aucun port ni adaptateur anticorruption n'existe encore.
+
+Un contrat ou un fichier d'un autre contexte ne se modifie pas en silence : signale-le, l'architecte
+coordonne.
+
 ## Frontières
 
 - Seul l'adaptateur anticorruption dépend de `clubmanagement` ; jamais l'inverse.

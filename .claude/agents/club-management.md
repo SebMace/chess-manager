@@ -23,10 +23,23 @@ d'ouverture, siège, salle de jeu, identifiant FFE.
 Le code fait foi : relis `clubmanagement/domain` avant de nommer. Un terme nouveau ou ambigu
 se demande, il ne s'invente pas.
 
+## Méthode et contrats
+
+Lis `docs/domaine/glossaire.md` (ta section) et `docs/domaine/context-map.md`. Le glossaire porte les
+règles métier : un terme ou une règle qui change s'y écrit dans la même pull request.
+
+TDD strict (§5), scénarios Gherkin en langage métier (§6), DDD (§9), hexagonal (§11). Une tâche
+concurrente a son worktree et sa branche (ADR 0039).
+
+- Contrat HTTP avec le front-end (Pact).
+- En amont de Compétition, qui n'en lit encore rien : voir la context map.
+
+Un contrat ou un fichier d'un autre contexte ne se modifie pas en silence : signale-le, l'architecte
+coordonne.
+
 ## Frontières
 
 - Ne dépend ni de `competition` ni de `chessmoves`.
-- `ClubMembers` est lu par Compétition : le changer est un changement partagé, à signaler.
 - Les sessions d'un club passent par le port `ClubCalendar`. Craft Calendar ne s'extrait pas
   sans la validation du Product Owner (ADR 0016).
 
