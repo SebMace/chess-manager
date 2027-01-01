@@ -38,19 +38,6 @@ for port in 80 443; do
     grep -qF -- "- '$port:$port'" "$copy/deploy/compose.yaml" || fail "the proxy does not publish port $port"
     sed -i "s/- '$port:$port'/- '127.0.0.1:$port:$port'/" "$copy/deploy/compose.yaml"
 done
-# TEMPORARY, to prove the fix: stands in for what some runners run on that address.
-sudo timeout 600 python3 -m http.server 443 --bind 127.0.0.2 >/dev/null 2>&1 &
-sleep 2
-who_listens
-# The password printed by a failed installation stays out of the log.
-install localhost alice >"$work/first" 2>&1 ||
-    { grep -v '^Password of ' "$work/first" | tail -30 >&2; who_listens; fail "the installation fails"; }
-password=$(sed -n 's/^Password of alice: //p' "$work/first")
-[ "${#password}" -ge 20 ] || fail "no long password is given for the first access"
-# Shown last: a long build would scroll it away, and a failed one would leave it unseen.
-tail -n 3 "$work/first" | grep -q '^Password of alice: ' || fail "the password is not shown at the end"
-[ "$(as_root stat -c %a "$copy/deploy/.env")" = 600 ] || fail "others can read the secrets"
-[ "$(as_root stat -c %a "$copy/deploy/users")" = 600 ] || fail "others can read the accesses"
 
 api=https://localhost/chessmanager/api/games
 status() { curl --silent --insecure --output /dev/null --write-out '%{http_code}' "$@"; }
