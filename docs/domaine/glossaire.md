@@ -4,7 +4,7 @@ Un terme par concept, dans un contexte donné. Le code et les scénarios utilise
 les écrans et les échanges avec le Product Owner, le terme français. **Aucun renommage n'est fait
 ici** : un écart se corrige dans la slice qui touche le terme.
 
-Colonne « État » : **code** (présent sur `main`), **PR 54** (ouverte), **décidé** (règle du Product
+Colonne « État » : **code** (présent sur `main`), **décidé** (règle du Product
 Owner, pas codée), **à confirmer**.
 
 - [Chess Moves](#chess-moves)
@@ -78,8 +78,8 @@ propriétaire**. La ligne principale ne change pas.
 | Commentator | commentateur | le propriétaire de la partie | aucun | décidé |
 | Variation | variante | la ligne proposée à la place d'un demi-coup ; son premier coup diffère du coup joué ; une seule par demi-coup ; une ligne vide la retire | `Variation`, `AddVariation` | code |
 | Sub-variation | sous-variante | une variante dans une variante ; ignorée à la lecture aujourd'hui | aucun | à confirmer |
-| Comment | commentaire | un texte libre sur un demi-coup | `CommentMove` | PR 54 |
-| Judgement | jugement d'un coup | très bon `!!`, bon `!`, intéressant `!?`, douteux `?!`, mauvais `?`, très mauvais `??` | `MoveJudgement` | PR 54 |
+| Comment | commentaire | un texte libre sur un demi-coup | `CommentMove` | code |
+| Judgement | jugement d'un coup | très bon `!!`, bon `!`, intéressant `!?`, douteux `?!`, mauvais `?`, très mauvais `??` | `MoveJudgement` | code |
 | Evaluation | évaluation de la position | qui est mieux (`+=`, `±`…) ; distincte du jugement d'un coup | aucun | décidé, non découpé |
 
 ### Rejouer et chercher
@@ -142,7 +142,7 @@ Ne sont **pas** un joueur : le compte, le propriétaire, la personne prospect qu
 | Term | Français | Définition et règles | État |
 |---|---|---|---|
 | User | utilisateur | la personne qui se connecte | décidé |
-| User account | compte | nom d'utilisateur, mot de passe haché, identifiant stable ; créé à la main | proposé (ADR 0047) |
+| User account | compte | nom d'utilisateur, mot de passe haché, identifiant stable ; créé à la main | décidé (ADR 0047) |
 | Username | nom d'utilisateur | sert à se connecter ; n'est pas le nom du joueur | à confirmer : pseudonyme ou courriel |
 | Player claim | « je suis ce joueur » | l'utilisateur désigne son joueur ; sans effet tant qu'il n'est pas validé | décidé (ADR 0048) |
 | Claim validation | validation | l'administrateur de l'application, et lui seul, valide ou refuse | décidé |

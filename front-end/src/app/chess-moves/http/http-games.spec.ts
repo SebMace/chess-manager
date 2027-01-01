@@ -247,6 +247,77 @@ describe('HttpGames', () => {
         await expect(propose(mockServer.url, ['e4'])).resolves.toEqual({ kind: 'same-as-played' });
       }));
 
+  it('gives the judgements of the moves of a kept game', () =>
+    frontEndContract
+      .addInteraction()
+      .given('the first move of a kept game is judged good')
+      .uponReceiving('a request for the judgements of a kept game')
+      .withRequest('GET', MatchersV3.fromProviderState('/api/games/${gameId}/judgements', `/api/games/${GAME_ID}/judgements`))
+      .willRespondWith(200, (response) => response.jsonBody(MatchersV3.eachLike({ move: 1, judgement: 'GOOD' })))
+      .executeTest(async (mockServer) => {
+        await expect(firstValueFrom(adapterAgainst(HttpGames, mockServer.url).judgementsOf(GAME_ID)))
+          .resolves.toEqual([{ move: 1, judgement: 'GOOD' }]);
+      }));
+
+  const judging = (description: string, method: 'PUT' | 'DELETE', judgement?: 'GOOD') =>
+    frontEndContract
+      .addInteraction()
+      .given('a game of Alice Bernard against Hugo Dubois is kept')
+      .uponReceiving(description)
+      .withRequest(method, MatchersV3.fromProviderState('/api/games/${gameId}/moves/1/judgement', `/api/games/${GAME_ID}/moves/1/judgement`),
+        (request) => (judgement ? request.jsonBody({ judgement }) : request))
+      .willRespondWith(200, (response) => response.jsonBody({ pgn: MatchersV3.string('1. e4 $1 1-0') }))
+      .executeTest(async (mockServer) => {
+        await expect(firstValueFrom(adapterAgainst(HttpGames, mockServer.url).judge(GAME_ID, 1, judgement)))
+          .resolves.toEqual({ pgn: '1. e4 $1 1-0' });
+      });
+
+  it('keeps the judgement of a move', () => judging('the judgement of a move', 'PUT', 'GOOD'));
+
+  it('withdraws the judgement of a move', () => judging('the withdrawal of the judgement of a move', 'DELETE'));
+
+  it('gives the comments of the moves of a kept game', () =>
+    frontEndContract
+      .addInteraction()
+      .given('the first move of a kept game is commented')
+      .uponReceiving('a request for the comments of a kept game')
+      .withRequest('GET', MatchersV3.fromProviderState('/api/games/${gameId}/comments', `/api/games/${GAME_ID}/comments`))
+      .willRespondWith(200, (response) => response.jsonBody(MatchersV3.eachLike({ move: 1, comment: 'Prend le centre.' })))
+      .executeTest(async (mockServer) => {
+        await expect(firstValueFrom(adapterAgainst(HttpGames, mockServer.url).commentsOf(GAME_ID)))
+          .resolves.toEqual([{ move: 1, comment: 'Prend le centre.' }]);
+      }));
+
+  const commenting = (description: string, method: 'PUT' | 'DELETE', comment?: string) =>
+    frontEndContract
+      .addInteraction()
+      .given('a game of Alice Bernard against Hugo Dubois is kept')
+      .uponReceiving(description)
+      .withRequest(method, MatchersV3.fromProviderState('/api/games/${gameId}/moves/1/comment', `/api/games/${GAME_ID}/moves/1/comment`),
+        (request) => (comment ? request.jsonBody({ comment }) : request))
+      .willRespondWith(200, (response) => response.jsonBody({ pgn: MatchersV3.string('1. e4 {Prend le centre.} 1-0') }))
+      .executeTest(async (mockServer) => {
+        await expect(firstValueFrom(adapterAgainst(HttpGames, mockServer.url).comment(GAME_ID, 1, comment ?? '')))
+          .resolves.toEqual({ kind: 'kept', pgn: '1. e4 {Prend le centre.} 1-0' });
+      });
+
+  it('keeps the comment of a move', () => commenting('the comment of a move', 'PUT', 'Prend le centre.'));
+
+  it('withdraws the comment of a move left blank', () => commenting('the withdrawal of the comment of a move', 'DELETE'));
+
+  it('tells that a comment cannot be written down', () =>
+    frontEndContract
+      .addInteraction()
+      .given('a game of Alice Bernard against Hugo Dubois is kept')
+      .uponReceiving('a comment that a PGN cannot hold')
+      .withRequest('PUT', MatchersV3.fromProviderState('/api/games/${gameId}/moves/1/comment', `/api/games/${GAME_ID}/moves/1/comment`),
+        (request) => request.jsonBody({ comment: 'Bien }' }))
+      .willRespondWith(400, (response) => response.jsonBody({ refusal: 'unwritable-comment' }))
+      .executeTest(async (mockServer) => {
+        await expect(firstValueFrom(adapterAgainst(HttpGames, mockServer.url).comment(GAME_ID, 1, 'Bien }')))
+          .resolves.toEqual({ kind: 'unwritable' });
+      }));
+
   it('deletes a kept game', () =>
     frontEndContract
       .addInteraction()

@@ -16,11 +16,56 @@ Statuts :
 
 Seule la prochaine slice est détaillée ; les autres le seront quand on les démarrera.
 
-## Priorité : le MVP des parties
+## Priorité : des utilisateurs et des parties privées
 
-Depuis le 26 décembre 2026, la priorité est de lire et d'écrire des parties sur un échiquier (ADR
-0032). Le 29 décembre 2026, elle est précisée par un MVP montrable et déployable rapidement (ADR
-0038) :
+Depuis le 1er janvier 2027, la mise en ligne est reportée (ADR 0046) et la priorité est que chaque
+utilisateur retrouve ses parties, et elles seules (ADR 0047), avec un bounded context
+`accounts` pour les utilisateurs et l'authentification. Aucun code n'est commencé.
+
+Une pull request à la fois (`AGENTS.md` §18.1). L'agent est celui de l'ADR 0039.
+
+| # | Slice | Démontre | État |
+|---|---|---|---|
+| 0 | Terminer le travail en cours (reprendre un coup à la saisie, guide de mise en ligne) et publier les ADR 0046 et 0047 | une base propre | prochaine |
+| 1 | *Create an account* (`accounts.createaccount`) | un compte est créé à la main, sans mot de passe conservé | à venir |
+| 2 | *Sign in and sign out* (`accounts.signin`) | rien n'est accessible sans se connecter ; l'utilisateur est affiché | à venir |
+| 3 | Évolution de *Keep a game*, *Replay a kept game*, *Delete a kept game*, *Add a variation to a game*, *Comment a move*, *Judge a move* : chacun ses parties | personne ne voit ni ne change les parties d'un autre | à venir |
+| 4 | Évolution de *Sign in and sign out* : session expirée pendant une saisie | on se reconnecte sans perdre ses coups | à venir |
+| 5 | *Keep a game from its PGN* | ses parties existantes entrent dans son espace | à venir |
+| 6 | *Find the kept games reaching a position* | la recherche ne porte que sur ses parties | à venir |
+
+La slice 2 livre l'API protégée et l'écran ensemble ; les parties y restent communes. La slice 3 livre
+l'isolation **en une seule pull request**, avec la migration et le rattachement des parties déjà
+conservées : jamais d'isolation partielle sur `main`.
+
+**Exemples de la slice 3.**
+
+> **Étant donné** une partie conservée par Sébastien
+> **Quand** Xavier consulte ses parties
+> **Alors** cette partie n'y figure pas
+>
+> **Quand** Xavier cherche à la revoir ou à y proposer une variante
+> **Alors** elle est introuvable pour lui
+>
+> **Quand** Xavier cherche à la supprimer ou à la réécrire
+> **Alors** Sébastien la retrouve intacte
+>
+> **Quand** Sébastien se connecte à nouveau
+> **Alors** il retrouve sa partie
+
+**Avant toute mise en ligne**, quand elle reprendra : freiner les essais de connexion répétés, fermer
+les clubs et les compétitions dans l'application déployée, puis retirer le mot de passe du proxy.
+
+Questions ouvertes :
+
+- quelles fonctionnalités sont à consolider avant les bêta-testeurs ?
+- l'identifiant de connexion est-il un pseudonyme (proposé) ou un courriel ?
+- toutes les parties conservées aujourd'hui sont-elles à rattacher au porteur du projet ?
+
+## MVP des parties (livré)
+
+Depuis le 26 décembre 2026, la priorité a été de lire et d'écrire des parties sur un échiquier (ADR
+0032), précisée le 29 décembre par un MVP (ADR 0038) :
 
 | Capacité du MVP | Slice | État |
 |---|---|---|
@@ -31,18 +76,13 @@ Depuis le 26 décembre 2026, la priorité est de lire et d'écrire des parties s
 | Télécharger ou copier son PGN | *Keep a game*, *Replay a game from its PGN* | livrée |
 | Supprimer une partie | *Delete a kept game* | livrée |
 
-Reste le déploiement, qui n'est pas une slice métier : l'application est emballée pour un serveur,
-mais pas encore en ligne. L'hébergement est décidé (ADR 0041). La première bêta privée partage un
-même espace à titre temporaire (ADR 0042). Le MVP ne dépend d'aucun club, de la FFE, de Lichess ni
-d'un compte utilisateur. La vie des clubs reste la vision à long terme.
+Le MVP ne dépend d'aucun club, de la FFE ni de Lichess. La vie des clubs reste la vision à long
+terme.
 
-### Ordre de travail
+### Mise en ligne (suspendue)
 
-Priorité, depuis le 31 décembre 2026 : mettre Chess Manager en ligne pour quatre à cinq
-utilisateurs, puis suivre leurs retours. Un seul serveur, une seule instance ; on n'ajoute que ce
-qu'un besoin constaté demande.
-
-Une pull request à la fois (`AGENTS.md` §18.1). L'agent est celui de l'ADR 0039.
+Suspendue depuis le 1er janvier 2027 (ADR 0046). Le travail est conservé : l'application est emballée
+pour un serveur, vérifiée en CI, et le guide est dans `docs/mise-en-ligne.md`.
 
 | # | Étape | Démontre | État |
 |---|---|---|---|
@@ -54,17 +94,14 @@ Une pull request à la fois (`AGENTS.md` §18.1). L'agent est celui de l'ADR 003
 | 7 | Limiter l'application locale à l'ordinateur lui-même | rien d'ouvert au réseau local | livrée |
 | 8 | Servir Chess Manager sur `chess.sebastienmace.fr`, avec son ADR | `sebastienmace.fr` reste libre pour le blog | livrée (ADR 0044) |
 | 8b | Installer le serveur en une commande, avec le guide `docs/mise-en-ligne.md` | un serveur neuf sert l'application en HTTPS | livrée |
-| 9 | Mettre en ligne, avec l'accord du porteur du projet | une partie saisie à distance | à venir |
-| 10 | PR C : utilisateurs et propriété des parties (**priorité haute**) | chacun retrouve ses parties | à découper |
-| 11 | Déployer depuis GitHub Actions vers le VPS OVHcloud | une mise en production validée à la main, et réversible | à venir |
-| 12 | Protéger la connexion contre les essais répétés, avec l'étape 10 | des essais répétés sont freinés | à venir ; plus tôt s'ils ralentissent l'application |
+| 9 | Mettre en ligne, avec l'accord du porteur du projet | une partie saisie à distance | suspendue |
+| 10 | Utilisateurs et propriété des parties | chacun retrouve ses parties | devenue la priorité, voir plus haut |
+| 11 | Déployer depuis GitHub Actions vers le serveur | une mise en production validée à la main, et réversible | suspendue |
+| 12 | Protéger la connexion contre les essais répétés, avec l'étape 10 | des essais répétés sont freinés | suspendue, obligatoire avant la mise en ligne |
 
 Pour l'étape 11 : lancement validé à la main depuis `main`, secrets réservés à l'environnement de
 production, sauvegarde avant chaque déploiement, retour à la version précédente. Flyway ne défait pas
 une migration : chacune doit rester compatible avec la version précédente du code.
-
-Ensuite, selon les retours : *Keep a game from its PGN* (avec son ADR), puis le reste du backlog à la
-demande.
 
 La démonstration hébergée ne contient que des données fictives (ADR 0042). Les parties personnelles
 du porteur du projet restent sur son ordinateur.
@@ -72,14 +109,8 @@ du porteur du projet restent sur son ordinateur.
 WordPress viendra à la racine de `sebastienmace.fr`, avec le même Caddy, quand le porteur du projet le
 décidera.
 
-### PR C : identité, autorisations et propriété des parties (priorité haute, non commencée)
-
-Chaque utilisateur retrouve ses propres parties, y compris depuis son téléphone. À découper quand des
-parties privées ou réelles doivent entrer en ligne ; un ADR décidera alors de l'identité, des droits
-et du sort des parties déjà conservées.
-
 Les slices des parties sont découpées dans la section *ChessMoves*. La section suivante est
-l'historique de la priorité précédente.
+l'historique d'une priorité plus ancienne.
 
 ## Priorité précédente : la vie du club et les compétitions
 
@@ -693,8 +724,10 @@ Demandé le 23 octobre 2026, devenu la priorité le 26 décembre 2026 (ADR 0032)
 | Replay a kept game | `chessmoves.keptgames` | livrée | Keep a game |
 | Delete a kept game | `chessmoves.deletegame` | livrée | Replay a kept game |
 | Add a variation to a game | `chessmoves.addvariation` | livrée | Replay a kept game |
+| Judge a move | `chessmoves.judgemove` | livrée | Replay a kept game |
+| Comment a move | `chessmoves.commentmove` | livrée | Judge a move |
 | Save a game provisionally and take it up again | `chessmoves.keepgame` | livrée | Keep a game |
-| Keep a game from its PGN | `chessmoves.keeppgn` | prochaine, après le déploiement | Keep a game |
+| Keep a game from its PGN | `chessmoves.keeppgn` | à venir, après les parties privées | Keep a game |
 | Find the kept games reaching a position | `chessmoves.gamesofposition` | à venir | Keep a game from its PGN |
 
 Plus tard, sans rien construire aujourd'hui : dicter une partie, puis photographier sa feuille.
@@ -718,9 +751,11 @@ avec son cas d'usage.
   cases de départ et d'arrivée ; il demande la pièce quand un pion se promeut. Choisir la seule case
   d'arrivée suffit quand une seule pièce peut y aller (`POST /api/games/moves/to`) ; quand plusieurs
   le peuvent, le joueur choisit la pièce, sauf sur la case où le roi roque : choisir cette case
-  (g1, c1, g8 ou c8) joue le roque. Pas de bouton « Annuler le dernier coup » : le joueur revient en
-  arrière avec les flèches, et un autre coup remplace la suite, même dans une partie terminée, qui
-  est alors rouverte. « Nouvelle partie » ne concerne que l'écran.
+  (g1, c1, g8 ou c8) joue le roque. Le joueur revient en arrière avec les flèches, et un autre coup
+  remplace la suite, même dans une partie terminée, qui est alors rouverte. Depuis le 1er janvier
+  2027, à la demande du porteur du projet après ses essais, « Annuler le dernier coup » efface le
+  dernier coup joué et rouvre la partie ; il n'agit que lorsque ce coup est à l'écran, et plus sur
+  une partie conservée. « Nouvelle partie » ne concerne que l'écran.
 - **État** : livrée. REST (`POST /api/games/moves`), contrat et écran « Saisir une partie ».
 
 ### Go back and forward while entering a game
@@ -730,6 +765,10 @@ avec son cas d'usage.
   joueur, à qui l'on rappelle que les variantes se feront une fois la partie terminée ; rejouer le coup
   suivant la conserve. Il n'y a pas de variantes à la saisie. La partie conservée est toujours
   entière.
+- **Effacer la suite** (1er janvier 2027) : quand un coup antérieur est à l'écran, « Annuler le
+  dernier coup » devient « Effacer les coups suivants ». Après accord du joueur, les coups qui suivent
+  sont effacés et celui de l'écran reste. Depuis la position de départ, tous les coups sont effacés,
+  mais les noms restent. Une partie terminée est rouverte ; une partie conservée ne change pas.
 - **Liste des coups** (29 décembre 2026), commune à la saisie et à la relecture : un clic sur un
   demi-coup affiche sa position. La liste a la hauteur de l'échiquier et garde le coup en cours en
   son milieu, en douceur, sans barre de défilement. Elle ne bouge pas pour le coup qu'on vient de
@@ -792,6 +831,30 @@ avec son cas d'usage.
   Safari ne permet pas à une page d'effacer un fichier : le bandeau donne le nom du PGN à supprimer
   à la main dans les Téléchargements.
 - **État** : livrée. REST (`DELETE /api/games/{id}`), contrat et écran « Mes parties ».
+
+### Judge a move
+
+- **Intention** : sur une partie terminée et conservée, le joueur dit ce que vaut un coup joué.
+- **Exemple** : sur « 1. e4 e5 2. Cf3 », juger 2. Cf3 bon coup donne « 1. e4 e5 2. Cf3! ».
+- **Décisions** (1er janvier 2027) : six jugements, de « Très bon coup (!!) » à « Très mauvais coup
+  (??) » ; un seul par coup, qu'on peut changer ou retirer. Écrits dans le PGN (ADR 0045). À l'écran,
+  sous le coup affiché, une liste « Jugement du coup », utilisable au clavier ; la liste des coups
+  montre le signe, et son nom est lu. Les coups d'une variante ne se jugent pas encore.
+- **Limite connue** : deux écritures simultanées sur la même partie ; la dernière gagne.
+- **État** : livrée. REST (`GET /api/games/{id}/judgements`, `PUT` et `DELETE
+  /api/games/{id}/moves/{move}/judgement`), contrat et écran de consultation.
+
+### Comment a move
+
+- **Intention** : sur une partie terminée et conservée, le joueur écrit ce qu'il pense d'un coup joué.
+- **Exemple** : sur « 1. e4 e5 2. Cf3 », commenter 2. Cf3 donne « 1. e4 e5 2. Cf3 {Attaque e5.} ».
+- **Décisions** (1er janvier 2027) : un commentaire par coup, qu'on remplace, ou qu'on retire en vidant
+  le champ. Texte libre sur une ligne, sans « } » (ADR 0045). À l'écran, sous le jugement, un champ
+  « Commentaire », enregistré quand on le quitte. Les coups d'une variante ne se commentent pas encore.
+- **Limites connues** : deux écritures simultanées, la dernière gagne ; la liste des coups ne montre
+  pas quels coups sont commentés ; aucune longueur maximale.
+- **État** : livrée. REST (`GET /api/games/{id}/comments`, `PUT` et `DELETE
+  /api/games/{id}/moves/{move}/comment`), contrat et écran de consultation.
 
 ### Add a variation to a game
 
@@ -989,9 +1052,13 @@ a board of a match* ?
 
 | Slice | Contexte | État | Dépend de |
 |---|---|---|---|
-| Annotate a move | `chessmoves` | à venir | Keep a game |
+| Judge a move | `chessmoves` | livrée | Keep a game |
+| Comment a move | `chessmoves` | livrée | Judge a move |
+| Annotate a move of a variation | `chessmoves` | à venir | Comment a move, Add a variation to a game |
+| Evaluate a position | `chessmoves` | à venir | Judge a move |
+| Propose a variation with the keyboard | écran | à venir | Add a variation to a game |
 | Add a variation to a game | `chessmoves` | livrée | Keep a game |
-| Confront the analysis with an engine | à décider | à venir | Add a variation to a game, Annotate a move |
+| Confront the analysis with an engine | à décider | à venir | Add a variation to a game, Comment a move, Evaluate a position |
 | Confront the analysis with an AI | à décider | à venir | Confront the analysis with an engine |
 
 - **Ajouter une variante** : livrée, voir *Add a variation to a game*. Demande d'origine, avec son
@@ -1004,17 +1071,15 @@ a board of a match* ?
   L'écran « Rejouer une partie » permet déjà de se placer sur un coup. Geste souhaité : un
   double-clic. Le porteur se contenterait de 3 ou 4 niveaux ; le PGN n'en limite aucun. Question :
   faut-il vraiment une limite, qui serait une règle de plus ?
-- **Annoter un coup** : commentaire, qualité du coup (!, ?), évaluation. Choisi le 27 décembre
-  2026 en premier, avec le seul signe « ! ». Premier test :
-
-  > **Étant donné** la partie conservée « 1. e4 e5 2. Cf3 », pas encore annotée
-  > **Quand** Camille juge 2. Cf3 comme un bon coup
-  > **Alors** la partie se lit « 1. e4 e5 2. Cf3! »
-  > **Et** elle est annotée par Camille
-
-  Exemple suivant : une autre personne veut annoter la même partie, ce que la règle du seul
-  commentateur interdit. Questions : `chesslib` relit-il un PGN qui contient « ! » (à caractériser
-  avant de s'y fier) ?
+- **Juger un coup** : livrée, voir *Judge a move*.
+- **Commenter un coup** : livrée, voir *Comment a move*.
+- **Évaluer, annoter une variante** : à venir. Évaluations proposées : égalité, peu
+  claire, avantage léger, net ou décisif, pour les Blancs ou les Noirs.
+- **Nom du commentateur** : la première slice livrée ne le demande pas (1er janvier 2027,
+  proposition à confirmer). Il viendrait avec la connexion ; tant qu'il manque, la règle du seul
+  commentateur n'est pas vérifiée.
+- **Proposer une variante au clavier** : aujourd'hui seul le double-clic l'ouvre, ce qui ne
+  respecte pas l'ADR 0040.
 - **Confronter à un moteur, puis à une IA** : le joueur compare son analyse à la leur. Chacun demande
   un ADR (quel moteur et quelle licence, quelles données sortent de l'application).
 
@@ -1068,7 +1133,8 @@ demandé.
   d'un club.
 - **Joueurs et relations avec les clubs** : prospects, licences, partenariats, club quitté,
   dirigeants (président, secrétaire, trésorier), visiteurs.
-- **Droits et autorisations** : authentification, accès des visiteurs et des joueurs externes.
+- **Droits et autorisations** : accès des visiteurs et des joueurs externes ; l'authentification est
+  découpée en tête de ce document.
 - **Compétitions** : les compétitions par équipes sont découpées plus haut ; les tournois ne le sont pas.
 - **ChessMoves** : les coups et le déroulement d'une partie, PGN et FEN. Rejouer, saisir, conserver
   supprimer, importer une partie et chercher une position sont découpés plus haut (ADR 0029), comme

@@ -1,13 +1,16 @@
 package acceptance.steps;
 
 import chessmoves.addvariation.AddVariation;
-import chessmoves.addvariation.GameStillInProgress;
 import chessmoves.chesslib.ChesslibPgnReader;
 import chessmoves.chesslib.ChesslibRules;
+import chessmoves.commentmove.CommentMove;
 import chessmoves.domain.GameId;
 import chessmoves.domain.GameResult;
+import chessmoves.domain.GameStillInProgress;
 import chessmoves.domain.Move;
+import chessmoves.domain.MoveJudgement;
 import chessmoves.domain.Players;
+import chessmoves.judgemove.JudgeMove;
 import chessmoves.keepgame.KeepGame;
 import chessmoves.ports.InMemoryKeptGames;
 import io.cucumber.java.en.Given;
@@ -17,13 +20,16 @@ import io.cucumber.java.en.When;
 import java.util.Arrays;
 import java.util.List;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-public class AddVariationSteps {
+public class AnnotationSteps {
     private final InMemoryKeptGames keptGames = new InMemoryKeptGames();
     private final KeepGame keepGame = new KeepGame(new ChesslibPgnReader(), new ChesslibRules(), keptGames);
     private final AddVariation addVariation = new AddVariation(new ChesslibPgnReader(), new ChesslibRules(), keptGames);
+    private final JudgeMove judgeMove = new JudgeMove(new ChesslibPgnReader(), new ChesslibRules(), keptGames);
+    private final CommentMove commentMove = new CommentMove(new ChesslibPgnReader(), new ChesslibRules(), keptGames);
     private GameId kept;
     private GameStillInProgress refusal;
 
@@ -46,6 +52,27 @@ public class AddVariationSteps {
         }
     }
 
+    @When("the player judges {string} as {string}")
+    public void playerJudges(String playedMove, String judgement) {
+        judgeMove.judge(kept, halfMoveOf(playedMove), judgementNamed(judgement));
+    }
+
+    @Then("{string} is judged {string}")
+    public void moveIsJudged(String playedMove, String judgement) {
+        assertEquals(judgementNamed(judgement),
+                judgeMove.judgementsOf(kept).orElseThrow().get(halfMoveOf(playedMove)));
+    }
+
+    @When("the player comments {string} with {string}")
+    public void playerComments(String playedMove, String comment) {
+        commentMove.comment(kept, halfMoveOf(playedMove), comment);
+    }
+
+    @Then("the comment on {string} is {string}")
+    public void commentOnMoveIs(String playedMove, String comment) {
+        assertEquals(comment, commentMove.commentsOf(kept).orElseThrow().get(halfMoveOf(playedMove)));
+    }
+
     @Then("the player is told to finish entering the game first")
     public void playerIsToldToFinishFirst() {
         assertNotNull(refusal);
@@ -55,6 +82,10 @@ public class AddVariationSteps {
     public void keptGameReads(String movetext) {
         String pgn = keptGames.all().getFirst().pgn();
         assertTrue(pgn.endsWith("\n\n" + movetext + "\n"), pgn);
+    }
+
+    private static MoveJudgement judgementNamed(String judgement) {
+        return MoveJudgement.valueOf(judgement.toUpperCase().replace(' ', '_'));
     }
 
     private static List<Move> movesOf(String moves) {

@@ -31,7 +31,7 @@ TDD strict (§5), scénarios Gherkin en langage métier (§6), DDD (§9), hexago
 concurrente a son worktree et sa branche (ADR 0039).
 
 - Contrat HTTP avec le front-end (Pact). Aucun contrat avec les autres contextes.
-- Le propriétaire des parties (ADR 0047, proposée) viendra de l'adaptateur REST, sans import de `accounts`.
+- Le propriétaire des parties (ADR 0047) viendra de l'adaptateur REST, sans import de `accounts`.
 
 Un contrat ou un fichier d'un autre contexte ne se modifie pas en silence : signale-le, l'architecte
 coordonne.

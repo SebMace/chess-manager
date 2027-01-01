@@ -37,7 +37,7 @@ Le numéro 0026 manque : il est porté par un travail non fusionné. Les numéro
 | [0016](0016-craft-calendar-contexte-generique.md) | Craft Calendar, un contexte générique | Acceptée |
 | [0017](0017-codes-postaux-de-la-poste.md) | Les codes postaux viennent de La Poste | Acceptée |
 | [0018](0018-pas-de-reutilisation-des-donnees-ffe.md) | Aucune donnée FFE réutilisée sans autorisation | Acceptée |
-| [0019](0019-authentification-differee.md) | Authentification différée | Acceptée |
+| [0019](0019-authentification-differee.md) | Authentification différée | Remplacée par 0047 |
 | [0020](0020-priorite-a-chess-decision.md) | Priorité à Chess Decision | Acceptée, pause levée par 0021, priorité remplacée par 0028 |
 | [0021](0021-reprise-de-la-gestion-de-club.md) | Reprise de la gestion de club | Acceptée |
 | [0022](0022-transaction-d-un-cas-d-usage-dans-infrastructure.md) | La transaction d'un cas d'usage est posée par infrastructure | Acceptée |
@@ -49,7 +49,7 @@ Le numéro 0026 manque : il est porté par un travail non fusionné. Les numéro
 | [0029](0029-chessmoves-contexte-distinct.md) | ChessMoves, un bounded context pour les coups et le déroulement d'une partie | Acceptée |
 | [0032](0032-les-parties-sur-echiquier-deviennent-la-priorite.md) | Les parties sur échiquier deviennent la priorité | Acceptée |
 | [0033](0033-cm-chessboard-pour-l-echiquier.md) | cm-chessboard pour l'échiquier à l'écran | Acceptée |
-| [0034](0034-conserver-les-parties-en-base.md) | Les parties conservées sont en base, au format PGN | Acceptée |
+| [0034](0034-conserver-les-parties-en-base.md) | Les parties conservées sont en base, au format PGN | Acceptée, précisée par 0047 |
 | [0035](0035-analyser-le-code-avec-sonarqube-cloud.md) | Analyser le code avec SonarQube Cloud | Acceptée |
 | [0036](0036-angular-material-pour-les-composants-graphiques.md) | Angular Material pour les composants graphiques | Acceptée |
 | [0037](0037-variantes-ecrites-dans-le-pgn.md) | Les variantes d'une partie sont écrites dans son PGN | Acceptée |
@@ -60,4 +60,8 @@ Le numéro 0026 manque : il est porté par un travail non fusionné. Les numéro
 | [0042](0042-partager-temporairement-un-espace-entre-beta-testeurs.md) | Partager temporairement un même espace entre les bêta-testeurs | Acceptée, temporaire |
 | [0043](0043-sauvegarder-la-base-chiffree-chez-scaleway.md) | Sauvegarder la base, chiffrée, chez Scaleway | Acceptée |
 | [0044](0044-servir-chess-manager-sur-son-sous-domaine.md) | Servir Chess Manager sur son propre sous-domaine | Acceptée |
+| [0045](0045-annotations-ecrites-dans-le-pgn.md) | Les annotations d'une partie saisie sont écrites dans son PGN | Proposée |
+| [0046](0046-priorite-aux-utilisateurs-et-report-de-la-mise-en-ligne.md) | Reporter la mise en ligne et donner la priorité aux utilisateurs | Acceptée |
+| [0047](0047-identifier-les-utilisateurs-et-donner-un-proprietaire-aux-parties.md) | Identifier les utilisateurs et donner un propriétaire à chaque partie | Acceptée |
 | [0048](0048-joueur-compte-et-visibilite-des-parties.md) | Distinguer joueur et utilisateur, et donner une visibilité aux parties | Proposée |
+| [0049](0049-louer-le-serveur-chez-pulseheberg.md) | Louer le serveur chez PulseHeberg | Proposée |

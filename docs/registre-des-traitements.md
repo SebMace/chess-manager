@@ -65,10 +65,10 @@ des questions 1, 3, 4 et 5 ci-dessous.
 | Rubrique | Contenu |
 |---|---|
 | Finalité | Conserver les parties saisies pour les retrouver et les rejouer. |
-| Slices | *Keep a game*, *Replay a kept game*, *Delete a kept game* |
+| Slices | *Keep a game*, *Replay a kept game*, *Delete a kept game*, *Judge a move* |
 | Rattachement | Aucun : une partie n'est liée ni à un utilisateur, ni à un club, ni à une rencontre. |
 | Personnes concernées | Les joueurs nommés dans une partie, qui ne sont pas forcément des utilisateurs de l'application ; probablement des mineurs. |
-| Données | Nom des joueurs, tel que saisi (facultatif), coups de la partie et résultat, au format PGN. |
+| Données | Nom des joueurs, tel que saisi (facultatif), coups de la partie, jugement et commentaire libre portés sur des coups, résultat, au format PGN. |
 | Stockage | PostgreSQL : table `game` (identifiant et texte PGN). Le profil `dev` ne la vide pas. |
 | Destinataires | Toute personne qui peut joindre l'API : la liste des parties, avec leurs PGN, n'est protégée par aucune authentification propre à l'application. Sur un serveur, le proxy n'admet que les personnes qui ont un accès, et toutes voient les mêmes parties (ADR 0042). Le joueur qui conserve une partie peut télécharger son PGN sur son ordinateur. |
 | Base légale | À décider. |
@@ -105,7 +105,7 @@ journalisation des accès.
 
 ## Hébergement
 
-L'hébergeur envisagé est OVHcloud, sur un serveur situé en France (ADR 0041) ; rien n'est commandé.
+L'hébergeur envisagé est PulseHeberg, sur un serveur situé en France (ADR 0049) ; rien n'est commandé.
 Le proxy ne tient pas de journal d'accès aujourd'hui. Tout journal contenant des adresses IP sera
 décrit ici avant sa mise en place.
 

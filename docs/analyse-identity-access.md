@@ -1,7 +1,7 @@
 # Analyse : la première vertical slice Identity & Access
 
 Analyse du 1er janvier 2027. La décision elle-même est l'ADR 0047 et le découpage est dans
-`docs/slices.md` ; les deux sont rédigés mais pas encore publiés sur `main`. Cette page ajoute les
+`docs/slices.md`. Cette page ajoute les
 constats sur le code et les protections à vérifier.
 
 ## Constats sur `main`
@@ -10,8 +10,8 @@ constats sur le code et les protections à vérifier.
   mot de passe sur le proxy.
 - La table `game` n'a que `id` et `pgn`.
 - `KeptGames` porte sur toutes les parties : `keep`, `all`, `pgnOf`, `rewrite`, `delete`.
-- Cas d'usage concernés : `keepgame`, `keptgames`, `addvariation`, `deletegame`. La PR 54 (ouverte)
-  ajoute `commentmove` et `judgemove`, qui réécrivent aussi des parties.
+- Cas d'usage concernés : `keepgame`, `keptgames`, `addvariation`, `deletegame`. `commentmove` et
+  `judgemove` réécrivent aussi des parties.
 - Les clubs, personnes et membres sont lisibles et modifiables par qui joint l'API.
 
 ## Découpage
@@ -62,8 +62,8 @@ opération sur une partie, appelée avec l'identifiant de la partie d'un autre, 
 
 - **Une opération oubliée.** La signature du port (`OwnerId` partout) la fait échouer à la
   compilation ; un filtre SQL faux, seuls les tests à deux utilisateurs le voient.
-- **La PR 54.** Fusionnée avant la slice 3, ses deux opérations entrent dans l'isolation. Après, elles
-  devraient la respecter d'emblée.
+- **Les annotations.** Commenter et juger un coup réécrivent une partie : ces deux opérations entrent
+  aussi dans l'isolation.
 - **La migration.** Sauvegarde et comptage des parties avant et après ; la colonne reste facultative
   jusqu'au rattachement.
 - **Les clubs.** Ils restent communs aux utilisateurs connectés : données fictives seulement, et à
