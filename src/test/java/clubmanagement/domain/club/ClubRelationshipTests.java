@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import clubmanagement.domain.club.vo.ClubId;
 import org.junit.jupiter.api.Test;
 
+import java.util.Map;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -121,5 +122,18 @@ class ClubRelationshipTests {
         assertEquals(nextLicense, renewed.license(nextSeason).orElseThrow());
         assertEquals(firstLicense, member.license(firstSeason).orElseThrow());
         assertEquals(java.util.Optional.empty(), member.license(nextSeason));
+    }
+
+    @Test
+    void should_list_the_license_taken_for_each_season() {
+        ClubRelationship prospect = new ClubRelationship(
+                new PersonId(UUID.fromString("00000000-0000-0000-0000-000000000001")),
+                new ClubId(UUID.fromString("00000000-0000-0000-0000-000000000002")));
+
+        ClubRelationship member = prospect.registerLicense(FfeLicenseType.A, new Season(2026, 2027))
+                .registerLicense(FfeLicenseType.B, new Season(2027, 2028));
+
+        assertEquals(Map.of(new Season(2026, 2027), FfeLicenseType.A,
+                new Season(2027, 2028), FfeLicenseType.B), member.licenses());
     }
 }

@@ -12,7 +12,10 @@ class PostalAddressTests {
 
     @Test
     void should_reject_an_address_without_its_postcode() {
-        assertThrows(IllegalArgumentException.class, () -> new PostalAddress("12 rue des Échecs", null, "Orléans"));
+        IllegalArgumentException refusal = assertThrows(IllegalArgumentException.class,
+                () -> new PostalAddress("12 rue des Échecs", null, "Orléans"));
+
+        assertEquals("An address cannot be without its postcode", refusal.getMessage());
     }
 
     @Test
