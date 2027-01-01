@@ -4,7 +4,8 @@ Date : 2026-12-26
 
 ## Statut
 
-Acceptée
+Acceptée. Le choix « aucun propriétaire » est remplacé par
+[0047](0047-identifier-les-utilisateurs-et-donner-un-proprietaire-aux-parties.md).
 
 ## Contexte
 
