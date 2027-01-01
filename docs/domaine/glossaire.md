@@ -97,6 +97,10 @@ propriétaire**. La ligne principale ne change pas.
 |---|---|---|---|---|
 | Owner | propriétaire | l'utilisateur qui a conservé la partie | aucun | décidé |
 | Players of a game | joueurs d'une partie | deux noms libres, un par camp ; vide = inconnu | `Players` | code |
+| Last name, first name | nom, prénom | facultatifs pour chaque camp ; le PGN les écrit « Nom, Prénom » | aucun | décidé |
+| Elo of a player in a game | classement Elo | facultatif ; celui du jour de la partie (`WhiteElo`, `BlackElo`), jamais perdu quand le PGN est réécrit | aucun | décidé |
+| Unnamed player | joueur non nommé | choisi par « Ne pas nommer ce joueur », par respect de sa vie privée : le PGN écrit `NN`, sans prénom ni Elo. Distinct d'un joueur inconnu (`?`) | aucun | décidé |
+| End of game | fin de partie | mat, ou fin déclarée par le joueur ; un écran à part demande joueurs et résultat, et permet de revenir à la partie | écran | décidé |
 | Player link | désignation | le rattachement facultatif d'un camp à un `Player` du référentiel | aucun | décidé ; qui le fait : à confirmer |
 | Visibility | visibilité | `private`, `protected` ou `public` | aucun | décidé |
 | Private | privée | visible du propriétaire seul | | décidé |
