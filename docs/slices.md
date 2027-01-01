@@ -751,9 +751,11 @@ avec son cas d'usage.
   cases de départ et d'arrivée ; il demande la pièce quand un pion se promeut. Choisir la seule case
   d'arrivée suffit quand une seule pièce peut y aller (`POST /api/games/moves/to`) ; quand plusieurs
   le peuvent, le joueur choisit la pièce, sauf sur la case où le roi roque : choisir cette case
-  (g1, c1, g8 ou c8) joue le roque. Pas de bouton « Annuler le dernier coup » : le joueur revient en
-  arrière avec les flèches, et un autre coup remplace la suite, même dans une partie terminée, qui
-  est alors rouverte. « Nouvelle partie » ne concerne que l'écran.
+  (g1, c1, g8 ou c8) joue le roque. Le joueur revient en arrière avec les flèches, et un autre coup
+  remplace la suite, même dans une partie terminée, qui est alors rouverte. Depuis le 1er janvier
+  2027, à la demande du porteur du projet après ses essais, « Annuler le dernier coup » efface le
+  dernier coup joué et rouvre la partie ; il n'agit que lorsque ce coup est à l'écran, et plus sur
+  une partie conservée. « Nouvelle partie » ne concerne que l'écran.
 - **État** : livrée. REST (`POST /api/games/moves`), contrat et écran « Saisir une partie ».
 
 ### Go back and forward while entering a game
@@ -763,6 +765,10 @@ avec son cas d'usage.
   joueur, à qui l'on rappelle que les variantes se feront une fois la partie terminée ; rejouer le coup
   suivant la conserve. Il n'y a pas de variantes à la saisie. La partie conservée est toujours
   entière.
+- **Effacer la suite** (1er janvier 2027) : quand un coup antérieur est à l'écran, « Annuler le
+  dernier coup » devient « Effacer les coups suivants ». Après accord du joueur, les coups qui suivent
+  sont effacés et celui de l'écran reste. Depuis la position de départ, tous les coups sont effacés,
+  mais les noms restent. Une partie terminée est rouverte ; une partie conservée ne change pas.
 - **Liste des coups** (29 décembre 2026), commune à la saisie et à la relecture : un clic sur un
   demi-coup affiche sa position. La liste a la hauteur de l'échiquier et garde le coup en cours en
   son milieu, en douceur, sans barre de défilement. Elle ne bouge pas pour le coup qu'on vient de
