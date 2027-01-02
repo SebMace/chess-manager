@@ -23,9 +23,9 @@ dans son contexte, ou en informe-t-il un autre ?
 **Tout chantier d'un agent passe deux fois par l'architecte**, slice, évolution ou correction.
 
 1. **Cadrage, avant le premier test RED.** L'architecte consulte `vsa-slicer` et découpe le travail
-   en vertical slices. Il désigne l'agent et le bounded context, le
-   périmètre, les contrats et composants partagés touchés, les numéros de migration et d'ADR, et
-   l'ordre de fusion avec les chantiers en cours.
+   en vertical slices. Il désigne l'agent et le bounded context, le périmètre, les contrats et
+   composants partagés touchés, les numéros de migration et d'ADR, et l'ordre de fusion avec les
+   chantiers en cours.
 2. **Verdict, avant la fusion.** Il compare la pull request au cadrage : conforme, à corriger, ou
    décision à prendre. L'agent corrige, puis redemande un verdict.
 
@@ -41,11 +41,11 @@ composant partagé s'adresse à l'architecte, qui dit quel agent fait quoi et da
 
 1. Avant le lancement, chaque agent présente son backlog au Product Owner.
 2. Les agents travaillent en parallèle, un chantier par contexte, chacun dans son worktree. Pendant
-   une session, cette règle remplace « une pull request à la fois » (§18.1) ; l'architecte
-   fixe l'ordre de fusion et réserve les numéros de migration et d'ADR.
-3. Un agent note ses questions dans son bounded context et les soumet à l'architecte, qui juge leur
-   pertinence (`docs/questions/<contexte>.md`). Celles qui reviennent au Product Owner l'attendent : l'agent passe à un travail qui
-   n'en dépend pas.
+   une session, cette règle remplace « une pull request à la fois » (§18.1) ; l'architecte fixe
+   l'ordre de fusion et réserve les numéros de migration et d'ADR.
+3. Un agent note ses questions dans `docs/questions/<contexte>.md` et les soumet à l'architecte, qui
+   juge leur pertinence. Celles qui reviennent au Product Owner l'attendent : l'agent passe à un
+   travail qui n'en dépend pas.
 4. À la fin, chaque agent remet au Product Owner le bilan de son contexte : livré, en cours,
    questions.
 
@@ -76,6 +76,8 @@ décidera après cet essai.
 
 - `AGENTS.md` (§3.2) interdit de déléguer à un autre agent sans demande explicite. Il recevra une
   exception permanente, limitée au cadrage et au verdict de l'architecte.
+- Pendant une session, chaque agent peut créer sa branche, y pousser ses commits et ouvrir sa pull
+  request (`AGENTS.md` §18.2).
 - Les fiches des agents et le modèle de pull request rappellent ces deux passages.
 - Chaque chantier coûte deux passages de plus, même petit.
 - Une slice qui dépend d'une pull request encore ouverte attend la session suivante.
