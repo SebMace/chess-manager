@@ -290,6 +290,18 @@ Message à leur envoyer avec leur accès et leur compte :
 > C'est un essai entre quelques personnes, dans un espace **commun** : chacun voit, modifie et peut
 > supprimer les parties des autres. N'y mettez **que des noms inventés**, jamais de vrais noms.
 
+Un mot de passe de compte perdu se remplace ; le nouveau s'affiche une seule fois :
+
+```bash
+sudo docker compose -f ~/chess-manager/deploy/compose.yaml run --rm --no-deps backend --renew-password=pseudo
+```
+
+Si quelqu'un d'autre connaît l'ancien, redémarrez aussi le back-end, ce qui déconnecte tout le monde :
+
+```bash
+sudo docker compose -f ~/chess-manager/deploy/compose.yaml restart backend
+```
+
 ## Mettre à jour plus tard
 
 Les correctifs du système s'installent seuls. Quand le fichier `/var/run/reboot-required` existe,

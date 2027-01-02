@@ -4,6 +4,7 @@ import accounts.createaccount.CreateAccount;
 import accounts.domain.AccountId;
 import accounts.persistence.JdbcAccounts;
 import accounts.ports.Accounts;
+import accounts.renewpassword.RenewPassword;
 import accounts.security.DelegatingPasswordHasher;
 import accounts.security.RandomPasswords;
 import accounts.signin.rest.SessionController;
@@ -33,5 +34,10 @@ class AccountsConfiguration {
     CreateAccount createAccount(Accounts accounts) {
         return new CreateAccount(accounts, new DelegatingPasswordHasher(), new RandomPasswords(),
                 AccountId::random);
+    }
+
+    @Bean
+    RenewPassword renewPassword(Accounts accounts) {
+        return new RenewPassword(accounts, new DelegatingPasswordHasher(), new RandomPasswords());
     }
 }

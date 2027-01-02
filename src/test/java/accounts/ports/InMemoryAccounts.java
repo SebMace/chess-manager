@@ -19,4 +19,9 @@ public class InMemoryAccounts implements Accounts {
     public void add(Account account) {
         accounts.put(account.username(), account);
     }
+
+    @Override
+    public void replacePassword(Account account) {
+        accounts.put(account.username(), account);
+    }
 }

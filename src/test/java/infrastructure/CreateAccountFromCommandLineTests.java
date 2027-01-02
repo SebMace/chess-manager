@@ -17,6 +17,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** The command of the back-end, as typed on the server or on the computer of a developer. */
@@ -55,14 +56,43 @@ class CreateAccountFromCommandLineTests {
         assertEquals(0, jdbc().sql("SELECT count(*) FROM club").query(Integer.class).single());
     }
 
+    @Test
+    void renews_the_password_of_an_account_and_shows_it_once(CapturedOutput output) {
+        command("renee");
+        String first = passwordShown(output.getOut());
+        int before = output.getOut().length();
+
+        int status = ChessManagerApplication.renewPassword("renee", System.out, System.err,
+                arguments("--renew-password=renee"));
+
+        assertEquals(0, status, output.getAll());
+        String renewed = passwordShown(output.getOut().substring(before));
+        String hash = jdbc().sql("SELECT password_hash FROM account WHERE username = 'renee'")
+                .query(String.class)
+                .single();
+        assertTrue(PasswordEncoderFactories.createDelegatingPasswordEncoder().matches(renewed, hash));
+        assertFalse(PasswordEncoderFactories.createDelegatingPasswordEncoder().matches(first, hash));
+    }
+
+    private static String passwordShown(String output) {
+        Matcher shown = Pattern.compile("Password of renee: (\\S+)").matcher(output);
+        assertTrue(shown.find(), output);
+        return shown.group(1);
+    }
+
     private static int command(String username, String... more) {
+        return ChessManagerApplication.createAccount(username, System.out, System.err,
+                arguments("--create-account=" + username, more));
+    }
+
+    private static String[] arguments(String command, String... more) {
         String[] arguments = new String[more.length + 4];
-        arguments[0] = "--create-account=" + username;
+        arguments[0] = command;
         arguments[1] = "--spring.datasource.url=" + postgres.getJdbcUrl();
         arguments[2] = "--spring.datasource.username=" + postgres.getUsername();
         arguments[3] = "--spring.datasource.password=" + postgres.getPassword();
         System.arraycopy(more, 0, arguments, 4, more.length);
-        return ChessManagerApplication.createAccount(username, System.out, System.err, arguments);
+        return arguments;
     }
 
     private static JdbcClient jdbc() {

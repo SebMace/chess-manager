@@ -86,7 +86,7 @@ l'API.
 | Rubrique | Contenu |
 |---|---|
 | Finalité | Permettre à une personne invitée de se connecter. |
-| Slices | *Create an account*, *Sign in and sign out* |
+| Slices | *Create an account*, *Sign in and sign out*, *Renew a password* |
 | Personnes concernées | Les personnes invitées par l'administrateur. |
 | Données | Identifiant interne, nom d'utilisateur (un pseudonyme demandé, sans courriel), mot de passe haché. Le mot de passe n'est jamais conservé ni journalisé. |
 | Stockage | PostgreSQL : table `account`. Le profil `dev` ne la vide pas. La sauvegarde de la base la contient. |
