@@ -66,12 +66,14 @@
       "request": {
         "body": {
           "content": {
-            "black": "Hugo Dubois",
+            "black": "Dubois, Hugo",
+            "blackElo": 2100,
             "moves": [
               "e4"
             ],
             "result": "WHITE_WINS",
-            "white": "Alice Bernard"
+            "white": "Bernard, Alice",
+            "whiteElo": 1850
           },
           "contentType": "application/json",
           "encoded": false
@@ -1111,6 +1113,68 @@
           }
         },
         "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "description": "a request to change the players of a game",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a game still going on is kept with its players"
+        }
+      ],
+      "request": {
+        "body": {
+          "content": {
+            "black": "NN",
+            "moves": [
+              "e4"
+            ],
+            "result": "UNKNOWN",
+            "white": "Durand, Alice"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "generators": {
+          "path": {
+            "expression": "/api/games/${gameId}",
+            "type": "ProviderState"
+          }
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "path": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type"
+              }
+            ]
+          }
+        },
+        "method": "PUT",
+        "path": "/api/games/5d3c5b0e-6a52-4f3f-9c57-2a1d8c1b7f10"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "refusal": "players-set"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "status": 409
       },
       "type": "Synchronous/HTTP"
     },
