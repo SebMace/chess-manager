@@ -1,5 +1,7 @@
 package chessmoves.deletegame.rest;
 
+import chessmoves.domain.OwnerId;
+import java.security.Principal;
 import chessmoves.deletegame.DeleteGame;
 import chessmoves.domain.GameId;
 import org.springframework.http.HttpStatus;
@@ -20,7 +22,7 @@ public class DeleteGameController {
 
     @DeleteMapping("/games/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void delete(@PathVariable UUID id) {
-        deleteGame.delete(new GameId(id));
+    public void delete(@PathVariable UUID id, Principal player) {
+        deleteGame.delete(OwnerId.of(player.getName()), new GameId(id));
     }
 }

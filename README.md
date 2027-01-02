@@ -67,17 +67,14 @@ linked to users, clubs and matches progressively, each link with its own use cas
 
 ### Current limits
 
-- Nothing is shown or answered without signing in (see [Accounts](#bounded-context-accounts)), but the
-  games, clubs and members are still shared by all accounts.
-- A kept game belongs to no user.
-- It is linked to no club, player record or match.
-- Anyone who has an account can see, add and change everything, games, clubs and members alike, and
-  delete any game.
+- Nothing is shown or answered without signing in (see [Accounts](#bounded-context-accounts)). Each
+  person sees their own games only; clubs, members and competitions are still shared by all accounts.
+- A game is linked to no club, player record or match.
+- Anyone who has an account can see, add and change all the clubs, members and competitions.
 
-This is acceptable for a local MVP, and temporarily for a first private beta whose testers share one
-space holding only demonstration data and fictitious names (ADR
-[0042](docs/adr/0042-partager-temporairement-un-espace-entre-beta-testeurs.md)). Users must be
-identified before real data goes into the shared space or the application is opened to the public (ADR
+This is acceptable for a first private beta holding only demonstration data and fictitious names.
+Before going online, repeated sign-in attempts must be slowed down and the clubs and competitions
+closed in the deployed application (ADR
 [0047](docs/adr/0047-identifier-les-utilisateurs-et-donner-un-proprietaire-aux-parties.md)).
 
 Chess Decision, a personal chess-improvement tool that confronts the reasoning a player submits
@@ -229,6 +226,15 @@ The session is held in the memory of the back-end, in an `HttpOnly`, `SameSite=L
 behind HTTPS. It ends after 12 hours without a request, and when the back-end restarts. Every request
 that changes something sends back, in the header `X-XSRF-TOKEN`, the token of the `XSRF-TOKEN` cookie
 (CSRF). Repeated sign-in attempts are not slowed down yet: this must be done before going online.
+
+*Private games* (ADR 0047): a kept game belongs to the person who kept it, as their session says,
+never as the request says. The game of another person does not exist for them. Games kept before
+accounts have no owner and are not shown, until they are given to an account: on a server with
+`sudo deploy/attach-games.sh USERNAME`, on a development computer with:
+
+```sh
+docker compose exec -T postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "UPDATE game SET owner_id = (SELECT id FROM account WHERE username = \'alice\') WHERE owner_id IS NULL"'
+```
 
 ## Planned bounded context: Craft Calendar
 

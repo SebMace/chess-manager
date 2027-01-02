@@ -21,7 +21,7 @@ Seule la prochaine slice est détaillée ; les autres le seront quand on les dé
 Depuis le 1er janvier 2027, la mise en ligne est reportée (ADR 0046) et la priorité est que chaque
 utilisateur retrouve ses parties, et elles seules (ADR 0047), avec un bounded context
 `accounts` pour les utilisateurs et l'authentification. Un compte peut être créé et il faut se
-connecter pour accéder à l'application ; les parties restent communes.
+connecter pour accéder à l'application ; chacun ne voit et ne change que ses parties.
 
 Une pull request à la fois (`AGENTS.md` §18.1). L'agent est celui de l'ADR 0039.
 
@@ -31,12 +31,12 @@ Une pull request à la fois (`AGENTS.md` §18.1). L'agent est celui de l'ADR 003
 | 1 | *Create an account* (`accounts.createaccount`) | un compte est créé à la main, sans mot de passe conservé | livrée |
 | 2 | *Sign in and sign out* (`accounts.signin`) | rien n'est accessible sans se connecter ; l'utilisateur est affiché | livrée |
 | 2b | *Renew a password* (`accounts.renewpassword`) | un mot de passe perdu se remplace, sans changer de compte | livrée |
-| 3 | Évolution de *Keep a game*, *Replay a kept game*, *Delete a kept game*, *Add a variation to a game*, *Comment a move*, *Judge a move* : chacun ses parties | personne ne voit ni ne change les parties d'un autre | à venir |
+| 3 | Évolution de *Keep a game*, *Replay a kept game*, *Delete a kept game*, *Add a variation to a game*, *Comment a move*, *Judge a move* : chacun ses parties | personne ne voit ni ne change les parties d'un autre | livrée |
 | 4 | Évolution de *Sign in and sign out* : session expirée pendant une saisie | on se reconnecte sans perdre ses coups | à venir |
 | 5 | *Keep a game from its PGN* | ses parties existantes entrent dans son espace | à venir |
 | 6 | *Find the kept games reaching a position* | la recherche ne porte que sur ses parties | à venir |
 
-La slice 2 livre l'API protégée et l'écran ensemble ; les parties y restent communes. La slice 3 livre
+La slice 2 a livré l'API protégée et l'écran ensemble, les parties restant communes. La slice 3 a livré
 l'isolation **en une seule pull request**, avec la migration et le rattachement des parties déjà
 conservées : jamais d'isolation partielle sur `main`.
 
@@ -79,6 +79,11 @@ connexion et **les coups non conservés sont perdus** (slice 4).
 > **Quand** Sébastien se connecte à nouveau
 > **Alors** il retrouve sa partie
 
+Couches de la slice 3 : scénarios, cas d'usage, `OwnerId`, port, persistance (migration V19, colonne
+`owner_id` facultative), REST (le propriétaire vient de la session, jamais de la requête), contrat,
+écran « partie consultée » et script de rattachement. Reste : rendre `owner_id` obligatoire par une
+migration ultérieure (ADR 0047).
+
 **Avant toute mise en ligne**, quand elle reprendra : freiner les essais de connexion répétés, fermer
 les clubs et les compétitions dans l'application déployée, puis retirer le mot de passe du proxy.
 
@@ -95,7 +100,7 @@ Questions ouvertes :
   du projet doit pouvoir se connecter avec ce compte (slice 2) : il conserve pour cela le mot de passe
   que la commande affiche une fois. Aujourd'hui ce mot de passe est tiré au hasard (ADR 0047) : le choisir
   soi-même demanderait de modifier cette décision ;
-- toutes les parties conservées aujourd'hui sont-elles à rattacher au porteur du projet ?
+- les parties conservées avant les comptes sont rattachées au porteur du projet (ADR 0047), par `deploy/attach-games.sh`, à lancer une fois sur chaque base.
 
 ## MVP des parties (livré)
 

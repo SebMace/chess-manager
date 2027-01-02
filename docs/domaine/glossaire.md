@@ -95,7 +95,7 @@ propriétaire**. La ligne principale ne change pas.
 
 | Term | Français | Définition et règles | Code | État |
 |---|---|---|---|---|
-| Owner | propriétaire | l'utilisateur qui a conservé la partie | aucun | décidé |
+| Owner | propriétaire | l'utilisateur qui a conservé la partie ; seul à la voir et à la changer | `OwnerId` | code |
 | Players of a game | joueurs d'une partie | deux noms libres, un par camp ; vide = inconnu | `Players` | code |
 | Last name, first name | nom, prénom | facultatifs pour chaque camp ; le PGN les écrit « Nom, Prénom » | aucun | décidé |
 | Elo of a player in a game | classement Elo | facultatif ; celui du jour de la partie (`WhiteElo`, `BlackElo`), jamais perdu quand le PGN est réécrit | aucun | décidé |

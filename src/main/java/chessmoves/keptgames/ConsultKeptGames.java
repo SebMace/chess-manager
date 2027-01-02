@@ -1,5 +1,6 @@
 package chessmoves.keptgames;
 
+import chessmoves.domain.OwnerId;
 import chessmoves.domain.Pgn;
 import chessmoves.ports.KeptGames;
 
@@ -26,8 +27,8 @@ public class ConsultKeptGames {
         return collator;
     }
 
-    public List<ListedGame> keptGames() {
-        return keptGames.all().stream()
+    public List<ListedGame> keptGames(OwnerId owner) {
+        return keptGames.keptBy(owner).stream()
                 .map(game -> new ListedGame(game.id(), Pgn.playersOf(game.pgn()), Pgn.resultOf(game.pgn()),
                         game.pgn()))
                 .sorted(BY_PLAYERS)

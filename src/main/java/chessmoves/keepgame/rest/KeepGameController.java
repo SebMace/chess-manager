@@ -1,5 +1,7 @@
 package chessmoves.keepgame.rest;
 
+import chessmoves.domain.OwnerId;
+import java.security.Principal;
 import chessmoves.domain.GameId;
 import chessmoves.domain.GameResult;
 import chessmoves.domain.Move;
@@ -30,18 +32,18 @@ public class KeepGameController {
 
     @PostMapping("/games")
     @ResponseStatus(HttpStatus.CREATED)
-    public KeptGameResponse keep(@RequestBody GameToKeepRequest request) {
+    public KeptGameResponse keep(@RequestBody GameToKeepRequest request, Principal player) {
         List<Move> moves = request.moves().stream().map(Move::new).toList();
         Players players = new Players(request.white(), request.black());
-        KeptGame kept = keepGame.keep(moves, players, request.result());
+        KeptGame kept = keepGame.keep(OwnerId.of(player.getName()), moves, players, request.result());
         return new KeptGameResponse(kept.id().value(), kept.pgn());
     }
 
     @PutMapping("/games/{id}")
-    public ResponseEntity<KeptGameResponse> keepAgain(@PathVariable UUID id, @RequestBody GameToKeepRequest request) {
+    public ResponseEntity<KeptGameResponse> keepAgain(@PathVariable UUID id, @RequestBody GameToKeepRequest request, Principal player) {
         List<Move> moves = request.moves().stream().map(Move::new).toList();
         Players players = new Players(request.white(), request.black());
-        return ResponseEntity.of(keepGame.keepAgain(new GameId(id), moves, players, request.result())
+        return ResponseEntity.of(keepGame.keepAgain(OwnerId.of(player.getName()), new GameId(id), moves, players, request.result())
                 .map(kept -> new KeptGameResponse(kept.id().value(), kept.pgn())));
     }
 

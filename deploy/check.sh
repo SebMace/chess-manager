@@ -62,6 +62,20 @@ account=$(sed -n 's/^Password of visitor: //p' <<<"$renewed")
 [ -n "$account" ] || fail "the new password is not shown"
 [ "$(sign_in "$site" "$jar" visitor "$account" --user "$user:$password")" = 204 ] || fail "the account cannot sign in"
 
+# A game kept before accounts existed belongs to nobody: the administrator gives it to an account (ADR 0047).
+in_database() { compose exec -T postgres psql --no-psqlrc --tuples-only --no-align --username chess_manager \
+    --dbname chess_manager --set ON_ERROR_STOP=1 --command "$1"; }
+in_database "INSERT INTO game (id, pgn) VALUES (gen_random_uuid(), E'[White \"Orpheline\"]\\n[Black \"Essai\"]\\n[Result \"*\"]\\n\\n1. e4 *')" >/dev/null
+[ "$(signed_in "$site/api/games")" = "[]" ] || fail "a game without an owner is shown"
+export COMPOSE_PROJECT_NAME=chess-manager-check
+! BEFORE_ATTACHING="$work" ./attach-games.sh nobody >"$work/attach" 2>&1 || fail "games are given to an unknown account"
+grep -q "There is no account nobody" "$work/attach" || fail "the unknown account is not named"
+BEFORE_ATTACHING="$work" ./attach-games.sh Visitor >"$work/attach" 2>&1 || { cat "$work/attach" >&2; fail "games cannot be attached"; }
+grep -q '^Games: 1, without an owner before: 1, now: 0$' "$work/attach" || fail "the games are not counted"
+signed_in "$site/api/games" | grep -q 'Orpheline' || fail "the attached game is not shown to its owner"
+[ -n "$(find "$work" -name '*-before-attaching-*.dump' -perm 600)" ] || fail "the database is not exported first"
+in_database "DELETE FROM game" >/dev/null
+
 root=http://127.0.0.1:18080
 [ "$(status --write-out '%{http_code} %header{location}' "$root/")" = "308 $BASE_PATH/" ] ||
     fail "the root of the site does not lead to the application"

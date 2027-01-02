@@ -1,5 +1,7 @@
 package chessmoves.keptgames.rest;
 
+import chessmoves.domain.OwnerId;
+import java.security.Principal;
 import chessmoves.domain.GameResult;
 import chessmoves.keptgames.ConsultKeptGames;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -17,8 +19,8 @@ public class ConsultKeptGamesController {
     }
 
     @GetMapping("/games")
-    public List<ListedGameResponse> keptGames() {
-        return consultKeptGames.keptGames().stream()
+    public List<ListedGameResponse> keptGames(Principal player) {
+        return consultKeptGames.keptGames(OwnerId.of(player.getName())).stream()
                 .map(game -> new ListedGameResponse(game.id().value(), game.players().white(),
                         game.players().black(), game.result(), game.pgn()))
                 .toList();

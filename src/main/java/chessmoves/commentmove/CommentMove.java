@@ -1,5 +1,6 @@
 package chessmoves.commentmove;
 
+import chessmoves.domain.OwnerId;
 import chessmoves.domain.ChessRules;
 import chessmoves.domain.Game;
 import chessmoves.domain.GameId;
@@ -23,20 +24,20 @@ public class CommentMove {
         this.keptGames = keptGames;
     }
 
-    public Optional<Map<Integer, String>> commentsOf(GameId id) {
-        return keptGames.pgnOf(id).map(pgnReader::commentsOf);
+    public Optional<Map<Integer, String>> commentsOf(OwnerId owner, GameId id) {
+        return keptGames.pgnOf(owner, id).map(pgnReader::commentsOf);
     }
 
     /** Writes the comment in the kept game and answers with the PGN kept, or nothing if no such game is kept. */
-    public Optional<String> comment(GameId id, int move, String comment) {
-        return annotate(id, game -> game.comment(move, comment));
+    public Optional<String> comment(OwnerId owner, GameId id, int move, String comment) {
+        return annotate(owner, id, game -> game.comment(move, comment));
     }
 
-    public Optional<String> withdraw(GameId id, int move) {
-        return comment(id, move, "");
+    public Optional<String> withdraw(OwnerId owner, GameId id, int move) {
+        return comment(owner, id, move, "");
     }
 
-    private Optional<String> annotate(GameId id, Consumer<Game> annotation) {
-        return AnnotatedGame.annotate(id, annotation, keptGames, pgnReader, rules);
+    private Optional<String> annotate(OwnerId owner, GameId id, Consumer<Game> annotation) {
+        return AnnotatedGame.annotate(owner, id, annotation, keptGames, pgnReader, rules);
     }
 }

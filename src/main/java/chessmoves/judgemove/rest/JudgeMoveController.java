@@ -1,5 +1,7 @@
 package chessmoves.judgemove.rest;
 
+import chessmoves.domain.OwnerId;
+import java.security.Principal;
 import chessmoves.domain.GameId;
 import chessmoves.domain.GameStillInProgress;
 import chessmoves.domain.MoveJudgement;
@@ -27,20 +29,20 @@ public class JudgeMoveController {
     }
 
     @GetMapping("/games/{id}/judgements")
-    public ResponseEntity<List<JudgedMoveResponse>> judgementsOf(@PathVariable UUID id) {
-        return ResponseEntity.of(judgeMove.judgementsOf(new GameId(id)).map(JudgeMoveController::response));
+    public ResponseEntity<List<JudgedMoveResponse>> judgementsOf(@PathVariable UUID id, Principal player) {
+        return ResponseEntity.of(judgeMove.judgementsOf(OwnerId.of(player.getName()), new GameId(id)).map(JudgeMoveController::response));
     }
 
     @PutMapping("/games/{id}/moves/{move}/judgement")
     public ResponseEntity<KeptJudgementResponse> judge(@PathVariable UUID id, @PathVariable int move,
-            @RequestBody JudgementRequest request) {
-        return ResponseEntity.of(judgeMove.judge(new GameId(id), move, request.judgement())
+            @RequestBody JudgementRequest request, Principal player) {
+        return ResponseEntity.of(judgeMove.judge(OwnerId.of(player.getName()), new GameId(id), move, request.judgement())
                 .map(KeptJudgementResponse::new));
     }
 
     @DeleteMapping("/games/{id}/moves/{move}/judgement")
-    public ResponseEntity<KeptJudgementResponse> withdraw(@PathVariable UUID id, @PathVariable int move) {
-        return ResponseEntity.of(judgeMove.withdraw(new GameId(id), move).map(KeptJudgementResponse::new));
+    public ResponseEntity<KeptJudgementResponse> withdraw(@PathVariable UUID id, @PathVariable int move, Principal player) {
+        return ResponseEntity.of(judgeMove.withdraw(OwnerId.of(player.getName()), new GameId(id), move).map(KeptJudgementResponse::new));
     }
 
     @ExceptionHandler(GameStillInProgress.class)

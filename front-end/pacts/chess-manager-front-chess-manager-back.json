@@ -895,6 +895,39 @@
       "type": "Synchronous/HTTP"
     },
     {
+      "description": "a request for the lines proposed on a game of another player",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a game is kept by another player"
+        }
+      ],
+      "request": {
+        "generators": {
+          "path": {
+            "expression": "/api/games/${gameId}/variations",
+            "type": "ProviderState"
+          }
+        },
+        "matchingRules": {
+          "path": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type"
+              }
+            ]
+          }
+        },
+        "method": "GET",
+        "path": "/api/games/5d3c5b0e-6a52-4f3f-9c57-2a1d8c1b7f10/variations"
+      },
+      "response": {
+        "status": 404
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
       "description": "a request for the lines proposed on a kept game",
       "pending": false,
       "providerStates": [
