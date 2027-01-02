@@ -2,14 +2,15 @@ package accounts.createaccount;
 
 import accounts.domain.Account;
 import accounts.domain.AccountId;
-import accounts.domain.InvalidLogin;
-import accounts.domain.Login;
+import accounts.domain.InvalidUsername;
+import accounts.domain.Username;
 import accounts.ports.InMemoryAccounts;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
+import java.util.Locale;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -24,29 +25,40 @@ class CreateAccountTests {
 
     @Test
     void the_account_keeps_only_the_hash_of_the_drawn_password() {
-        String password = createAccount.create(new Login("xavier"));
+        String password = createAccount.create(new Username("xavier"));
 
         assertEquals("drawn", password);
-        assertEquals(new Account(ID, new Login("xavier"), "hashed drawn"),
-                accounts.withLogin(new Login("xavier")).orElseThrow());
+        assertEquals(new Account(ID, new Username("xavier"), "hashed drawn"),
+                accounts.withUsername(new Username("xavier")).orElseThrow());
     }
 
     @Test
-    void a_login_belongs_to_one_account_only() {
-        createAccount.create(new Login("xavier"));
+    void a_username_belongs_to_one_account_only() {
+        createAccount.create(new Username("xavier"));
 
-        assertThrows(LoginAlreadyTaken.class, () -> createAccount.create(new Login("Xavier")));
+        assertThrows(UsernameAlreadyTaken.class, () -> createAccount.create(new Username("Xavier")));
     }
 
     @Test
-    void a_login_is_read_without_regard_to_its_capitals() {
-        assertEquals("xavier", new Login("Xavier").value());
+    void a_username_is_read_without_regard_to_its_capitals() {
+        assertEquals("xavier", new Username("Xavier").value());
+    }
+
+    @Test
+    void a_username_is_read_the_same_way_whatever_the_language_of_the_computer() {
+        Locale language = Locale.getDefault();
+        Locale.setDefault(Locale.forLanguageTag("tr"));
+        try {
+            assertEquals("iris", new Username("IRIS").value());
+        } finally {
+            Locale.setDefault(language);
+        }
     }
 
     @ParameterizedTest
     @NullSource
-    @ValueSource(strings = {"", " ", "xa vier", "x@vier"})
-    void a_login_is_made_of_letters_digits_dots_underscores_and_hyphens(String login) {
-        assertThrows(InvalidLogin.class, () -> new Login(login));
+    @ValueSource(strings = {"", " ", "xa vier", "x@vier", "gaëlle"})
+    void a_username_is_made_of_unaccented_letters_digits_dots_underscores_and_hyphens(String username) {
+        assertThrows(InvalidUsername.class, () -> new Username(username));
     }
 }

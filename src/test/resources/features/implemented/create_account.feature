@@ -11,8 +11,8 @@ Feature: Create an account
     And the password of "xavier" is not kept as written
 
   @acceptance
-  Scenario: Two people cannot share a login
+  Scenario: Two people cannot share a username
     Given the account "xavier" exists
     When the administrator creates the account "Xavier"
-    Then the administrator is told that the login "xavier" is already taken
+    Then the administrator is told that the username "xavier" is already taken
     And "xavier" keeps the first password
