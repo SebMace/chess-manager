@@ -15,9 +15,13 @@
   }
 </mat-toolbar>
 <main class="page">
-  @if (username) {
-    <router-outlet />
-  } @else if (username === null) {
-    <app-sign-in />
+  <!-- One screen per person: nobody finds the screen of another. -->
+  @for (person of screenOf(); track person) {
+    <div [hidden]="!username">
+      <router-outlet />
+    </div>
+  }
+  @if (username === null) {
+    <app-sign-in [interrupted]="!!screenOf().length" />
   }
 </main>

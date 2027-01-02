@@ -225,7 +225,8 @@ screens show only the sign-in form to a person who is not signed in.
 | `POST /api/logout` | `204` |
 
 The session is held in the memory of the back-end, in an `HttpOnly`, `SameSite=Lax` cookie, `Secure`
-behind HTTPS. It ends after 12 hours without a request, and when the back-end restarts. Every request
+behind HTTPS. It ends after 12 hours without a request, and when the back-end restarts. If it ends
+while a game is being entered, the same person finds their moves again after signing in; a reload loses them. Every request
 that changes something sends back, in the header `X-XSRF-TOKEN`, the token of the `XSRF-TOKEN` cookie
 (CSRF). Repeated sign-in attempts are not slowed down yet: this must be done before going online.
 

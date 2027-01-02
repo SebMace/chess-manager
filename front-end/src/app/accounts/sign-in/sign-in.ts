@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, input, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -20,6 +20,9 @@ const PROBLEMS = {
     <mat-card appearance="outlined" class="page-card" role="region" aria-labelledby="sign-in-title">
       <mat-card-content>
         <h2 id="sign-in-title">Se connecter</h2>
+        @if (interrupted()) {
+          <p role="status" class="notice">Votre session a expiré. Reconnectez-vous pour reprendre où vous en étiez.</p>
+        }
         <form novalidate (submit)="signIn($event, username.value, password.value)">
           <div class="fields">
             <mat-form-field appearance="outline" class="field field--wide required">
@@ -46,6 +49,8 @@ const PROBLEMS = {
 export class SignIn {
   private readonly sessions = inject(Sessions);
   private readonly session = inject(Session);
+  /** The screen left when the session ended waits for the person. */
+  readonly interrupted = input(false);
   protected readonly problem = signal('');
 
   protected signIn(event: Event, username: string, password: string): void {
