@@ -25,7 +25,7 @@ import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.springframework.boot.test.context.SpringBootTest.WebEnvironment.RANDOM_PORT;
 
-/** HTTP request → RegisterProspect → JDBC → PostgreSQL. */
+/** HTTP request → RegisterProspect, ProspectsOfClub → JDBC → PostgreSQL. */
 @SpringBootTest(classes = ChessManagerApplication.class, webEnvironment = RANDOM_PORT)
 @Testcontainers
 class RegisterProspectEndToEndTests {
@@ -79,6 +79,22 @@ class RegisterProspectEndToEndTests {
     void a_prospect_of_an_unknown_club_is_refused() throws Exception {
         assertEquals(404, registerProspect(new UUID(0, 99), """
                 {"firstName": "Alex", "lastName": "Durand", "email": null}""").statusCode());
+    }
+
+    @Test
+    void an_administrator_consults_the_prospects_of_a_club() throws Exception {
+        ClubId club = createClub();
+        registerProspect(club.clubId(), """
+                {"firstName": "Camille", "lastName": "Martin", "email": "camille@example.org"}""");
+        registerProspect(club.clubId(), """
+                {"firstName": "Alex", "lastName": "Durand", "email": null}""");
+
+        HttpResponse<String> response = api.get("/api/clubs/" + club.clubId() + "/prospects");
+
+        assertEquals(200, response.statusCode());
+        assertEquals("""
+                [{"firstName":"Alex","lastName":"Durand","email":null},\
+                {"firstName":"Camille","lastName":"Martin","email":"camille@example.org"}]""", response.body());
     }
 
     private HttpResponse<String> registerProspect(UUID club, String json) throws Exception {

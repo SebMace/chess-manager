@@ -45,7 +45,7 @@ celle de la salle de jeu ?
 | Rubrique | Contenu |
 |---|---|
 | Finalité | Suivre les personnes en relation avec un club : prospects, membres licenciés, partenaires. |
-| Slices | *Register a new member*, *Consult the members of a club*, *Register a prospect* ; *Record a person*, *Update a person*, *Register a license*, *Register a partnership*, *Recognize an external player* (ces cinq cas d'usage n'existent qu'avec des fakes en mémoire) |
+| Slices | *Register a new member*, *Consult the members of a club*, *Register a prospect*, *Consult the prospects of a club* ; *Record a person*, *Update a person*, *Register a license*, *Register a partnership*, *Recognize an external player* (ces cinq cas d'usage n'existent qu'avec des fakes en mémoire) |
 | Personnes concernées | Prospects, membres, partenaires ; probablement des mineurs. |
 | Données | Prénom, nom, adresse électronique (facultative), identifiant FIDE, classement Elo et classement précédent, statut dans le club (prospect, membre, partenaire), identifiant FFE personnel, licence FFE par saison (type A ou B). |
 | Stockage | PostgreSQL : tables `person`, `club_relationship` et `club_relationship_license`. Seules y sont écrites les données d'un membre inscrit par *Register a new member* : prénom, nom, identifiant FFE personnel, classement Elo (facultatif), titre FIDE (facultatif), club, type de licence par saison ; et celles d'un prospect inscrit par *Register a prospect* : prénom, nom, courriel (facultatif), club. L'identifiant FIDE n'est pas stocké. Les autres cas d'usage n'existent qu'avec des fakes en mémoire. |

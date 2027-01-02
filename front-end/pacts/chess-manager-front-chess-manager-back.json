@@ -1117,6 +1117,68 @@
       "type": "Synchronous/HTTP"
     },
     {
+      "description": "a request for the prospects of a club",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "the club G45304 has the prospect Camille Martin"
+        }
+      ],
+      "request": {
+        "generators": {
+          "path": {
+            "expression": "/api/clubs/${clubId}/prospects",
+            "type": "ProviderState"
+          }
+        },
+        "matchingRules": {
+          "path": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type"
+              }
+            ]
+          }
+        },
+        "method": "GET",
+        "path": "/api/clubs/3d9a4e1c-6b2f-4f7a-8c15-0e7b9a2d4f68/prospects"
+      },
+      "response": {
+        "body": {
+          "content": [
+            {
+              "email": "camille@example.org",
+              "firstName": "Camille",
+              "lastName": "Martin"
+            }
+          ],
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "min": 1
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
       "description": "a request to change the players of a game",
       "pending": false,
       "providerStates": [

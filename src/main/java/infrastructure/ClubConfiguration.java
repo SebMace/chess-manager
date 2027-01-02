@@ -35,6 +35,10 @@ import clubmanagement.ports.ClubMembers;
 import clubmanagement.persistence.JdbcPersonRepository;
 import clubmanagement.ports.ClubRelationshipRepository;
 import clubmanagement.ports.PersonRepository;
+import clubmanagement.persistence.JdbcClubProspects;
+import clubmanagement.ports.ClubProspects;
+import clubmanagement.prospectsofclub.ProspectsOfClub;
+import clubmanagement.prospectsofclub.rest.ProspectsOfClubController;
 import clubmanagement.registermember.RegisterNewMember;
 import clubmanagement.registermember.rest.RegisterNewMemberController;
 import clubmanagement.registerprospect.RegisterProspect;
@@ -103,6 +107,21 @@ class ClubConfiguration {
     @Bean
     RegisterProspectController registerProspectController(RegisterProspect registerProspect) {
         return new RegisterProspectController(registerProspect);
+    }
+
+    @Bean
+    ClubProspects clubProspects(JdbcClient jdbc) {
+        return new JdbcClubProspects(jdbc);
+    }
+
+    @Bean
+    ProspectsOfClub prospectsOfClub(ClubProspects clubProspects) {
+        return new ProspectsOfClub(clubProspects);
+    }
+
+    @Bean
+    ProspectsOfClubController prospectsOfClubController(ProspectsOfClub prospectsOfClub) {
+        return new ProspectsOfClubController(prospectsOfClub);
     }
 
     @Bean

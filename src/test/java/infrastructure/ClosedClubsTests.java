@@ -35,6 +35,7 @@ class ClosedClubsTests {
     @ValueSource(strings = {
             "/api/clubs?committee=45",
             "/api/clubs/00000000-0000-0000-0000-000000000001/members",
+            "/api/clubs/00000000-0000-0000-0000-000000000001/prospects",
             "/api/clubs/00000000-0000-0000-0000-000000000001/opening-hours",
             "/api/competitions",
             "/api/communes?postcode=45200",

@@ -10,5 +10,6 @@ export interface Prospect {
 
 /** Port: the prospects of a club. */
 export abstract class Prospects {
+  abstract ofClub(clubId: string): Observable<Prospect[]>;
   abstract register(clubId: string, prospect: Prospect): Observable<void>;
 }

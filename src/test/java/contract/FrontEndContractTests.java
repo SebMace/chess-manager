@@ -34,6 +34,7 @@ import clubmanagement.domain.member.vo.FfeId;
 import clubmanagement.domain.member.vo.FfeLicenseType;
 import clubmanagement.domain.member.vo.FideTitle;
 import clubmanagement.registermember.RegisterNewMember;
+import clubmanagement.registerprospect.RegisterProspect;
 import competition.createcompetition.CreateCompetition;
 import competition.domain.League;
 import infrastructure.ChessManagerApplication;
@@ -78,6 +79,8 @@ class FrontEndContractTests {
     private final CreateClub createClub;
     private final RegisterNewMember registerNewMember;
     private final CreateCompetition createCompetition;
+    @Autowired
+    private RegisterProspect registerProspect;
     @Autowired
     private KeepGame keepGame;
     @Autowired
@@ -179,6 +182,13 @@ class FrontEndContractTests {
     @State("the club G45303 is managed by the application")
     Map<String, Object> theClubG45303IsManagedByTheApplication() {
         return Map.of("clubId", aClubOfTheCommittee45("Échiquier de Pannes", "G45303").clubId().toString());
+    }
+
+    @State("the club G45304 has the prospect Camille Martin")
+    Map<String, Object> theClubG45304HasTheProspectCamilleMartin() {
+        ClubId club = aClubOfTheCommittee45("Roque de Corquilleroy", "G45304");
+        registerProspect.registerNewProspect(club, "Camille", "Martin", "camille@example.org");
+        return Map.of("clubId", club.clubId().toString());
     }
 
     @State("the competition Nationale 4 of the Centre-Val de Loire league is created for the current season")

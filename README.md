@@ -411,8 +411,8 @@ whether a person is an external player for a season, from their affiliation and 
 club it refers to.
 
 The use cases of Club Management depend on core-owned ports: `PersonRepository`,
-`ClubRelationshipRepository`, `ClubRepository`, `ClubCalendar`, `ClubMembers`, `Communes` and
-`DeliveryTowns`. PostgreSQL implements the first five; `Communes` and `DeliveryTowns` are read from
+`ClubRelationshipRepository`, `ClubRepository`, `ClubCalendar`, `ClubMembers`, `ClubProspects`,
+`Communes` and `DeliveryTowns`. PostgreSQL implements the first six; `Communes` and `DeliveryTowns` are read from
 the INSEE and La Poste files. `PersonRepository` and `ClubRelationshipRepository` run the same
 contract tests as their in-memory fakes (`PersonRepositoryContract` and
 `ClubRelationshipRepositoryContract`). For these two, only what registering a member or a prospect needs is
@@ -444,16 +444,17 @@ status through the domain's own operations (`registerLicense`, `registerPartners
 domain needs no constructor shaped for the database. That holds for the states the domain can
 reach today; a new status or transition will have to be replayed too.
 
-`RegisterNewMember` saves the person and then their relationship with the club: the two saves
-succeed or fail together. The transaction is not in the use case, which must not depend on Spring,
+`RegisterNewMember` and `RegisterProspect` save the person and then their relationship with the
+club: the two saves succeed or fail together. The transaction is not in the use case, which must not depend on Spring,
 nor in an adapter, since two adapters are involved: `infrastructure.TransactionalRegisterNewMember`
-runs the use case in one transaction. `TransactionalRegisterNewMemberTests` forces a failure after
+runs the use case in one transaction, and `TransactionalRegisterProspect` does the same. `TransactionalRegisterNewMemberTests` forces a failure after
 the first save and checks that no trace of the person remains.
 
 `ClubMembers` is a read-only port: the members of a club for a season, as `ClubMember` read
 records (names, FFE identifier, license type, and the rating and FIDE title if any). It is a port of
 its own because the list joins a person and their relationship with the club, which no aggregate holds. `JdbcClubMembers`
-implements it with one query, sorted by last name then first name.
+implements it with one query, sorted by last name then first name. `ClubProspects` does the same for
+the prospects of a club (names, and the email if any).
 
 ## Walking skeleton: create a club over HTTP
 

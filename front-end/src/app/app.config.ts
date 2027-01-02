@@ -20,6 +20,8 @@ import { OpeningHours } from './club-management/ports/opening-hours';
 import { HttpOpeningHours } from './club-management/http/http-opening-hours';
 import { Members } from './club-management/ports/members';
 import { HttpMembers } from './club-management/http/http-members';
+import { Prospects } from './club-management/ports/prospects';
+import { HttpProspects } from './club-management/http/http-prospects';
 import { Towns } from './club-management/ports/towns';
 import { HttpTowns } from './club-management/http/http-towns';
 
@@ -36,6 +38,7 @@ export const appConfig: ApplicationConfig = {
     { provide: Communes, useClass: HttpCommunes },
     { provide: Competitions, useClass: HttpCompetitions },
     { provide: Members, useClass: HttpMembers },
+    { provide: Prospects, useClass: HttpProspects },
     { provide: OpeningHours, useClass: HttpOpeningHours },
     { provide: Towns, useClass: HttpTowns },
   ]

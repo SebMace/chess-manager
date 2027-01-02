@@ -8,6 +8,22 @@ const CLUB_ID = '3d9a4e1c-6b2f-4f7a-8c15-0e7b9a2d4f68';
 const CAMILLE: Prospect = { firstName: 'Camille', lastName: 'Martin', email: 'camille@example.org' };
 
 describe('HttpProspects', () => {
+  it('fetches the prospects of a club', () =>
+    frontEndContract
+      .addInteraction()
+      .given('the club G45304 has the prospect Camille Martin')
+      .uponReceiving('a request for the prospects of a club')
+      .withRequest(
+        'GET',
+        MatchersV3.fromProviderState('/api/clubs/${clubId}/prospects', `/api/clubs/${CLUB_ID}/prospects`),
+      )
+      .willRespondWith(200, (response) => response.jsonBody(MatchersV3.eachLike({ ...CAMILLE })))
+      .executeTest(async (mockServer) => {
+        const prospects = await firstValueFrom(adapterAgainst(HttpProspects, mockServer.url).ofClub(CLUB_ID));
+
+        expect(prospects).toEqual([CAMILLE]);
+      }));
+
   it('registers a prospect of a club', () =>
     frontEndContract
       .addInteraction()
