@@ -14,6 +14,15 @@ Feature: Register a licensed member of a club
     Then Camille Martin is a member of "U.S. Orléans.Echecs" for the 2026-2027 season with an A license
     And the FFE identifier of Camille Martin is "K58213"
 
+  @acceptance
+  Scenario: A player whose FFE identifier is already known is not registered twice
+    Given an administrator has created the club "U.S. Orléans.Echecs"
+    And an administrator has created the club "Échiquier fictif d'Olivet"
+    And an administrator registers Camille Martin, whose FFE identifier is "K58213", as a member of "U.S. Orléans.Echecs" for the 2026-2027 season with an A license
+    When an administrator attempts to register Alex Durand with the same FFE identifier "K58213" as a member of "Échiquier fictif d'Olivet"
+    Then the administrator is told that a player is already registered with this FFE identifier
+    And Alex Durand is not a member of "Échiquier fictif d'Olivet"
+
   Scenario Outline: Register a member with an FFE license
     Given Orléans is a club managed by the application
     And Camille has an FFE identifier and a license of type <type>

@@ -8,6 +8,7 @@ import clubmanagement.domain.member.vo.FfeLicenseType;
 import clubmanagement.domain.member.vo.FideTitle;
 import clubmanagement.domain.person.vo.PersonId;
 import clubmanagement.ports.ClubRelationshipRepository;
+import clubmanagement.ports.ClubRepository;
 import clubmanagement.ports.PersonRepository;
 import clubmanagement.registermember.RegisterNewMember;
 import org.springframework.transaction.support.TransactionOperations;
@@ -20,9 +21,9 @@ class TransactionalRegisterNewMember extends RegisterNewMember {
     private final TransactionOperations transactions;
 
     TransactionalRegisterNewMember(PersonRepository people, ClubRelationshipRepository relationships,
-                                   Season currentSeason, Supplier<PersonId> identities,
+                                   ClubRepository clubs, Season currentSeason, Supplier<PersonId> identities,
                                    TransactionOperations transactions) {
-        super(people, relationships, currentSeason, identities);
+        super(people, relationships, clubs, currentSeason, identities);
         this.transactions = transactions;
     }
 

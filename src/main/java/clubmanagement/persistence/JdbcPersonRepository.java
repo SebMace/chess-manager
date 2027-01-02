@@ -29,6 +29,14 @@ public class JdbcPersonRepository implements PersonRepository {
     }
 
     @Override
+    public boolean existsWithFfeId(FfeId ffeId) {
+        return jdbc.sql("SELECT EXISTS (SELECT 1 FROM person WHERE ffe_id = :ffeId)")
+                .param("ffeId", ffeId.value())
+                .query(Boolean.class)
+                .single();
+    }
+
+    @Override
     public void save(Person person) {
         jdbc.sql("""
                         INSERT INTO person (id, first_name, last_name, email, ffe_id, elo, fide_title)

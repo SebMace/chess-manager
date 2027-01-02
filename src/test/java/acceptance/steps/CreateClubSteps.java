@@ -86,7 +86,8 @@ public class CreateClubSteps {
     @Given("an administrator has created the club {string}")
     public void clubCreatedWhoseDetailsDoNotMatter(String name) {
         PostalAddress registeredOffice = new PostalAddress("12 rue des Échecs", "45000", "Orléans");
-        createdClubs.add(name, createClub.execute(name, COMMITTEES.get("Loiret"), new FfeClubId("G45001"),
+        createdClubs.add(name, createClub.execute(name, COMMITTEES.get("Loiret"),
+                new FfeClubId("G45%03d".formatted(createdClubCount + 1)),
                 COMMUNES.get("Orléans"), registeredOffice, registeredOffice));
     }
 

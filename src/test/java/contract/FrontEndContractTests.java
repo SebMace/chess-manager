@@ -179,6 +179,15 @@ class FrontEndContractTests {
         return Map.of("clubId", aClubOfTheCommittee45("Échecs de Châlette", "G45302").clubId().toString());
     }
 
+    /** Returns the club where the same player is about to be registered again: not the one they are a member of. */
+    @State("a member of another club already has the FFE identifier K58299")
+    Map<String, Object> aMemberOfAnotherClubAlreadyHasTheFfeIdentifierK58299() {
+        ClubId club = aClubOfTheCommittee45("Cavaliers de Villemandeur", "G45305");
+        registerNewMember.registerNewMember(club, "Camille", "Martin", new FfeId("K58299"), FfeLicenseType.A,
+                Optional.empty(), Optional.empty());
+        return Map.of("clubId", aClubOfTheCommittee45("Tour de Cepoy", "G45306").clubId().toString());
+    }
+
     @State("the club G45303 is managed by the application")
     Map<String, Object> theClubG45303IsManagedByTheApplication() {
         return Map.of("clubId", aClubOfTheCommittee45("Échiquier de Pannes", "G45303").clubId().toString());

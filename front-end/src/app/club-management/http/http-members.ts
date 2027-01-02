@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
-import { Observable } from 'rxjs';
-import { Member, Members } from '../ports/members';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { Observable, catchError, throwError } from 'rxjs';
+import { FfeIdAlreadyKnown, Member, Members } from '../ports/members';
 
 @Injectable()
 export class HttpMembers implements Members {
@@ -12,6 +12,9 @@ export class HttpMembers implements Members {
   }
 
   register(clubId: string, member: Member): Observable<void> {
-    return this.http.post<void>(`api/clubs/${clubId}/members`, member);
+    return this.http.post<void>(`api/clubs/${clubId}/members`, member).pipe(
+      catchError((error: HttpErrorResponse) =>
+        throwError(() => (error.status === 409 ? new FfeIdAlreadyKnown(member.ffeId) : error))),
+    );
   }
 }

@@ -327,12 +327,12 @@ et le formulaire d'inscription. Les exemples utilisent des joueurs fictifs.
 
 *Questions ouvertes*, constatées en livrant ces deux slices :
 
-- **un identifiant FFE déjà enregistré** : refuser, ou rattacher la personne existante à un autre
-  club (une mutation) ? Aujourd'hui la contrainte d'unicité fait échouer l'inscription : réponse 500,
-  message générique à l'écran ;
-- **un club inconnu** donne la même réponse 500, par la clé étrangère ; la transaction annule bien
-  l'enregistrement de la personne ;
-- **un prénom ou un nom vide** n'est refusé que par le navigateur : `Person` ne le valide pas ;
+- **un joueur déjà connu** : livré. Un identifiant FFE déjà enregistré est refusé, que le joueur soit dans
+  ce club ou dans un autre (409, « Un joueur est déjà inscrit avec l'identifiant FFE… »), sans rien
+  changer à sa fiche ni dire où il est inscrit. Rattacher le joueur à un autre club est une mutation,
+  qui n'a pas encore d'opération ;
+- **un club inconnu** (404) et **un prénom ou un nom vide** (400) : livrés, refusés avant tout
+  enregistrement ;
 - **identifiant FIDE** : `JdbcPersonRepository` ne le stocke pas et une `Person` qui le porte le perd en
   silence. Refuser explicitement, ou ajouter la colonne quand un cas d'usage l'écrira ? Le classement
   Elo est stocké depuis la migration V12, le courriel depuis la migration V24 ;

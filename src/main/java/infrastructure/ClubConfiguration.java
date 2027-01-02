@@ -87,8 +87,8 @@ class ClubConfiguration {
 
     @Bean
     RegisterNewMember registerNewMember(PersonRepository people, ClubRelationshipRepository relationships,
-                                        TransactionOperations transactions) {
-        return new TransactionalRegisterNewMember(people, relationships, CURRENT_SEASON,
+                                        ClubRepository clubs, TransactionOperations transactions) {
+        return new TransactionalRegisterNewMember(people, relationships, clubs, CURRENT_SEASON,
                 () -> new PersonId(UUID.randomUUID()), transactions);
     }
 

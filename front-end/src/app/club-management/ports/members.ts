@@ -18,6 +18,13 @@ export interface Member {
   fideTitle: FideTitle | null;
 }
 
+/** Refusal: a person already has this FFE identifier, in this club or in another one. */
+export class FfeIdAlreadyKnown extends Error {
+  constructor(readonly ffeId: string) {
+    super(`A player is already registered with the FFE identifier ${ffeId}`);
+  }
+}
+
 /** Port: the members of a club for the current season. */
 export abstract class Members {
   abstract ofClub(clubId: string): Observable<Member[]>;
