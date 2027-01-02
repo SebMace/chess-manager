@@ -191,13 +191,13 @@ matter.
 On a development computer:
 
 ```sh
-mvn spring-boot:run -Dspring-boot.run.arguments=--create-account=xavier
+mvn spring-boot:run -Dspring-boot.run.arguments=--create-account=alice
 ```
 
 On the server, beside the application that is running:
 
 ```sh
-cd ~/chess-manager && sudo docker compose -f deploy/compose.yaml run --rm --no-deps backend --create-account=xavier
+cd ~/chess-manager && sudo docker compose -f deploy/compose.yaml run --rm --no-deps backend --create-account=alice
 ```
 
 The command starts no web server and leaves the demonstration data of the `dev` profile alone. It

@@ -28,14 +28,14 @@ class CreateAccountFromCommandLineTests {
 
     @Test
     void creates_the_account_and_shows_its_password_once(CapturedOutput output) {
-        int status = command("xavier");
+        int status = command("alice");
 
         assertEquals(0, status, output.getAll());
-        Matcher shown = Pattern.compile("Password of xavier: (\\S+)").matcher(output.getOut());
+        Matcher shown = Pattern.compile("Password of alice: (\\S+)").matcher(output.getOut());
         assertTrue(shown.find(), output.getAll());
         String password = shown.group(1);
         assertEquals(1, output.getAll().split(Pattern.quote(password), -1).length - 1, "shown once, never logged");
-        String hash = jdbc().sql("SELECT password_hash FROM account WHERE username = 'xavier'")
+        String hash = jdbc().sql("SELECT password_hash FROM account WHERE username = 'alice'")
                 .query(String.class)
                 .single();
         assertTrue(PasswordEncoderFactories.createDelegatingPasswordEncoder().matches(password, hash));

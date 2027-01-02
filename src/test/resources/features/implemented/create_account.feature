@@ -6,13 +6,13 @@ Feature: Create an account
 
   @acceptance
   Scenario: A person is given an account with a password of their own
-    When the administrator creates the account "xavier"
-    Then the administrator is given a password for "xavier"
-    And the password of "xavier" is not kept as written
+    When the administrator creates the account "alice"
+    Then the administrator is given a password for "alice"
+    And the password of "alice" is not kept as written
 
   @acceptance
   Scenario: Two people cannot share a username
-    Given the account "xavier" exists
-    When the administrator creates the account "Xavier"
-    Then the administrator is told that the username "xavier" is already taken
-    And "xavier" keeps the first password
+    Given the account "alice" exists
+    When the administrator creates the account "Alice"
+    Then the administrator is told that the username "alice" is already taken
+    And "alice" keeps the first password

@@ -26,20 +26,20 @@ class CreateAccountTests {
 
     @Test
     void the_account_keeps_only_the_hash_of_the_drawn_password() {
-        String password = createAccount.create(new Username("xavier"));
+        String password = createAccount.create(new Username("alice"));
 
         assertEquals("drawn", password);
-        assertEquals(new Account(ID, new Username("xavier"), "hashed drawn"),
-                accounts.withUsername(new Username("xavier")).orElseThrow());
+        assertEquals(new Account(ID, new Username("alice"), "hashed drawn"),
+                accounts.withUsername(new Username("alice")).orElseThrow());
     }
 
     @Test
     void a_username_belongs_to_one_account_only() {
-        createAccount.create(new Username("xavier"));
+        createAccount.create(new Username("alice"));
 
         UsernameAlreadyTaken refusal =
-                assertThrows(UsernameAlreadyTaken.class, () -> createAccount.create(new Username("Xavier")));
-        assertEquals(new Username("xavier"), refusal.username());
+                assertThrows(UsernameAlreadyTaken.class, () -> createAccount.create(new Username("Alice")));
+        assertEquals(new Username("alice"), refusal.username());
     }
 
     @Test
@@ -49,7 +49,7 @@ class CreateAccountTests {
 
     @Test
     void a_username_is_read_without_regard_to_its_capitals() {
-        assertEquals("xavier", new Username("Xavier").value());
+        assertEquals("alice", new Username("Alice").value());
     }
 
     @Test

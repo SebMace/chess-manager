@@ -45,9 +45,9 @@ class JdbcAccountsTests {
 
     @Test
     void the_database_refuses_a_second_account_under_the_same_username() {
-        accounts.add(new Account(AccountId.random(), new Username("xavier"), "{noop}first"));
+        accounts.add(new Account(AccountId.random(), new Username("alice"), "{noop}first"));
 
         assertThrows(DuplicateKeyException.class,
-                () -> accounts.add(new Account(AccountId.random(), new Username("xavier"), "{noop}second")));
+                () -> accounts.add(new Account(AccountId.random(), new Username("alice"), "{noop}second")));
     }
 }

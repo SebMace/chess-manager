@@ -20,23 +20,23 @@ class CreateAccountCommandTests {
 
     @Test
     void shows_the_password_of_the_new_account() {
-        int status = command.create("Xavier");
+        int status = command.create("Alice");
 
         assertEquals(0, status);
-        assertEquals("Password of xavier: drawn\nIt is not stored anywhere: copy it now.\n", text(shown));
+        assertEquals("Password of alice: drawn\nIt is not stored anywhere: copy it now.\n", text(shown));
         assertEquals("", text(errors));
     }
 
     @Test
     void says_that_a_username_is_already_taken_and_shows_no_password() {
-        command.create("xavier");
+        command.create("alice");
         shown.reset();
 
-        int status = command.create("xavier");
+        int status = command.create("alice");
 
         assertEquals(1, status);
         assertEquals("", text(shown));
-        assertEquals("The username xavier is already taken\n", text(errors));
+        assertEquals("The username alice is already taken\n", text(errors));
     }
 
     @Test
@@ -50,10 +50,10 @@ class CreateAccountCommandTests {
 
     @Test
     void is_asked_for_by_its_option() {
-        assertEquals(Optional.of("xavier"), CreateAccountCommand.usernameAskedBy("--create-account=xavier"));
+        assertEquals(Optional.of("alice"), CreateAccountCommand.usernameAskedBy("--create-account=alice"));
         assertEquals(Optional.of(""), CreateAccountCommand.usernameAskedBy("--create-account"));
         assertEquals(Optional.empty(), CreateAccountCommand.usernameAskedBy("--server.port=8081"));
-        assertEquals(Optional.empty(), CreateAccountCommand.usernameAskedBy("--create-accounts=xavier"));
+        assertEquals(Optional.empty(), CreateAccountCommand.usernameAskedBy("--create-accounts=alice"));
     }
 
     private static String text(ByteArrayOutputStream stream) {

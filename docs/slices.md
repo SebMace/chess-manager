@@ -53,13 +53,13 @@ là, un mot de passe perdu ne se remplace pas. Il est à livrer avant d'inviter 
 **Exemples de la slice 3.**
 
 > **Étant donné** une partie conservée par Sébastien
-> **Quand** Xavier consulte ses parties
+> **Quand** un autre utilisateur consulte ses parties
 > **Alors** cette partie n'y figure pas
 >
-> **Quand** Xavier cherche à la revoir ou à y proposer une variante
+> **Quand** cet autre utilisateur cherche à la revoir ou à y proposer une variante
 > **Alors** elle est introuvable pour lui
 >
-> **Quand** Xavier cherche à la supprimer ou à la réécrire
+> **Quand** cet autre utilisateur cherche à la supprimer ou à la réécrire
 > **Alors** Sébastien la retrouve intacte
 >
 > **Quand** Sébastien se connecte à nouveau
@@ -74,13 +74,13 @@ Questions ouvertes :
 - décidé pour l'instant : le nom d'utilisateur est un pseudonyme, qui refuse « @ » ; passer au
   courriel changerait la règle, pas la base ;
 - le renouvellement du mot de passe : avec la slice 2 ou à part ?
-- décidé pour l'instant : deux comptes, celui du porteur du projet et celui de Xavier, bêta-testeur.
-  Celui du porteur du projet est dit « admin », sans aucun droit de plus que celui de Xavier. Le code
+- décidé pour l'instant : deux comptes, celui du porteur du projet et celui d'un utilisateur, bêta-testeur.
+  Celui du porteur du projet est dit « admin », sans aucun droit de plus que l'autre. Le code
   ne connaît aucun rôle (ADR 0047) : la mention n'est écrite que dans ce backlog ;
 - décidé pour un premier temps : le porteur du projet fixe le nom d'utilisateur et le mot de passe de
-  Xavier, qui ne peut pas les changer ; aucune slice ne lui proposera de le faire. Le porteur du projet
-  doit pouvoir se connecter en tant que Xavier (slice 2) : il conserve pour cela le mot de passe que la
-  commande affiche une fois. Aujourd'hui ce mot de passe est tiré au hasard (ADR 0047) : le choisir
+  cet utilisateur, qui ne peut pas les changer ; aucune slice ne lui proposera de le faire. Le porteur
+  du projet doit pouvoir se connecter avec ce compte (slice 2) : il conserve pour cela le mot de passe
+  que la commande affiche une fois. Aujourd'hui ce mot de passe est tiré au hasard (ADR 0047) : le choisir
   soi-même demanderait de modifier cette décision ;
 - toutes les parties conservées aujourd'hui sont-elles à rattacher au porteur du projet ?
 
