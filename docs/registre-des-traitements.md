@@ -78,7 +78,7 @@ des questions 1, 3, 4 et 5 ci-dessous.
 **Point de vigilance.** La table `game` survit aux démarrages du profil `dev` : n'y saisir que des
 noms fictifs tant que les questions ci-dessous ne sont pas tranchées. Les parties ne sont plus
 partagées entre testeurs (fin de l'ADR 0042) ; les essais de connexion répétés
-sont freinés (ADR 0051).
+sont freinés, à réexaminer avant de retirer le mot de passe du proxy (ADR 0051).
 
 ## Traitement 4 — Comptes des utilisateurs
 

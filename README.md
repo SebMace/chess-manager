@@ -226,9 +226,9 @@ screens show only the sign-in form to a person who is not signed in.
 
 The session is held in the memory of the back-end, in an `HttpOnly`, `SameSite=Lax` cookie, `Secure`
 behind HTTPS. It ends after 12 hours without a request, and when the back-end restarts. If it ends
-while a game is being entered, the same person finds their moves again after signing in; a reload loses them. Every request
-that changes something sends back, in the header `X-XSRF-TOKEN`, the token of the `XSRF-TOKEN` cookie
-(CSRF). After five failed sign-ins on one name from one address, attempts are refused for fifteen minutes
+while a game is being entered, the same person finds their moves again after signing in; a reload
+loses them. Every request that changes something sends back, in the header `X-XSRF-TOKEN`, the token
+of the `XSRF-TOKEN` cookie (CSRF). After five failed sign-ins on one name from one address, attempts are refused for fifteen minutes
 ([ADR 0051](docs/adr/0051-freiner-les-essais-de-connexion.md)).
 
 *Private games* (ADR 0047): a kept game belongs to the person who kept it, as their session says,
