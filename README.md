@@ -663,8 +663,8 @@ Three more screens handle games: "Rejouer une partie" (`/games/replay`), "Saisir
 | `src/app/competition/competitions-of-season/competitions-of-season.ts` | `CompetitionsOfSeason` component: the season and its competitions. |
 | `src/app/competition/ports/competitions.ts` | `Competitions` port: what the competition screens need, with no HTTP detail. |
 | `src/app/competition/http/http-competitions.ts` | `HttpCompetitions` adapter: implements `Competitions` over the REST API. |
-| `src/app/app.routes.ts` | The clubs of a committee at `/`, the creation of a club at `/clubs/new`, the opening hours of a club at `/clubs/<id>/opening-hours`, the members of a club at `/clubs/<id>/members`, the competitions of the season at `/competitions`, the creation of a competition at `/competitions/new`, the games at `/games`, `/games/replay`, `/games/consult` and `/games/enter`. |
-| `src/app/app.config.ts` | Provides the router and wires `Clubs`, `Communes`, `Competitions`, `Games`, `Members`, `OpeningHours` and `Towns` to their HTTP adapters. |
+| `src/app/app.routes.ts` | The clubs of a committee at `/`, the creation of a club at `/clubs/new`, the opening hours of a club at `/clubs/<id>/opening-hours`, the members of a club at `/clubs/<id>/members`, the prospects of a club at `/clubs/<id>/prospects`, the competitions of the season at `/competitions`, the creation of a competition at `/competitions/new`, the games at `/games`, `/games/replay`, `/games/consult` and `/games/enter`. |
+| `src/app/app.config.ts` | Provides the router and wires `Clubs`, `Communes`, `Competitions`, `Games`, `Members`, `OpeningHours`, `Prospects` and `Towns` to their HTTP adapters. |
 
 As in the back-end, each slice has its own folder named after its use case (`create-club`);
 the ports and their HTTP adapters are shared by the slices of a bounded context (`club-management`,

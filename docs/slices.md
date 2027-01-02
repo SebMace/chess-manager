@@ -384,6 +384,16 @@ Une seule page d'écran, `/clubs/:id/prospects`, porte les deux slices, comme po
 - **À décider avant toute donnée réelle** : la durée de conservation et le cas des mineurs
   (`docs/registre-des-traitements.md`).
 
+### Amélioration technique : vérifier l'adresse exacte des adaptateurs HTTP (à venir)
+
+Constat du 2 janvier 2027 : quand l'adresse d'une requête vient d'un état du fournisseur
+(`fromProviderState`), le test de contrat reste vert même si l'adaptateur appelle une mauvaise adresse.
+`HttpProspects` a ainsi appelé `/members` au lieu de `/prospects` sans que le contrat le voie ; seul le
+test de l'écran l'a montré.
+
+Règle proposée par l'architecte : un adaptateur dont l'adresse vient d'un état du fournisseur a aussi un
+test qui vérifie son adresse exacte. À appliquer aux adaptateurs existants concernés.
+
 ### Leçon YAGNI : l'aide à la saisie des adresses
 
 L'aide à la saisie des adresses et son durcissement sont gardés tels quels. Le principe YAGNI
