@@ -1,0 +1,73 @@
+# 52. L'architecte coordonne les agents
+
+Date : 2027-01-02
+
+## Statut
+
+Proposée. Précise [0039](0039-un-agent-par-bounded-context.md), sans la remplacer.
+
+## Contexte
+
+L'ADR 0039 donne un agent à chaque bounded context. L'agent `architecte` n'y intervient qu'à la
+demande, ou avant la fusion d'une pull request à risque : un agent peut donc livrer sans que personne
+ait vérifié ses frontières. Le Product Owner veut que les agents passent systématiquement par
+l'architecte, et que celui-ci les coordonne.
+
+Aucun événement métier n'existe encore dans le code (voir la
+[context map](../domaine/context-map.md)). Le premier posera la question de sa portée : reste-t-il
+dans son contexte, ou en informe-t-il un autre ?
+
+## Décision
+
+**Tout chantier d'un agent passe deux fois par l'architecte**, slice, évolution ou correction.
+
+1. **Cadrage, avant le premier test RED.** L'architecte désigne l'agent et le bounded context, le
+   périmètre, les contrats et composants partagés touchés, les numéros de migration et d'ADR, et
+   l'ordre de fusion avec les chantiers en cours.
+2. **Verdict, avant la fusion.** Il compare la pull request au cadrage : conforme, à corriger, ou
+   décision à prendre. L'agent corrige, puis redemande un verdict.
+
+Le cadrage et le verdict sont proportionnés au chantier : quelques lignes suffisent à une petite
+correction. Ils sont écrits dans la pull request.
+
+**Ses critères** sont le DDD (`AGENTS.md` §9), le TDD (§5) et l'architecture hexagonale (§11).
+
+**Il coordonne les agents.** Un agent qui a besoin d'un autre contexte, d'un contrat ou d'un
+composant partagé s'adresse à l'architecte, qui dit quel agent fait quoi et dans quel ordre. La règle
+d'une pull request à la fois (§18.1) est conservée.
+
+**Il juge la portée de chaque Domain Event**, au cadrage :
+
+| Question | Événement interne | Événement d'intégration |
+|---|---|---|
+| Qui réagit ? | seulement son propre contexte | au moins un autre contexte, pour un cas d'usage réel |
+| Que contient-il ? | les types du domaine | un contrat minimal, sans aucun type du domaine émetteur |
+| Qui peut en dépendre ? | le contexte émetteur seul | l'adaptateur anticorruption du contexte qui le reçoit |
+| Peut-il changer ? | librement | avec l'accord de l'architecte, comme tout contrat |
+
+- Un événement est **interne par défaut**. Il ne franchit jamais la frontière tel quel : l'émetteur
+  le traduit en événement d'intégration.
+- Si l'autre contexte a seulement besoin de lire une donnée, un port de lecture suffit, sans
+  événement.
+- Un événement d'intégration s'inscrit dans la context map. Il n'impose ni Kafka ni Event Sourcing.
+
+**Le Product Owner décide.** L'architecte reste en lecture seule : il ne code pas, ne fusionne pas et
+ne tranche aucune décision structurante (§3.2). Il ne bloque que pour un défaut de correction ou de
+sécurité, ou une frontière franchie.
+
+## Conséquences
+
+- `AGENTS.md` (§3.2) interdit de déléguer à un autre agent sans demande explicite. Il recevra une
+  exception permanente, limitée au cadrage et au verdict de l'architecte.
+- Les fiches des agents et le modèle de pull request sont à mettre à jour.
+- Chaque chantier coûte deux passages de plus, même petit.
+- Rien ne force techniquement ces passages : le modèle de pull request les rend visibles, et
+  ArchUnit ne vérifie que les dépendances.
+
+## Options écartées
+
+- **L'architecte à la demande** (situation actuelle) : un oubli suffit pour qu'un écart passe.
+- **L'architecte lance lui-même les agents** : le Product Owner suivrait moins bien les étapes RED et
+  GREEN, motif déjà retenu par l'ADR 0039.
+- **L'architecte modifie le code** : il relirait son propre travail.
+- **Tout Domain Event visible des autres contextes** : le modèle interne deviendrait un contrat.
