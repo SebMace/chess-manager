@@ -754,12 +754,8 @@ changes, and a withdrawn person still comes in.
 docker compose -f deploy/compose.yaml restart proxy
 ```
 
-To update the application and the images it is built from, on an installed server:
-
-```bash
-git pull
-sudo deploy/install.sh DOMAIN NAME
-```
+To install a new version, identified by a Git tag, or to go back to the previous one, follow
+[docs/mettre-a-jour.md](docs/mettre-a-jour.md) (in French).
 
 Never add `--volumes` to `down`: it deletes the database.
 
