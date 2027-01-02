@@ -176,6 +176,11 @@ class FrontEndContractTests {
         return Map.of("clubId", aClubOfTheCommittee45("Échecs de Châlette", "G45302").clubId().toString());
     }
 
+    @State("the club G45303 is managed by the application")
+    Map<String, Object> theClubG45303IsManagedByTheApplication() {
+        return Map.of("clubId", aClubOfTheCommittee45("Échiquier de Pannes", "G45303").clubId().toString());
+    }
+
     @State("the competition Nationale 4 of the Centre-Val de Loire league is created for the current season")
     void theCompetitionNationale4OfTheCentreValDeLoireLeagueIsCreatedForTheCurrentSeason() {
         createCompetition.createCompetition("Nationale 4", new League("Centre-Val de Loire"), 6);

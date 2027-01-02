@@ -57,4 +57,25 @@ public abstract class PersonRepositoryContract {
 
         assertEquals(Optional.of(FideTitle.MF), found.fideTitle());
     }
+
+    @Test
+    void should_find_the_email_of_a_person_who_gave_one() {
+        PersonRepository people = people();
+        PersonId id = new PersonId(new UUID(0, 4));
+        people.save(new Person(id, "Camille", "Martin", "camille@example.org"));
+
+        Person found = people.find(id).orElseThrow();
+
+        assertEquals(Optional.of("camille@example.org"), found.email());
+        assertEquals(Optional.empty(), found.ffeId());
+    }
+
+    @Test
+    void should_find_a_person_who_gave_no_email() {
+        PersonRepository people = people();
+        PersonId id = new PersonId(new UUID(0, 5));
+        people.save(new Person(id, "Alex", "Durand"));
+
+        assertEquals(Optional.empty(), people.find(id).orElseThrow().email());
+    }
 }

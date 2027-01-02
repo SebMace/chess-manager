@@ -45,11 +45,11 @@ celle de la salle de jeu ?
 | Rubrique | Contenu |
 |---|---|
 | Finalité | Suivre les personnes en relation avec un club : prospects, membres licenciés, partenaires. |
-| Slices | *Register a new member*, *Consult the members of a club* ; *Record a person*, *Update a person*, *Register a prospect*, *Register a license*, *Register a partnership*, *Recognize an external player* (ces six cas d'usage n'existent qu'avec des fakes en mémoire) |
+| Slices | *Register a new member*, *Consult the members of a club*, *Register a prospect* ; *Record a person*, *Update a person*, *Register a license*, *Register a partnership*, *Recognize an external player* (ces cinq cas d'usage n'existent qu'avec des fakes en mémoire) |
 | Personnes concernées | Prospects, membres, partenaires ; probablement des mineurs. |
 | Données | Prénom, nom, adresse électronique (facultative), identifiant FIDE, classement Elo et classement précédent, statut dans le club (prospect, membre, partenaire), identifiant FFE personnel, licence FFE par saison (type A ou B). |
-| Stockage | PostgreSQL : tables `person`, `club_relationship` et `club_relationship_license`. Seules y sont écrites les données d'un membre inscrit par *Register a new member* : prénom, nom, identifiant FFE personnel, classement Elo (facultatif), titre FIDE (facultatif), club, type de licence par saison. Courriel et identifiant FIDE ne sont pas stockés. Les autres cas d'usage n'existent qu'avec des fakes en mémoire. |
-| Destinataires | La personne qui a conservé la partie, et elle seule, par l'application ; qui administre le serveur peut lire toute la base. Le propriétaire peut télécharger le PGN sur son ordinateur. |
+| Stockage | PostgreSQL : tables `person`, `club_relationship` et `club_relationship_license`. Seules y sont écrites les données d'un membre inscrit par *Register a new member* : prénom, nom, identifiant FFE personnel, classement Elo (facultatif), titre FIDE (facultatif), club, type de licence par saison ; et celles d'un prospect inscrit par *Register a prospect* : prénom, nom, courriel (facultatif), club. L'identifiant FIDE n'est pas stocké. Les autres cas d'usage n'existent qu'avec des fakes en mémoire. |
+| Destinataires | Toute personne connectée qui ouvre la page du club, là où les clubs sont ouverts : l'application n'a pas encore de rôles. Ils restent fermés dans l'application déployée (ADR 0053). Qui administre le serveur peut lire toute la base. |
 | Base légale | À décider. Hypothèse : exécution du contrat d'adhésion pour un membre ; intérêt légitime ou consentement pour un prospect. |
 | Durée de conservation | À décider, en particulier pour un prospect qui ne prend jamais de licence et pour un membre qui quitte le club. |
 | Transferts hors UE | Aucun. |

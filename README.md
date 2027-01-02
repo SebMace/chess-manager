@@ -415,12 +415,13 @@ The use cases of Club Management depend on core-owned ports: `PersonRepository`,
 `DeliveryTowns`. PostgreSQL implements the first five; `Communes` and `DeliveryTowns` are read from
 the INSEE and La Poste files. `PersonRepository` and `ClubRelationshipRepository` run the same
 contract tests as their in-memory fakes (`PersonRepositoryContract` and
-`ClubRelationshipRepositoryContract`). For these two, only what registering a member needs is
+`ClubRelationshipRepositoryContract`). For these two, only what registering a member or a prospect needs is
 implemented for PostgreSQL:
 
-- `JdbcPersonRepository` stores the names, the FFE identifier, the rating and the FIDE title of a
-  person; email and FIDE identifier are not stored yet, and a `Person` that carries them loses them
-  silently;
+- `JdbcPersonRepository` stores the names, the email, the FFE identifier, the rating and the FIDE title
+  of a person. The FIDE identifier is not stored yet, and a `Person` that carries one loses it
+  silently. So does a licensed person with an email when they are read back: no use case gives them
+  one yet, the first license of a prospect will;
 - `JdbcClubRelationshipRepository` saves and finds a relationship; `findByPerson` and `delete` throw
   `UnsupportedOperationException`, because no use case wired to PostgreSQL calls them;
 - `save` is a plain `INSERT`: unlike the fakes, saving the same person or relationship twice fails.

@@ -22,7 +22,7 @@ public class JdbcPersonRepository implements PersonRepository {
 
     @Override
     public Optional<Person> find(PersonId personId) {
-        return jdbc.sql("SELECT id, first_name, last_name, ffe_id, elo, fide_title FROM person WHERE id = :id")
+        return jdbc.sql("SELECT id, first_name, last_name, email, ffe_id, elo, fide_title FROM person WHERE id = :id")
                 .param("id", personId.personId())
                 .query(JdbcPersonRepository::person)
                 .optional();
@@ -31,11 +31,12 @@ public class JdbcPersonRepository implements PersonRepository {
     @Override
     public void save(Person person) {
         jdbc.sql("""
-                        INSERT INTO person (id, first_name, last_name, ffe_id, elo, fide_title)
-                        VALUES (:id, :firstName, :lastName, :ffeId, :elo, :fideTitle)""")
+                        INSERT INTO person (id, first_name, last_name, email, ffe_id, elo, fide_title)
+                        VALUES (:id, :firstName, :lastName, :email, :ffeId, :elo, :fideTitle)""")
                 .param("id", person.id().personId())
                 .param("firstName", person.firstName())
                 .param("lastName", person.lastName())
+                .param("email", person.email().orElse(null))
                 .param("ffeId", person.ffeId().map(FfeId::value).orElse(null))
                 .param("elo", Optional.ofNullable(person.eloRating()).map(EloRating::rating).orElse(null))
                 .param("fideTitle", person.fideTitle().map(FideTitle::name).orElse(null))
@@ -47,7 +48,8 @@ public class JdbcPersonRepository implements PersonRepository {
         String ffeId = row.getString("ffe_id");
         Optional<EloRating> elo = Optional.ofNullable(row.getObject("elo", Integer.class)).map(EloRating::new);
         if (ffeId == null) {
-            Person person = new Person(id, row.getString("first_name"), row.getString("last_name"));
+            Person person = new Person(id, row.getString("first_name"), row.getString("last_name"),
+                    row.getString("email"));
             elo.ifPresent(person::giveEloRating);
             return person;
         }

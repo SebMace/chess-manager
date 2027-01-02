@@ -1968,6 +1968,53 @@
       "type": "Synchronous/HTTP"
     },
     {
+      "description": "the registration of a prospect of a club",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "the club G45303 is managed by the application"
+        }
+      ],
+      "request": {
+        "body": {
+          "content": {
+            "email": "camille@example.org",
+            "firstName": "Camille",
+            "lastName": "Martin"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "generators": {
+          "path": {
+            "expression": "/api/clubs/${clubId}/prospects",
+            "type": "ProviderState"
+          }
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "path": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type"
+              }
+            ]
+          }
+        },
+        "method": "POST",
+        "path": "/api/clubs/3d9a4e1c-6b2f-4f7a-8c15-0e7b9a2d4f68/prospects"
+      },
+      "response": {
+        "status": 201
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
       "description": "the replay of a game",
       "pending": false,
       "request": {

@@ -115,6 +115,6 @@ public class ClubManagementDriver {
     public ClubId clubId(String club) { return club == null ? null : clubs.get(club).id(); }
 
     private RegisterProspect registerProspect() {
-        return new RegisterProspect(people, relationships, season, () -> new PersonId(PERSON_UUID));
+        return new RegisterProspect(people, relationships, clubRepository, season, () -> new PersonId(PERSON_UUID));
     }
 }

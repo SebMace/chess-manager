@@ -39,9 +39,9 @@ public class CreateClubSteps {
             "Montargis", InMemoryCommunes.MONTARGIS.code(),
             "Saint-Pryvé-Saint-Mesmin", InMemoryCommunes.SAINT_PRYVE_SAINT_MESMIN.code(),
             "Olivet (Mayenne)", InMemoryCommunes.OLIVET_IN_MAYENNE.code());
-    private final InMemoryClubRepository clubs = new InMemoryClubRepository();
+    private final InMemoryClubRepository clubs;
     private final InMemoryCommunes communes = new InMemoryCommunes();
-    private final CreateClub createClub = new CreateClub(clubs, communes, this::nextClubId);
+    private final CreateClub createClub;
     private long createdClubCount;
     private final CreatedClubs createdClubs;
     private final Map<String, CommitteeCode> committees = new HashMap<>();
@@ -49,8 +49,11 @@ public class CreateClubSteps {
     private List<Commune> offeredCommunes = List.of();
     private List<ClubOfCommittee> consultedClubs = List.of();
 
-    public CreateClubSteps(CreatedClubs createdClubs) {
+    /** PicoContainer gives the same clubs to the steps of the other slices of the scenario. */
+    public CreateClubSteps(CreatedClubs createdClubs, InMemoryClubRepository clubs) {
         this.createdClubs = createdClubs;
+        this.clubs = clubs;
+        this.createClub = new CreateClub(clubs, communes, this::nextClubId);
     }
 
     @Given("{string} is a departmental committee of the FFE")
