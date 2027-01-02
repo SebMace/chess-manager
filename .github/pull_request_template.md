@@ -2,6 +2,11 @@
 
 <!-- Le comportement livré, en langage métier. -->
 
+## Passage par l'architecte (ADR 0052)
+
+- Cadrage (contexte, périmètre, contrats, numéros réservés) :
+- Verdict (conforme, à corriger, ou décision à prendre) :
+
 ## Vérifications
 
 - [ ] RED constaté, puis GREEN

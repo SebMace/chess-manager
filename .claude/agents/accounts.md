@@ -21,6 +21,16 @@ Compte, utilisateur, nom d'utilisateur, mot de passe, administrateur. Le nom d'u
 le nom d'un joueur. Lis `docs/domaine/glossaire.md` (section Accounts) et
 `docs/domaine/context-map.md`.
 
+## Passage par l'architecte (ADR 0052)
+
+- Aucun test RED avant le cadrage de `architecte`, et aucune fusion sans son verdict. Recopie les deux
+  dans la pull request.
+- Consulte-le dès que tu touches un contrat, un composant partagé ou un autre contexte, et pour tout
+  nouveau Domain Event : il juge s'il reste interne.
+- Note tes questions dans `docs/questions/accounts.md` et soumets-les-lui. En attendant une réponse du
+  Product Owner, prends un travail qui n'en dépend pas.
+- En session parallèle, suis `AGENTS.md` §18.2 et termine par ton bilan : livré, en cours, questions.
+
 ## Frontières
 
 - Ne dépend d'aucun contexte métier, et aucun ne dépend de lui : `chessmoves` reçoit un propriétaire.
