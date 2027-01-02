@@ -82,7 +82,10 @@ root=http://127.0.0.1:18080
 [ "$(status "$root/elsewhere")" = 404 ] || fail "another path of the site is served"
 
 [ "$(signed_in "$site/api/games")" = "[]" ] || fail "a new database holds games"
-[ "$(signed_in "$site/api/clubs?committee=45")" = "[]" ] || fail "demonstration clubs are there"
+for route in "clubs?committee=45" competitions; do
+    [ "$(status --user "$user:$password" --cookie "$jar" "$site/api/$route")" = 403 ] ||
+        fail "clubs or competitions are open"
+done
 signed_in --header 'Content-Type: application/json' \
     --data '{"moves":[],"from":"e2","to":"e4","promotion":"NONE"}' "$site/api/games/moves" |
     grep -q '"san":"e4"' || fail "a move cannot be entered"

@@ -119,10 +119,12 @@ Depuis le 26 décembre 2026, la priorité a été de lire et d'écrire des parti
 Le MVP ne dépend d'aucun club, de la FFE ni de Lichess. La vie des clubs reste la vision à long
 terme.
 
-### Mise en ligne (suspendue)
+### Mise en ligne (reprise)
 
-Suspendue depuis le 1er janvier 2027 (ADR 0046). Le travail est conservé : l'application est emballée
-pour un serveur, vérifiée en CI, et le guide est dans `docs/mise-en-ligne.md`.
+Suspendue le 1er janvier 2027 (ADR 0046), reprise le 2 janvier (ADR 0050). L'application est emballée
+pour un serveur, vérifiée en CI, et le guide est dans `docs/mise-en-ligne.md`. Ordre : fermer les
+clubs et compétitions (étape 12a), freiner les essais de connexion (étape 12), puis mettre en ligne
+(étape 9).
 
 | # | Étape | Démontre | État |
 |---|---|---|---|
@@ -134,10 +136,11 @@ pour un serveur, vérifiée en CI, et le guide est dans `docs/mise-en-ligne.md`.
 | 7 | Limiter l'application locale à l'ordinateur lui-même | rien d'ouvert au réseau local | livrée |
 | 8 | Servir Chess Manager sur `chess.sebastienmace.fr`, avec son ADR | `sebastienmace.fr` reste libre pour le blog | livrée (ADR 0044) |
 | 8b | Installer le serveur en une commande, avec le guide `docs/mise-en-ligne.md` | un serveur neuf sert l'application en HTTPS | livrée |
-| 9 | Mettre en ligne, avec l'accord du porteur du projet | une partie saisie à distance | suspendue |
+| 9 | Mettre en ligne, avec l'accord du porteur du projet | une partie saisie à distance | à faire |
 | 10 | Utilisateurs et propriété des parties | chacun retrouve ses parties | devenue la priorité, voir plus haut |
 | 11 | Déployer depuis GitHub Actions vers le serveur | une mise en production validée à la main, et réversible | suspendue |
-| 12 | Protéger la connexion contre les essais répétés, avec l'étape 10 | des essais répétés sont freinés | suspendue, obligatoire avant la mise en ligne |
+| 12a | Fermer les clubs et compétitions dans l'application déployée | en ligne, seules les parties sont proposées | livrée |
+| 12 | Protéger la connexion contre les essais répétés | des essais répétés sont freinés | prochaine, obligatoire avant la mise en ligne |
 
 Pour l'étape 11 : lancement validé à la main depuis `main`, secrets réservés à l'environnement de
 production, sauvegarde avant chaque déploiement, retour à la version précédente. Flyway ne défait pas

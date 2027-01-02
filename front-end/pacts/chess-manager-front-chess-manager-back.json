@@ -510,6 +510,42 @@
       "type": "Synchronous/HTTP"
     },
     {
+      "description": "a question about what is open",
+      "pending": false,
+      "request": {
+        "method": "GET",
+        "path": "/api/features"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "clubsAndCompetitions": true
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.clubsAndCompetitions": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
       "description": "a request for the clubs of a committee",
       "pending": false,
       "providerStates": [

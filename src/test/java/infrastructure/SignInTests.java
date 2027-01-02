@@ -35,6 +35,11 @@ class SignInTests {
     @Autowired
     private CreateAccount createAccount;
 
+    @Test
+    void clubs_and_competitions_are_open_unless_the_installation_closes_them() {
+        assertEquals("{\"clubsAndCompetitions\":true}", new ApiClient(port).get("/api/features").body());
+    }
+
     private String password;
 
     @BeforeAll

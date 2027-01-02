@@ -7,6 +7,8 @@ import { endedSession } from './accounts/http/ended-session';
 import { HttpSessions } from './accounts/http/http-sessions';
 import { Sessions } from './accounts/ports/sessions';
 import { Games } from './chess-moves/ports/games';
+import { Features } from './features/ports/features';
+import { HttpFeatures } from './features/http/http-features';
 import { HttpGames } from './chess-moves/http/http-games';
 import { Clubs } from './club-management/ports/clubs';
 import { HttpClubs } from './club-management/http/http-clubs';
@@ -28,6 +30,7 @@ export const appConfig: ApplicationConfig = {
     provideHttpClient(withInterceptors([endedSession])),
     { provide: Sessions, useClass: HttpSessions },
     { provide: MAT_FORM_FIELD_DEFAULT_OPTIONS, useValue: { subscriptSizing: 'dynamic' } },
+    { provide: Features, useClass: HttpFeatures },
     { provide: Games, useClass: HttpGames },
     { provide: Clubs, useClass: HttpClubs },
     { provide: Communes, useClass: HttpCommunes },

@@ -3,7 +3,7 @@
   <h1><span aria-hidden="true">♞</span> Chess Manager</h1>
   @if (username) {
     <nav aria-label="Navigation principale">
-      @for (link of links; track link.path) {
+      @for (link of links(); track link.path) {
         <a matButton [routerLink]="link.path" routerLinkActive="current" [routerLinkActiveOptions]="{ exact: true }"
           ariaCurrentWhenActive="page">{{ link.name }}</a>
       }

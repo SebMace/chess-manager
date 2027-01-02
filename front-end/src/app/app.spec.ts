@@ -3,12 +3,21 @@ import { Router } from '@angular/router';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { App } from './app';
 import { appConfig } from './app.config';
+import { of } from 'rxjs';
+import { Features } from './features/ports/features';
 
 describe('App', () => {
+  let clubsOpen: boolean;
+
   beforeEach(async () => {
+    clubsOpen = true;
     await TestBed.configureTestingModule({
       imports: [App],
-      providers: [...appConfig.providers, provideHttpClientTesting()],
+      providers: [
+        ...appConfig.providers,
+        provideHttpClientTesting(),
+        { provide: Features, useValue: { clubsAndCompetitions: () => of(clubsOpen) } },
+      ],
     })
       .compileComponents();
   });
@@ -90,6 +99,17 @@ describe('App', () => {
 
     expect(labels(page)).toEqual(["Nom d'utilisateur", 'Mot de passe']);
   });
+
+  it.each(['/', '/clubs/new', '/clubs/club-1/members', '/competitions', '/competitions/new'])(
+    'offers only the games where clubs and competitions are closed, and leads there from %s', async (address) => {
+      clubsOpen = false;
+
+      const page = (await openApplication(address)).nativeElement as HTMLElement;
+
+      expect(Array.from(page.querySelectorAll('nav a'), (link) => link.textContent?.trim()))
+        .toEqual(['Rejouer une partie', 'Saisir une partie', 'Mes parties']);
+      expect(TestBed.inject(Router).url).toBe('/games');
+    });
 
   it('should create the app', () => {
     const fixture = TestBed.createComponent(App);
