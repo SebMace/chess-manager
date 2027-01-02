@@ -322,15 +322,8 @@ sudo rm ~/chess-manager/deploy/chess-manager-before-attaching-*.dump
 ## Mettre à jour plus tard
 
 Les correctifs du système s'installent seuls. Quand le fichier `/var/run/reboot-required` existe,
-redémarrez avec `sudo reboot` : l'application repart seule. Pour mettre à jour l'application et les
-images dont elle est construite :
+redémarrez avec `sudo reboot` : l'application repart seule.
 
-```bash
-sudo ~/chess-manager/deploy/backup.sh
-```
-
-```bash
-cd ~/chess-manager && git pull && sudo deploy/install.sh chess.sebastienmace.fr seb
-```
+Pour installer une nouvelle version de l'application, suivez [mettre-a-jour.md](mettre-a-jour.md).
 
 Chaque semaine, regardez le bucket : le dernier fichier a au plus un jour.
