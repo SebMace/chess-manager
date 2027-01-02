@@ -140,7 +140,7 @@ clubs et compétitions (étape 12a), freiner les essais de connexion (étape 12)
 | 10 | Utilisateurs et propriété des parties | chacun retrouve ses parties | devenue la priorité, voir plus haut |
 | 11 | Déployer depuis GitHub Actions vers le serveur | une mise en production validée à la main, et réversible | suspendue |
 | 12a | Fermer les clubs et compétitions dans l'application déployée | en ligne, seules les parties sont proposées | livrée |
-| 12 | Protéger la connexion contre les essais répétés | des essais répétés sont freinés | prochaine, obligatoire avant la mise en ligne |
+| 12 | Protéger la connexion contre les essais répétés | des essais répétés sont freinés | livrée (ADR 0051) |
 
 Pour l'étape 11 : lancement validé à la main depuis `main`, secrets réservés à l'environnement de
 production, sauvegarde avant chaque déploiement, retour à la version précédente. Flyway ne défait pas

@@ -76,6 +76,13 @@ signed_in "$site/api/games" | grep -q 'Orpheline' || fail "the attached game is 
 [ -n "$(find "$work" -name '*-before-attaching-*.dump' -perm 600)" ] || fail "the database is not exported first"
 in_database "DELETE FROM game" >/dev/null
 
+# Guessing is slowed down, whatever address the visitor claims to come from.
+guess="$work/guess"
+for attempt in 1 2 3 4 5 6; do
+    answer=$(sign_in "$site" "$guess" intrus wrong --user "$user:$password" --header "X-Forwarded-For: 203.0.113.$attempt")
+done
+[ "$answer" = 429 ] || fail "repeated sign-in attempts are not slowed down"
+
 root=http://127.0.0.1:18080
 [ "$(status --write-out '%{http_code} %header{location}' "$root/")" = "308 $BASE_PATH/" ] ||
     fail "the root of the site does not lead to the application"

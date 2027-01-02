@@ -1,5 +1,7 @@
 package infrastructure;
 
+import accounts.signin.SignInAttempts;
+import accounts.signin.security.SlowedSignIns;
 import jakarta.servlet.DispatcherType;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
@@ -11,6 +13,7 @@ import org.springframework.security.config.annotation.web.configurers.AbstractHt
 import org.springframework.security.config.annotation.web.configurers.CsrfConfigurer;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.security.web.authentication.logout.HttpStatusReturningLogoutSuccessHandler;
 
 /**
@@ -26,7 +29,8 @@ class SecurityConfiguration {
 
     @Bean
     SecurityFilterChain api(HttpSecurity http,
-            @Value("${chess-manager.clubs-and-competitions:true}") boolean clubsAndCompetitions) {
+            @Value("${chess-manager.clubs-and-competitions:true}") boolean clubsAndCompetitions,
+            SignInAttempts attempts) {
         return http
                 .authorizeHttpRequests(requests -> {
                     // The answer to a refused or invalid request is written by a second dispatch.
@@ -38,10 +42,13 @@ class SecurityConfiguration {
                     }
                     requests.anyRequest().authenticated();
                 })
+                .addFilterBefore(new SlowedSignIns(attempts, SIGN_IN), UsernamePasswordAuthenticationFilter.class)
                 .formLogin(form -> form
                         .loginPage(SIGN_IN)
-                        .successHandler((request, response, authentication) ->
-                                response.setStatus(HttpStatus.NO_CONTENT.value()))
+                        .successHandler((request, response, authentication) -> {
+                            attempts.succeeded(request.getParameter("username"), request.getRemoteAddr());
+                            response.setStatus(HttpStatus.NO_CONTENT.value());
+                        })
                         .failureHandler((request, response, refusal) ->
                                 response.setStatus(HttpStatus.UNAUTHORIZED.value())))
                 .logout(logout -> logout

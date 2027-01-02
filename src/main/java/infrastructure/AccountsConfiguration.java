@@ -7,11 +7,14 @@ import accounts.ports.Accounts;
 import accounts.renewpassword.RenewPassword;
 import accounts.security.DelegatingPasswordHasher;
 import accounts.security.RandomPasswords;
+import accounts.signin.SignInAttempts;
 import accounts.signin.rest.SessionController;
 import accounts.signin.security.AccountSignIns;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.jdbc.core.simple.JdbcClient;
+
+import java.time.Clock;
 
 @Configuration
 class AccountsConfiguration {
@@ -23,6 +26,11 @@ class AccountsConfiguration {
     @Bean
     AccountSignIns accountSignIns(Accounts accounts) {
         return new AccountSignIns(accounts);
+    }
+
+    @Bean
+    SignInAttempts signInAttempts() {
+        return new SignInAttempts(Clock.systemUTC());
     }
 
     @Bean

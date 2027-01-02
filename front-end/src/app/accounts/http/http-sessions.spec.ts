@@ -50,14 +50,29 @@ describe('HttpSessions', () => {
       .willRespondWith(204)
       .executeTest(async (mockServer) => {
         await expect(firstValueFrom(sessions(mockServer.url).signIn('alice', 'the password of alice')))
-          .resolves.toBe(true);
+          .resolves.toBe('accepted');
       }));
 
   it('tells that the username or the password is refused', () =>
     signingIn('a sign-in with a wrong password', 'wrong')
       .willRespondWith(401)
       .executeTest(async (mockServer) => {
-        await expect(firstValueFrom(sessions(mockServer.url).signIn('alice', 'wrong'))).resolves.toBe(false);
+        await expect(firstValueFrom(sessions(mockServer.url).signIn('alice', 'wrong'))).resolves.toBe('refused');
+      }));
+
+  it('tells that too many attempts have been made', () =>
+    frontEndContract
+      .addInteraction()
+      .given('too many wrong passwords have just been typed for the account bruno')
+      .uponReceiving('a sign-in after too many failed attempts')
+      .withRequest('POST', '/api/login', (request) =>
+        request
+          .body(FORM, Buffer.from('username=bruno&password=wrong'))
+          .matchingRules({ body: ['username', 'password'].map(
+            (field) => ({ path: `$.${field}`, rules: [MatchersV3.equal(field)] })) }))
+      .willRespondWith(429)
+      .executeTest(async (mockServer) => {
+        await expect(firstValueFrom(sessions(mockServer.url).signIn('bruno', 'wrong'))).resolves.toBe('too-many');
       }));
 
   it('signs out', () =>

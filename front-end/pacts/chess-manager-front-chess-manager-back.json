@@ -1177,6 +1177,62 @@
       "type": "Synchronous/HTTP"
     },
     {
+      "description": "a sign-in after too many failed attempts",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "too many wrong passwords have just been typed for the account bruno"
+        }
+      ],
+      "request": {
+        "body": {
+          "content": "username=bruno&password=wrong",
+          "contentType": "application/x-www-form-urlencoded;charset=utf-8",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/x-www-form-urlencoded;charset=UTF-8"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "contentType",
+                  "value": "application/x-www-form-urlencoded;charset=UTF-8"
+                }
+              ]
+            },
+            "$.password": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "equality"
+                }
+              ]
+            },
+            "$.username": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "equality"
+                }
+              ]
+            }
+          }
+        },
+        "method": "POST",
+        "path": "/api/login"
+      },
+      "response": {
+        "status": 429
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
       "description": "a sign-in with a wrong password",
       "pending": false,
       "providerStates": [
