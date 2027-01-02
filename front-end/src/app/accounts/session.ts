@@ -16,7 +16,8 @@ export class Session {
   }
 
   signOut(): void {
-    this.sessions.signOut().subscribe(() => this.ended());
+    // Loading again also brings a new CSRF token, which the next sign-in sends back.
+    this.sessions.signOut().subscribe(() => this.load());
   }
 
   ended(): void {

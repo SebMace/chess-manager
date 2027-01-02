@@ -71,6 +71,8 @@ describe('App', () => {
     TestBed.inject(HttpTestingController)
       .expectOne({ method: 'POST', url: 'api/logout' })
       .flush(null, { status: 204, statusText: 'No Content' });
+    // Signing out drops the CSRF token: asking who is signed in brings the one the next sign-in needs.
+    answerWhoIsSignedIn(null);
     await fixture.whenStable();
 
     expect(labels(page)).toEqual(["Nom d'utilisateur", 'Mot de passe']);
