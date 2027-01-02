@@ -22,6 +22,18 @@ class ArchitectureTests {
     private static final String CHESSLIB = "com.github.bhlangonijr..";
     private static final String CHESS_MOVES_PERSISTENCE_ADAPTER = "chessmoves.persistence..";
 
+    private static final String ACCOUNTS_PERSISTENCE_ADAPTER = "accounts.persistence..";
+    private static final String ACCOUNTS_SECURITY_ADAPTER = "accounts.security..";
+    private static final String SPRING_SECURITY = "org.springframework.security..";
+
+    private static final JavaClasses ACCOUNTS = new ClassFileImporter()
+            .withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)
+            .importPackages("accounts");
+
+    private static final JavaClasses PRODUCTION = new ClassFileImporter()
+            .withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)
+            .importPackages("accounts", "chessmoves", "clubmanagement", "competition", "infrastructure");
+
     private static final JavaClasses CLUB_MANAGEMENT = new ClassFileImporter()
             .withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)
             .importPackages("clubmanagement");
@@ -167,5 +179,56 @@ class ArchitectureTests {
                 .should().dependOnClassesThat().resideInAPackage("chessmoves..")
                 .because("the bounded contexts share the JVM, never their model")
                 .check(COMPETITION);
+    }
+
+    @Test
+    void accounts_domain_should_not_depend_on_slices_ports_or_infrastructure() {
+        noClasses().that().resideInAPackage("accounts.domain..")
+                .should().dependOnClassesThat(
+                        resideInAnyPackage("accounts..", "infrastructure..")
+                                .and(resideOutsideOfPackage("accounts.domain..")))
+                .because("the domain must remain independent of the slices, their ports and the infrastructure")
+                .check(ACCOUNTS);
+    }
+
+    @Test
+    void accounts_core_should_not_depend_on_frameworks_or_adapters() {
+        noClasses().that().resideInAPackage("accounts..")
+                .and().resideOutsideOfPackages(ACCOUNTS_PERSISTENCE_ADAPTER, ACCOUNTS_SECURITY_ADAPTER)
+                .should().dependOnClassesThat()
+                .resideInAnyPackage("org.springframework..", "infrastructure..",
+                        ACCOUNTS_PERSISTENCE_ADAPTER, ACCOUNTS_SECURITY_ADAPTER)
+                .because("the hexagon's core must not know about Spring or about the adapters around it")
+                .check(ACCOUNTS);
+    }
+
+    @Test
+    void accounts_slices_should_not_depend_on_each_other() {
+        slices().matching("accounts.(*)..")
+                .should().notDependOnEachOther()
+                .ignoreDependency(alwaysTrue(), resideInAnyPackage("accounts.domain..", "accounts.ports.."))
+                .because("a slice relies only on the shared domain and ports, never on another slice")
+                .check(ACCOUNTS);
+    }
+
+    @Test
+    void accounts_and_the_business_contexts_should_not_depend_on_each_other() {
+        noClasses().that().resideInAPackage("accounts..")
+                .should().dependOnClassesThat()
+                .resideInAnyPackage("chessmoves..", "clubmanagement..", "competition..")
+                .because("who signs in is not part of any business model (ADR 0047)")
+                .check(PRODUCTION);
+        noClasses().that().resideInAnyPackage("chessmoves..", "clubmanagement..", "competition..")
+                .should().dependOnClassesThat().resideInAPackage("accounts..")
+                .because("the business contexts know an owner, never an account (ADR 0047)")
+                .check(PRODUCTION);
+    }
+
+    @Test
+    void only_accounts_and_infrastructure_should_know_spring_security() {
+        noClasses().that().resideOutsideOfPackages("accounts..", "infrastructure..")
+                .should().dependOnClassesThat().resideInAPackage(SPRING_SECURITY)
+                .because("authentication stays out of the business contexts (ADR 0047)")
+                .check(PRODUCTION);
     }
 }
