@@ -63,6 +63,10 @@ with_password "$site/chessboard/pieces/standard.svg" | grep -q '<svg' || fail "t
 [ "$(docker inspect --format '{{.HostConfig.NanoCpus}}' "$(compose ps -q proxy)")" = 1000000000 ] ||
     fail "the proxy is not limited to one core"
 
+# The administrator creates an account on the server, beside the application that is serving (ADR 0047).
+created=$(compose run --rm --no-deps -T backend --create-account=visitor) || fail "an account cannot be created"
+grep -q '^Password of visitor: ' <<<"$created" || fail "the password of the new account is not shown"
+
 for service in backend postgres; do
     docker ps --filter label=com.docker.compose.project=chess-manager-check \
         --filter "label=com.docker.compose.service=$service" --format '{{.Ports}}' |

@@ -4,16 +4,16 @@ import clubmanagement.createclub.CreateClub;
 import clubmanagement.registermember.RegisterNewMember;
 import competition.createcompetition.CreateCompetition;
 import competition.engageteam.EngageTeam;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnBooleanProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Profile;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
-/** The demonstration data belong to a back-end that serves: a command leaves the database as it is. */
+/** A command of the back-end turns the demonstration data off: it leaves the database as it is. */
 @Configuration
 @Profile("dev")
-@ConditionalOnWebApplication
+@ConditionalOnBooleanProperty(name = "chess-manager.demonstration-data", matchIfMissing = true)
 class DevelopmentConfiguration {
     @Bean
     DevelopmentData developmentData(JdbcClient jdbc, CreateClub createClub, RegisterNewMember registerNewMember,

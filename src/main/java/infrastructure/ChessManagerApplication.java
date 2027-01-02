@@ -30,7 +30,8 @@ public class ChessManagerApplication {
         SpringApplication application = new SpringApplication(ChessManagerApplication.class);
         application.setWebApplicationType(WebApplicationType.NONE);
         application.setBannerMode(Banner.Mode.OFF);
-        application.setDefaultProperties(Map.of("logging.level.root", "warn"));
+        application.setDefaultProperties(Map.of("logging.level.root", "warn",
+                "chess-manager.demonstration-data", "false"));
         try (ConfigurableApplicationContext context = application.run(args)) {
             return new CreateAccountCommand(context.getBean(CreateAccount.class), out, err).create(username);
         }

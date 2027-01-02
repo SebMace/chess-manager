@@ -81,6 +81,20 @@ possible sans authentification (ADR 0038). La première bêta privée partage te
 espace entre quelques testeurs (ADR 0042) ; une ouverture publique demande d'abord de sécuriser
 l'API.
 
+## Traitement 4 — Comptes des utilisateurs
+
+| Rubrique | Contenu |
+|---|---|
+| Finalité | Permettre à une personne invitée de se connecter (à venir : la connexion n'existe pas encore). |
+| Slices | *Create an account* |
+| Personnes concernées | Les personnes invitées par l'administrateur. |
+| Données | Identifiant interne, nom d'utilisateur (un pseudonyme demandé, sans courriel), mot de passe haché. Le mot de passe n'est jamais conservé ni journalisé. |
+| Stockage | PostgreSQL : table `account`. Le profil `dev` ne la vide pas. La sauvegarde de la base la contient. |
+| Destinataires | Aucun écran ni API ne les expose. Qui administre le serveur peut lire toute la base. |
+| Base légale | À décider. |
+| Durée de conservation | À décider. Rien ne supprime un compte : à la demande, l'administrateur le supprime dans la base. |
+| Transferts hors UE | Aucun. |
+
 ## Données qui ne sont pas des traitements de données personnelles
 
 - **Référentiel des communes (INSEE)** et **base officielle des codes postaux (La Poste)** :

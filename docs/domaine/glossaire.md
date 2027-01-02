@@ -142,8 +142,8 @@ Ne sont **pas** un joueur : le compte, le propriétaire, la personne prospect qu
 | Term | Français | Définition et règles | État |
 |---|---|---|---|
 | User | utilisateur | la personne qui se connecte | décidé |
-| User account | compte | nom d'utilisateur, mot de passe haché, identifiant stable ; créé à la main | décidé (ADR 0047) |
-| Username | nom d'utilisateur | sert à se connecter ; n'est pas le nom du joueur | à confirmer : pseudonyme ou courriel |
+| User account | compte | nom d'utilisateur, mot de passe haché, identifiant stable ; créé à la main ; `Account` dans le code | code |
+| Username | nom d'utilisateur | sert à se connecter ; n'est pas le nom du joueur ; lettres sans accent, chiffres, « . », « _ », « - », sans égard aux majuscules ; unique | code ; pseudonyme ou courriel à confirmer |
 | Player claim | « je suis ce joueur » | l'utilisateur désigne son joueur ; sans effet tant qu'il n'est pas validé | décidé (ADR 0048) |
 | Claim validation | validation | l'administrateur de l'application, et lui seul, valide ou refuse | décidé |
 | Linked player | joueur du compte | au plus un joueur par compte, un compte par joueur | à confirmer |

@@ -14,6 +14,7 @@ import java.util.Locale;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class CreateAccountTests {
@@ -36,7 +37,14 @@ class CreateAccountTests {
     void a_username_belongs_to_one_account_only() {
         createAccount.create(new Username("xavier"));
 
-        assertThrows(UsernameAlreadyTaken.class, () -> createAccount.create(new Username("Xavier")));
+        UsernameAlreadyTaken refusal =
+                assertThrows(UsernameAlreadyTaken.class, () -> createAccount.create(new Username("Xavier")));
+        assertEquals(new Username("xavier"), refusal.username());
+    }
+
+    @Test
+    void every_account_has_an_identity_of_its_own() {
+        assertNotEquals(AccountId.random(), AccountId.random());
     }
 
     @Test
