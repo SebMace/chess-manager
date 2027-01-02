@@ -1,5 +1,7 @@
 package acceptance.steps;
 
+import java.util.UUID;
+import chessmoves.domain.OwnerId;
 import chessmoves.addvariation.AddVariation;
 import chessmoves.chesslib.ChesslibPgnReader;
 import chessmoves.chesslib.ChesslibRules;
@@ -25,6 +27,8 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 public class AnnotationSteps {
+    private static final OwnerId PLAYER = new OwnerId(new UUID(0, 7));
+
     private final InMemoryKeptGames keptGames = new InMemoryKeptGames();
     private final KeepGame keepGame = new KeepGame(new ChesslibPgnReader(), new ChesslibRules(), keptGames);
     private final AddVariation addVariation = new AddVariation(new ChesslibPgnReader(), new ChesslibRules(), keptGames);
@@ -35,18 +39,18 @@ public class AnnotationSteps {
 
     @Given("the player has kept the game {string}")
     public void playerHasKept(String moves) {
-        kept = keepGame.keep(movesOf(moves), new Players("Alice Bernard", "Hugo Dubois"), GameResult.WHITE_WINS).id();
+        kept = keepGame.keep(PLAYER, movesOf(moves), new Players("Alice Bernard", "Hugo Dubois"), GameResult.WHITE_WINS).id();
     }
 
     @Given("the player has saved for later the game {string}")
     public void playerHasSavedForLater(String moves) {
-        kept = keepGame.keep(movesOf(moves), new Players("Alice Bernard", "Hugo Dubois"), GameResult.UNKNOWN).id();
+        kept = keepGame.keep(PLAYER, movesOf(moves), new Players("Alice Bernard", "Hugo Dubois"), GameResult.UNKNOWN).id();
     }
 
     @When("the player proposes {string} instead of {string}")
     public void playerProposes(String line, String playedMove) {
         try {
-            addVariation.propose(kept, halfMoveOf(playedMove), movesOf(line));
+            addVariation.propose(PLAYER, kept, halfMoveOf(playedMove), movesOf(line));
         } catch (GameStillInProgress refusal) {
             this.refusal = refusal;
         }
@@ -54,23 +58,23 @@ public class AnnotationSteps {
 
     @When("the player judges {string} as {string}")
     public void playerJudges(String playedMove, String judgement) {
-        judgeMove.judge(kept, halfMoveOf(playedMove), judgementNamed(judgement));
+        judgeMove.judge(PLAYER, kept, halfMoveOf(playedMove), judgementNamed(judgement));
     }
 
     @Then("{string} is judged {string}")
     public void moveIsJudged(String playedMove, String judgement) {
         assertEquals(judgementNamed(judgement),
-                judgeMove.judgementsOf(kept).orElseThrow().get(halfMoveOf(playedMove)));
+                judgeMove.judgementsOf(PLAYER, kept).orElseThrow().get(halfMoveOf(playedMove)));
     }
 
     @When("the player comments {string} with {string}")
     public void playerComments(String playedMove, String comment) {
-        commentMove.comment(kept, halfMoveOf(playedMove), comment);
+        commentMove.comment(PLAYER, kept, halfMoveOf(playedMove), comment);
     }
 
     @Then("the comment on {string} is {string}")
     public void commentOnMoveIs(String playedMove, String comment) {
-        assertEquals(comment, commentMove.commentsOf(kept).orElseThrow().get(halfMoveOf(playedMove)));
+        assertEquals(comment, commentMove.commentsOf(PLAYER, kept).orElseThrow().get(halfMoveOf(playedMove)));
     }
 
     @Then("the player is told to finish entering the game first")
@@ -80,7 +84,7 @@ public class AnnotationSteps {
 
     @Then("the kept game reads {string}")
     public void keptGameReads(String movetext) {
-        String pgn = keptGames.all().getFirst().pgn();
+        String pgn = keptGames.keptBy(PLAYER).getFirst().pgn();
         assertTrue(pgn.endsWith("\n\n" + movetext + "\n"), pgn);
     }
 

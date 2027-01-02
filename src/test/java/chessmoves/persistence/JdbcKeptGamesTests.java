@@ -1,5 +1,7 @@
 package chessmoves.persistence;
 
+import java.util.UUID;
+import chessmoves.domain.OwnerId;
 import chessmoves.domain.GameId;
 import chessmoves.ports.StoredGame;
 import org.flywaydb.core.Flyway;
@@ -18,6 +20,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 @Testcontainers
 class JdbcKeptGamesTests {
+    private static final OwnerId PLAYER = new OwnerId(new UUID(0, 7));
+
     @Container
     static final PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:18");
 
@@ -36,7 +40,7 @@ class JdbcKeptGamesTests {
         GameId id = GameId.random();
         String pgn = "[White \"Gaëlle\"]\n\n1. e4 *\n";
 
-        new JdbcKeptGames(jdbc).keep(id, pgn);
+        new JdbcKeptGames(jdbc).keep(PLAYER, id, pgn);
 
         assertEquals(pgn, jdbc.sql("SELECT pgn FROM game WHERE id = :id")
                 .param("id", id.value())
@@ -48,12 +52,12 @@ class JdbcKeptGamesTests {
     void reads_a_kept_game_and_writes_it_anew_under_the_same_identifier() {
         JdbcKeptGames keptGames = new JdbcKeptGames(jdbc);
         GameId id = GameId.random();
-        keptGames.keep(id, "1. e4 *");
+        keptGames.keep(PLAYER, id, "1. e4 *");
 
-        keptGames.rewrite(id, "1. e4 (1. d4) *");
+        keptGames.rewrite(PLAYER, id, "1. e4 (1. d4) *");
 
-        assertEquals(Optional.of("1. e4 (1. d4) *"), keptGames.pgnOf(id));
-        assertEquals(Optional.empty(), keptGames.pgnOf(GameId.random()));
+        assertEquals(Optional.of("1. e4 (1. d4) *"), keptGames.pgnOf(PLAYER, id));
+        assertEquals(Optional.empty(), keptGames.pgnOf(PLAYER, GameId.random()));
     }
 
     @Test
@@ -62,11 +66,11 @@ class JdbcKeptGamesTests {
         jdbc.sql("DELETE FROM game").update();
         GameId deleted = GameId.random();
         GameId remaining = GameId.random();
-        keptGames.keep(deleted, "deleted");
-        keptGames.keep(remaining, "remaining");
+        keptGames.keep(PLAYER, deleted, "deleted");
+        keptGames.keep(PLAYER, remaining, "remaining");
 
-        keptGames.delete(deleted);
+        keptGames.delete(PLAYER, deleted);
 
-        assertEquals(List.of(new StoredGame(remaining, "remaining")), keptGames.all());
+        assertEquals(List.of(new StoredGame(remaining, "remaining")), keptGames.keptBy(PLAYER));
     }
 }

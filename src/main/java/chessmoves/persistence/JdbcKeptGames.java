@@ -1,5 +1,6 @@
 package chessmoves.persistence;
 
+import chessmoves.domain.OwnerId;
 import chessmoves.domain.GameId;
 import chessmoves.ports.KeptGames;
 import chessmoves.ports.StoredGame;
@@ -17,7 +18,7 @@ public class JdbcKeptGames implements KeptGames {
     }
 
     @Override
-    public void keep(GameId id, String pgn) {
+    public void keep(OwnerId owner, GameId id, String pgn) {
         jdbc.sql("INSERT INTO game (id, pgn) VALUES (:id, :pgn)")
                 .param("id", id.value())
                 .param("pgn", pgn)
@@ -25,14 +26,14 @@ public class JdbcKeptGames implements KeptGames {
     }
 
     @Override
-    public List<StoredGame> all() {
+    public List<StoredGame> keptBy(OwnerId owner) {
         return jdbc.sql("SELECT id, pgn FROM game")
                 .query((row, index) -> new StoredGame(new GameId(row.getObject("id", UUID.class)), row.getString("pgn")))
                 .list();
     }
 
     @Override
-    public Optional<String> pgnOf(GameId id) {
+    public Optional<String> pgnOf(OwnerId owner, GameId id) {
         return jdbc.sql("SELECT pgn FROM game WHERE id = :id")
                 .param("id", id.value())
                 .query(String.class)
@@ -40,7 +41,7 @@ public class JdbcKeptGames implements KeptGames {
     }
 
     @Override
-    public void rewrite(GameId id, String pgn) {
+    public void rewrite(OwnerId owner, GameId id, String pgn) {
         jdbc.sql("UPDATE game SET pgn = :pgn WHERE id = :id")
                 .param("id", id.value())
                 .param("pgn", pgn)
@@ -48,7 +49,7 @@ public class JdbcKeptGames implements KeptGames {
     }
 
     @Override
-    public void delete(GameId id) {
+    public void delete(OwnerId owner, GameId id) {
         jdbc.sql("DELETE FROM game WHERE id = :id")
                 .param("id", id.value())
                 .update();

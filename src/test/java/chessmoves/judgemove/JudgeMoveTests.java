@@ -1,5 +1,7 @@
 package chessmoves.judgemove;
 
+import java.util.UUID;
+import chessmoves.domain.OwnerId;
 import chessmoves.chesslib.ChesslibPgnReader;
 import chessmoves.chesslib.ChesslibRules;
 import chessmoves.domain.GameId;
@@ -23,6 +25,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class JudgeMoveTests {
+    private static final OwnerId PLAYER = new OwnerId(new UUID(0, 7));
+
     private final InMemoryKeptGames keptGames = new InMemoryKeptGames();
     private final JudgeMove judgeMove = new JudgeMove(new ChesslibPgnReader(), new ChesslibRules(), keptGames);
 
@@ -31,7 +35,7 @@ class JudgeMoveTests {
     void should_write_the_judgement_after_the_move_judged(MoveJudgement judgement, String sign) {
         GameId id = kept("e4", "e5", "Nf3");
 
-        judgeMove.judge(id, 2, judgement);
+        judgeMove.judge(PLAYER, id, 2, judgement);
 
         assertEquals("1. e4 e5 " + sign + " 2. Nf3 1-0", movetext());
     }
@@ -39,22 +43,22 @@ class JudgeMoveTests {
     @Test
     void should_keep_the_judgements_of_other_moves_and_the_lines_proposed() {
         GameId id = kept("e4", "e5", "Nf3");
-        keptGames.rewrite(id, keptGames.all().getFirst().pgn().replace("1. e4 e5", "1. e4 (1. d4) 1... e5"));
+        keptGames.rewrite(PLAYER, id, keptGames.keptBy(PLAYER).getFirst().pgn().replace("1. e4 e5", "1. e4 (1. d4) 1... e5"));
 
-        judgeMove.judge(id, 1, MoveJudgement.GOOD);
-        judgeMove.judge(id, 3, MoveJudgement.BAD);
+        judgeMove.judge(PLAYER, id, 1, MoveJudgement.GOOD);
+        judgeMove.judge(PLAYER, id, 3, MoveJudgement.BAD);
 
         assertEquals("1. e4 $1 (1. d4) 1... e5 2. Nf3 $2 1-0", movetext());
         assertEquals(Map.of(1, MoveJudgement.GOOD, 3, MoveJudgement.BAD),
-                judgeMove.judgementsOf(id).orElseThrow());
+                judgeMove.judgementsOf(PLAYER, id).orElseThrow());
     }
 
     @Test
     void should_withdraw_the_judgement_of_a_move() {
         GameId id = kept("e4", "e5");
-        judgeMove.judge(id, 1, MoveJudgement.GOOD);
+        judgeMove.judge(PLAYER, id, 1, MoveJudgement.GOOD);
 
-        judgeMove.withdraw(id, 1);
+        judgeMove.withdraw(PLAYER, id, 1);
 
         assertEquals("1. e4 e5 1-0", movetext());
     }
@@ -62,20 +66,20 @@ class JudgeMoveTests {
     @Test
     void should_refuse_to_judge_a_move_of_a_game_still_being_entered() {
         GameId id = keep(GameResult.UNKNOWN, "e4", "e5");
-        String saved = keptGames.all().getFirst().pgn();
+        String saved = keptGames.keptBy(PLAYER).getFirst().pgn();
 
-        assertThrows(GameStillInProgress.class, () -> judgeMove.judge(id, 1, MoveJudgement.GOOD));
-        assertEquals(saved, keptGames.all().getFirst().pgn());
+        assertThrows(GameStillInProgress.class, () -> judgeMove.judge(PLAYER, id, 1, MoveJudgement.GOOD));
+        assertEquals(saved, keptGames.keptBy(PLAYER).getFirst().pgn());
     }
 
     @Test
     void should_answer_nothing_when_no_game_has_this_identifier() {
-        assertEquals(Optional.empty(), judgeMove.judge(GameId.random(), 1, MoveJudgement.GOOD));
-        assertEquals(List.of(), keptGames.all());
+        assertEquals(Optional.empty(), judgeMove.judge(PLAYER, GameId.random(), 1, MoveJudgement.GOOD));
+        assertEquals(List.of(), keptGames.keptBy(PLAYER));
     }
 
     private String movetext() {
-        String pgn = keptGames.all().getFirst().pgn();
+        String pgn = keptGames.keptBy(PLAYER).getFirst().pgn();
         return pgn.substring(pgn.indexOf("\n\n")).strip();
     }
 
@@ -85,7 +89,7 @@ class JudgeMoveTests {
 
     private GameId keep(GameResult result, String... sans) {
         KeepGame keepGame = new KeepGame(new ChesslibPgnReader(), new ChesslibRules(), keptGames);
-        return keepGame.keep(Stream.of(sans).map(Move::new).toList(),
+        return keepGame.keep(PLAYER, Stream.of(sans).map(Move::new).toList(),
                 new Players("Alice Bernard", "Hugo Dubois"), result).id();
     }
 }

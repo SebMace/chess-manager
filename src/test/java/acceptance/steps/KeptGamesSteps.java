@@ -1,5 +1,7 @@
 package acceptance.steps;
 
+import java.util.UUID;
+import chessmoves.domain.OwnerId;
 import chessmoves.chesslib.ChesslibPgnReader;
 import chessmoves.chesslib.ChesslibRules;
 import chessmoves.deletegame.DeleteGame;
@@ -20,6 +22,8 @@ import java.util.stream.Collectors;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 public class KeptGamesSteps {
+    private static final OwnerId PLAYER = new OwnerId(new UUID(0, 7));
+
     private final InMemoryKeptGames keptGames = new InMemoryKeptGames();
     private final KeepGame keepGame = new KeepGame(new ChesslibPgnReader(), new ChesslibRules(), keptGames);
     private final ConsultKeptGames consultKeptGames = new ConsultKeptGames(keptGames);
@@ -28,19 +32,19 @@ public class KeptGamesSteps {
 
     @Given("a kept game of {string} against {string}, won by white")
     public void keptGame(String white, String black) {
-        keepGame.keep(List.of(new Move("e4")), new Players(white, black), GameResult.WHITE_WINS);
+        keepGame.keep(PLAYER, List.of(new Move("e4")), new Players(white, black), GameResult.WHITE_WINS);
     }
 
     @When("the player consults the kept games")
     public void playerConsults() {
-        consulted = consultKeptGames.keptGames();
+        consulted = consultKeptGames.keptGames(PLAYER);
     }
 
     @When("the player deletes the game of {string} against {string}")
     public void playerDeletes(String white, String black) {
-        consultKeptGames.keptGames().stream()
+        consultKeptGames.keptGames(PLAYER).stream()
                 .filter(game -> game.players().equals(new Players(white, black)))
-                .forEach(game -> deleteGame.delete(game.id()));
+                .forEach(game -> deleteGame.delete(PLAYER, game.id()));
     }
 
     @Then("the kept games are {string}")

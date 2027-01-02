@@ -1,5 +1,6 @@
 package contract;
 
+import chessmoves.domain.OwnerId;
 import accounts.createaccount.CreateAccount;
 import accounts.domain.AccountId;
 import accounts.domain.Username;
@@ -122,6 +123,12 @@ class FrontEndContractTests {
         createTheAccountOfAlice();
     }
 
+    /** The player who keeps the games of the provider states: the one the interactions are made by. */
+    private OwnerId alice() {
+        createTheAccountOfAlice();
+        return new OwnerId(accounts.withUsername(new Username("alice")).orElseThrow().id().value());
+    }
+
     /** Through the use case, with a password the contract knows instead of one drawn at random. */
     private void createTheAccountOfAlice() {
         if (accounts.withUsername(new Username("alice")).isEmpty()) {
@@ -167,7 +174,7 @@ class FrontEndContractTests {
     /** Returns the identifier of the game, which Pact injects into the path of the interaction. */
     @State("a game of Alice Bernard against Hugo Dubois is kept")
     Map<String, Object> aGameOfAliceBernardAgainstHugoDuboisIsKept() {
-        KeptGame game = keepGame.keep(List.of(new Move("e4")), new Players("Alice Bernard", "Hugo Dubois"),
+        KeptGame game = keepGame.keep(alice(), List.of(new Move("e4")), new Players("Alice Bernard", "Hugo Dubois"),
                 GameResult.WHITE_WINS);
         return Map.of("gameId", game.id().value().toString());
     }
@@ -175,27 +182,27 @@ class FrontEndContractTests {
     @State("a line is proposed instead of the first move of a kept game")
     Map<String, Object> aLineIsProposedInsteadOfTheFirstMoveOfAKeptGame() {
         Map<String, Object> kept = aGameOfAliceBernardAgainstHugoDuboisIsKept();
-        addVariation.propose(new GameId(UUID.fromString((String) kept.get("gameId"))), 1, List.of(new Move("d4")));
+        addVariation.propose(alice(), new GameId(UUID.fromString((String) kept.get("gameId"))), 1, List.of(new Move("d4")));
         return kept;
     }
 
     @State("the first move of a kept game is judged good")
     Map<String, Object> theFirstMoveOfAKeptGameIsJudgedGood() {
         Map<String, Object> kept = aGameOfAliceBernardAgainstHugoDuboisIsKept();
-        judgeMove.judge(new GameId(UUID.fromString((String) kept.get("gameId"))), 1, MoveJudgement.GOOD);
+        judgeMove.judge(alice(), new GameId(UUID.fromString((String) kept.get("gameId"))), 1, MoveJudgement.GOOD);
         return kept;
     }
 
     @State("the first move of a kept game is commented")
     Map<String, Object> theFirstMoveOfAKeptGameIsCommented() {
         Map<String, Object> kept = aGameOfAliceBernardAgainstHugoDuboisIsKept();
-        commentMove.comment(new GameId(UUID.fromString((String) kept.get("gameId"))), 1, "Prend le centre.");
+        commentMove.comment(alice(), new GameId(UUID.fromString((String) kept.get("gameId"))), 1, "Prend le centre.");
         return kept;
     }
 
     @State("an unfinished game is kept")
     Map<String, Object> anUnfinishedGameIsKept() {
-        GameId id = keepGame.keep(List.of(new Move("e4")), new Players("Alice Bernard", "Hugo Dubois"),
+        GameId id = keepGame.keep(alice(), List.of(new Move("e4")), new Players("Alice Bernard", "Hugo Dubois"),
                 GameResult.UNKNOWN).id();
         return Map.of("gameId", id.value().toString());
     }

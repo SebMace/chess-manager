@@ -1,5 +1,6 @@
 package chessmoves.deletegame;
 
+import chessmoves.domain.OwnerId;
 import chessmoves.domain.GameId;
 import chessmoves.ports.KeptGames;
 
@@ -11,7 +12,7 @@ public class DeleteGame {
         this.keptGames = keptGames;
     }
 
-    public void delete(GameId id) {
-        keptGames.delete(id);
+    public void delete(OwnerId owner, GameId id) {
+        keptGames.delete(owner, id);
     }
 }

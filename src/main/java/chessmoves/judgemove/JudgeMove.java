@@ -1,5 +1,6 @@
 package chessmoves.judgemove;
 
+import chessmoves.domain.OwnerId;
 import chessmoves.domain.ChessRules;
 import chessmoves.domain.Game;
 import chessmoves.domain.GameId;
@@ -24,20 +25,20 @@ public class JudgeMove {
         this.keptGames = keptGames;
     }
 
-    public Optional<Map<Integer, MoveJudgement>> judgementsOf(GameId id) {
-        return keptGames.pgnOf(id).map(pgnReader::judgementsOf);
+    public Optional<Map<Integer, MoveJudgement>> judgementsOf(OwnerId owner, GameId id) {
+        return keptGames.pgnOf(owner, id).map(pgnReader::judgementsOf);
     }
 
     /** Writes the judgement in the kept game and answers with the PGN kept, or nothing if no such game is kept. */
-    public Optional<String> judge(GameId id, int move, MoveJudgement judgement) {
-        return annotate(id, game -> game.judge(move, judgement));
+    public Optional<String> judge(OwnerId owner, GameId id, int move, MoveJudgement judgement) {
+        return annotate(owner, id, game -> game.judge(move, judgement));
     }
 
-    public Optional<String> withdraw(GameId id, int move) {
-        return annotate(id, game -> game.withdrawJudgement(move));
+    public Optional<String> withdraw(OwnerId owner, GameId id, int move) {
+        return annotate(owner, id, game -> game.withdrawJudgement(move));
     }
 
-    private Optional<String> annotate(GameId id, Consumer<Game> annotation) {
-        return AnnotatedGame.annotate(id, annotation, keptGames, pgnReader, rules);
+    private Optional<String> annotate(OwnerId owner, GameId id, Consumer<Game> annotation) {
+        return AnnotatedGame.annotate(owner, id, annotation, keptGames, pgnReader, rules);
     }
 }
