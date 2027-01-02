@@ -1,6 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Router } from '@angular/router';
-import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
+import { afterRenderEffect, Component, computed, DestroyRef, ElementRef, inject, signal, viewChild } from '@angular/core';
 import { Observable, Subject, catchError, concatMap, defer, map, of } from 'rxjs';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
@@ -28,8 +28,12 @@ const FINAL_SCORES: Record<GameResult, string | undefined> = {
 
 type Outcome = Replay | { kind: 'none' } | { kind: 'empty' } | { kind: 'failed' };
 
-/** Why the move proposed on the board is not kept. */
-type Refusal = 'none' | 'still-entered' | 'same-as-played' | 'not-kept';
+/** A move played on the board instead of one of the game: a variation, once the player agrees to introduce it. */
+interface Departure {
+  insteadOf: number;
+  move: PlayedMove;
+  agreed: boolean;
+}
 
 /** A move the player can annotate: one of the game, by its half-move, or one of a proposed line. */
 type AnnotatedMove = number | VariationStep;
@@ -89,16 +93,36 @@ function withEntry<K, V>(map: ReadonlyMap<K, V>, key: K, value: V | undefined): 
                 }
               </div>
             }
+            @if (departure(); as departure) {
+              @if (!departure.agreed) {
+                <div #question role="alertdialog" tabindex="-1" aria-labelledby="variation-question"
+                  aria-describedby="variation-details" class="notice">
+                  <p id="variation-question">Voulez-vous introduire une variante ?</p>
+                  <div id="variation-details">
+                    <p>{{ departed() }} à la place de {{ moves()[departure.insteadOf - 1].written }}.</p>
+                    @if (replaced(); as replaced) {
+                      <p>Elle remplacera la variante {{ replaced }}, avec ses commentaires et ses jugements.</p>
+                    }
+                  </div>
+                  <div class="actions">
+                    <button matButton="filled" type="button" (click)="introduce(departure)">Oui</button>
+                    <button matButton type="button" (click)="giveUpDeparture()">Non</button>
+                  </div>
+                </div>
+              }
+            }
             <app-game-navigation [played]="ply()" [last]="lastPly()" (goTo)="walk($event)" (turned)="turnAround()" />
-            @if (proposing()) {
+            @if (branch()) {
               <div class="controls">
-                <button matButton="outlined" type="button" [disabled]="!line().length || saving()" (click)="takeBack()">
-                  Annuler le dernier coup
-                </button>
+                @if (atTheEndOfTheLine()) {
+                  <button matButton="outlined" type="button" [disabled]="saving()" (click)="takeBack()">
+                    Annuler le dernier coup
+                  </button>
+                }
                 <button matButton="filled" type="button" (click)="backToGame()">Revenir à la partie</button>
               </div>
             }
-            <p aria-live="polite">{{ caption() }}</p>
+            <p #shown class="caption" tabindex="-1" aria-live="polite">{{ caption() }}</p>
             @if (keptId) {
               <app-move-annotation [move]="annotatable()" [judgeable]="judgementsRead()" [commentable]="commentsRead()"
                 [judgement]="shownJudgement()" [comment]="shownComment()"
@@ -111,8 +135,14 @@ function withEntry<K, V>(map: ReadonlyMap<K, V>, key: K, value: V | undefined): 
             @if (unreadComments()) {
               <p role="alert" class="notice">Les commentaires n'ont pas pu être lus. Réessayez.</p>
             }
-            @if (variationsRead() && over() && !proposing()) {
-              <p class="hint">Double-cliquez sur un coup de la partie pour proposer une variante, ou sur un coup d'une variante pour la continuer. Tout est enregistré automatiquement.</p>
+            @if (keptId && !over()) {
+              <p class="hint">Terminez la saisie de la partie pour pouvoir ajouter des variantes.</p>
+            } @else if (atTheEndOfTheLine()) {
+              <p class="hint">Jouez la suite de la variante sur l'échiquier. Chaque coup est enregistré automatiquement.</p>
+            } @else if (branch()) {
+              <p class="hint">Pour continuer cette variante, affichez son dernier coup.</p>
+            } @else if (variationsRead()) {
+              <p class="hint">Jouez sur l'échiquier un autre coup que celui de la partie pour introduire une variante.</p>
             }
             @if (entry.notice() === 'illegal-move') {
               <p role="alert" class="notice">Ce coup est illégal.</p>
@@ -121,11 +151,7 @@ function withEntry<K, V>(map: ReadonlyMap<K, V>, key: K, value: V | undefined): 
             } @else if (entry.notice() === 'failed') {
               <p role="alert" class="notice">Le coup n'a pas pu être joué. Réessayez.</p>
             }
-            @if (refusal() === 'still-entered') {
-              <p role="alert" class="notice">Terminez la saisie de la partie avant d'ajouter des variantes.</p>
-            } @else if (refusal() === 'same-as-played') {
-              <p role="alert" class="notice">C'est le coup de la partie : proposez-en un autre.</p>
-            } @else if (refusal() === 'not-kept') {
+            @if (notKept()) {
               <p role="alert" class="notice">La variante n'a pas été enregistrée. Réessayez.</p>
             }
             @if (unread()) {
@@ -138,7 +164,7 @@ function withEntry<K, V>(map: ReadonlyMap<K, V>, key: K, value: V | undefined): 
           </div>
           <app-move-list [moves]="moves()" [current]="branch()?.step ? 0 : played()"
             [currentInVariation]="branch()?.step ? branch() : undefined" [score]="finalScore()"
-            (goTo)="goTo($event)" (goToVariation)="showLine($event)" (vary)="propose($event)" />
+            (goTo)="goTo($event)" (goToVariation)="showLine($event)" />
         </div>
       } @else if (result.kind === 'empty') {
         <p role="alert" class="notice">Collez une partie avant de la rejouer.</p>
@@ -217,10 +243,12 @@ export class ReplayGame {
    * `step` moves of the line.
    */
   protected readonly branch = signal<VariationStep | undefined>(undefined);
-  /** Whether the player is writing the line on the board. */
-  protected readonly proposing = signal(false);
+  /** The move that leaves the game, from the moment it is played until the game holds it. */
+  protected readonly departure = signal<Departure | undefined>(undefined);
   protected readonly saving = signal(false);
-  protected readonly refusal = signal<Refusal>('none');
+  protected readonly notKept = signal(false);
+  private readonly question = viewChild<ElementRef<HTMLElement>>('question');
+  private readonly shownCaption = viewChild<ElementRef<HTMLElement>>('shown');
   protected readonly pieces = PROMOTION_PIECES;
   /** The judgements kept, by half-move. */
   protected readonly judgements = signal<ReadonlyMap<number, MoveJudgement>>(new Map());
@@ -238,7 +266,7 @@ export class ReplayGame {
   /** The move on the board, whether the game or a proposed line holds it. */
   private readonly shownMove = computed<AnnotatedMove>(() => {
     const branch = this.branch();
-    return branch?.step ? branch : this.played();
+    return branch ?? this.played();
   });
   protected readonly shownJudgement = computed(() => {
     const move = this.shownMove();
@@ -254,9 +282,14 @@ export class ReplayGame {
   protected readonly entry = new BoardEntry(
     this.games,
     () => this.lineSoFar(),
-    (moves) => this.keep(moves.slice(this.played())),
+    (moves) => this.follow(moves),
   );
-  protected readonly movable = computed(() => this.proposing() && !this.entry.promoting() && !this.saving());
+  protected readonly atTheEndOfTheLine = computed(() => this.branch()?.step === this.line().length);
+  /** The next move of a game can be replaced, and the last move of a line followed by another. */
+  protected readonly movable = computed(() =>
+    !!this.keptId && this.over() && this.variationsRead()
+      && (this.branch() ? this.atTheEndOfTheLine() : this.played() < this.moves().length)
+      && !this.departure() && !this.entry.promoting() && !this.saving());
 
   constructor() {
     if (this.openedWith) this.show(this.openedWith);
@@ -266,6 +299,7 @@ export class ReplayGame {
       this.readComments(this.keptId);
       this.keepAnnotations(inject(DestroyRef));
     }
+    afterRenderEffect(() => this.question()?.nativeElement.focus());
   }
 
   private readonly game = computed(() => {
@@ -296,8 +330,9 @@ export class ReplayGame {
   protected readonly line = computed(() => this.lineAt(this.branch()?.insteadOf));
 
   protected readonly position = computed(() => {
-    const step = this.branch()?.step;
-    return step ? this.line()[step - 1].position : this.positions()[this.played()];
+    const branch = this.branch();
+    return this.departure()?.move.position
+      ?? (branch ? this.line()[branch.step - 1].position : this.positions()[this.played()]);
   });
 
   /** How many moves lead to the position on the board: those of the game, then those of the proposed line. */
@@ -309,8 +344,7 @@ export class ReplayGame {
   /** The move on the board when it can be annotated: one of a finished game that is kept, or of a line proposed on it. */
   protected readonly annotatable = computed(() => {
     const move = this.shownMove();
-    const beforeItsLine = typeof move === 'number' && this.branch();
-    return this.over() && move !== 0 && !beforeItsLine ? this.writtenOf(move) : undefined;
+    return this.over() && move !== 0 ? this.writtenOf(move) : undefined;
   });
 
   protected readonly moves = computed(() =>
@@ -333,12 +367,23 @@ export class ReplayGame {
     if (!branch) {
       return this.played() === 0 ? 'Position de départ' : `Après ${this.moves()[this.played() - 1].written}`;
     }
-    if (this.proposing()) {
-      const side = this.position().split(' ')[1] === 'w' ? 'blancs' : 'noirs';
-      return `Variante à la place de ${this.moves()[branch.insteadOf - 1].written} : aux ${side} de jouer`;
-    }
     const line = writtenLine(this.positions()[branch.insteadOf - 1], this.line());
     return `Variante : après ${line[branch.step - 1].written}`;
+  });
+
+  /** The move that leaves the game, as a score sheet writes it. */
+  protected readonly departed = computed(() => {
+    const departure = this.departure();
+    return departure && writtenLine(this.positions()[departure.insteadOf - 1], [departure.move])[0].written;
+  });
+
+  /** The line that a new one would replace, as a score sheet writes it. */
+  protected readonly replaced = computed(() => {
+    const insteadOf = this.departure()?.insteadOf;
+    const line = this.lineAt(insteadOf);
+    return insteadOf && line.length
+      ? writtenLine(this.positions()[insteadOf - 1], line).map(({ number, san, mark }) => `${number ? number + ' ' : ''}${san}${mark ?? ''}`).join(' ')
+      : undefined;
   });
 
   protected replay(event: Event, pgn: string): void {
@@ -371,7 +416,7 @@ export class ReplayGame {
 
   /** Shows a position of the game. */
   protected goTo(played: number): void {
-    this.stopProposing();
+    this.forgetMove();
     this.judgementNotice.set('none');
     this.commentNotice.set(undefined);
     this.branch.set(undefined);
@@ -393,27 +438,41 @@ export class ReplayGame {
     }
   }
 
-  /** Writes a line instead of this move of the game, from the end of the one already proposed. */
-  protected propose(insteadOf: number): void {
-    if (!this.keptId) return;
-    if (!this.over()) return this.refusal.set('still-entered');
-    if (!this.variationsRead()) return;
-    this.showLine({ insteadOf, step: this.lineAt(insteadOf).length });
-    this.proposing.set(true);
+  /** A move was played on the board: it goes on with the line shown, follows what is kept, or leaves the game. */
+  private follow(moves: PlayedMove[]): void {
+    const branch = this.branch();
+    if (branch) return this.keep(branch.insteadOf, moves.slice(this.played()));
+    const move = moves.at(-1)!;
+    const insteadOf = this.played() + 1;
+    if (move.position === this.positions()[insteadOf]) return this.goTo(insteadOf);
+    if (move.position === this.lineAt(insteadOf)[0]?.position) return this.showLine({ insteadOf, step: 1 });
+    this.departure.set({ insteadOf, move, agreed: false });
+  }
+
+  protected introduce(departure: Departure): void {
+    this.departure.set({ ...departure, agreed: true });
+    this.shownCaption()?.nativeElement.focus();
+    this.keep(departure.insteadOf, [departure.move]);
+  }
+
+  /** The piece goes back where the game holds it. */
+  protected giveUpDeparture(): void {
+    this.forgetMove();
+    this.shownCaption()?.nativeElement.focus();
   }
 
   protected takeBack(): void {
     this.entry.forgetPending();
-    this.keep(this.line().slice(0, -1));
+    this.keep(this.branch()!.insteadOf, this.line().slice(0, -1));
   }
 
   protected backToGame(): void {
     this.goTo(this.branch()!.insteadOf);
   }
 
-  private stopProposing(): void {
-    this.proposing.set(false);
-    this.refusal.set('none');
+  private forgetMove(): void {
+    this.departure.set(undefined);
+    this.notKept.set(false);
     this.entry.forgetPending();
   }
 
@@ -536,37 +595,44 @@ export class ReplayGame {
 
   private lineSoFar(): string[] {
     const game = this.game()!.moves.slice(0, this.played());
-    return [...game, ...this.line().slice(0, this.branch()!.step)].map((move) => move.san);
+    return [...game, ...this.line().slice(0, this.branch()?.step ?? 0)].map((move) => move.san);
   }
 
-  /** Saves the line on the board: the screen changes once the game holds it. */
-  private keep(line: PlayedMove[]): void {
-    const insteadOf = this.branch()!.insteadOf;
+  /** Saves the line instead of this move of the game: the screen changes once the game holds it. */
+  private keep(insteadOf: number, line: PlayedMove[]): void {
+    const branch = this.branch();
+    const departure = this.departure();
     this.saving.set(true);
-    this.refusal.set('none');
+    this.notKept.set(false);
+    this.judgementNotice.set('none');
     this.annotations.next(defer(() => this.games.propose(this.keptId!, insteadOf, line.map((move) => move.san))).pipe(
       map((proposal) => () => {
         this.saving.set(false);
-        if (proposal.kind !== 'kept') return this.refuse(proposal.kind);
+        if (proposal.kind !== 'kept') return this.refuse();
+        // The player may have gone elsewhere while the line was being saved.
+        const shown = this.branch();
+        const stayed = shown === branch && this.departure() === departure;
         this.keptPgn.set(proposal.pgn);
         this.changeLine(insteadOf, line);
-        // The player may have left the line while it was being saved.
-        const branch = this.branch();
-        if (branch?.insteadOf === insteadOf) {
-          this.branch.set({ insteadOf, step: this.proposing() ? line.length : Math.min(branch.step, line.length) });
+        if (stayed) {
+          this.departure.set(undefined);
+          this.branch.set(line.length ? { insteadOf, step: line.length } : undefined);
+        } else if (shown?.insteadOf === insteadOf) {
+          const step = Math.min(shown.step, line.length);
+          this.branch.set(step ? { insteadOf, step } : undefined);
         }
       }),
       catchError(() => of(() => {
         this.saving.set(false);
-        this.refuse('not-kept');
+        this.refuse();
       })),
     ));
   }
 
   /** The piece goes back where the game holds it. */
-  private refuse(refusal: Refusal): void {
-    this.entry.forgetPending();
-    this.refusal.set(refusal);
+  private refuse(): void {
+    this.forgetMove();
+    this.notKept.set(true);
   }
 
   protected turnAround(): void {

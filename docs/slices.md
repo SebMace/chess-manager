@@ -957,15 +957,23 @@ avec son cas d'usage.
 - **Exemple** : sur « 1. e4 e5 2. Cf3 », proposer Fc4 à la place de 2. Cf3 donne
   « 1. e4 e5 2. Cf3 (2. Fc4) ».
 - **Décisions** (29 décembre 2026) :
-  - depuis « Consulter », un double-clic sur le coup **remplacé** ; l'échiquier revient juste avant
-    lui ;
   - chaque coup proposé est enregistré aussitôt, dans le PGN de la partie ; « Annuler le dernier
     coup » corrige, et une variante sans coup disparaît ;
   - une variante commence par un autre coup que le coup joué ;
   - aucune proposition tant que les variantes déjà conservées ne sont pas lues ;
-  - un seul niveau et une seule variante par coup : un nouveau double-clic, sur le coup remplacé ou
-    sur un coup de la variante, reprend la variante à sa fin ;
+  - un seul niveau et une seule variante par coup ;
   - pas encore de nom de commentateur : il viendra avec *Annotate a move*.
+- **Décisions** (2 janvier 2027), qui remplacent le double-clic : depuis « Consulter », jouer sur
+  l'échiquier un autre coup légal que celui de la partie fait demander « Voulez-vous introduire une
+  variante ? ».
+  - oui l'enregistre, et la suite se joue sans autre question ; non remet la pièce ;
+  - rejouer le coup de la partie avance d'un coup ; jouer le premier coup de la variante conservée y
+    entre ; un autre coup prévient qu'elle sera remplacée, avec ses annotations ;
+  - une variante se continue depuis son dernier coup. Au milieu, et au dernier coup de la partie,
+    l'échiquier ne se joue pas.
+- **Limite connue** : proposer une variante demande le pointeur, alors que l'ADR 0040 veut que toute
+  action se fasse au clavier, échiquier compris (voir *Propose a variation with the keyboard*). La
+  question, elle, se répond au clavier.
 - **Constaté en construisant** : `chesslib` donne les variantes à plat et mal placées ; notre
   adaptateur lit lui-même les parenthèses
   ([ADR 0037](adr/0037-variantes-ecrites-dans-le-pgn.md)).
@@ -1178,8 +1186,9 @@ a board of a match* ?
 - **Nom du commentateur** : la première slice livrée ne le demande pas (1er janvier 2027,
   proposition à confirmer). Il viendrait avec la connexion ; tant qu'il manque, la règle du seul
   commentateur n'est pas vérifiée.
-- **Proposer une variante au clavier** : aujourd'hui seul le double-clic l'ouvre, ce qui ne
-  respecte pas l'ADR 0040.
+- **Proposer une variante au clavier** : aujourd'hui seul un coup joué au pointeur sur
+  l'échiquier l'ouvre, ce qui ne respecte pas l'ADR 0040. Un bouton et un champ de saisie ont été écartés
+  comme trop lourds (2 janvier 2027) : la réponse viendra d'un échiquier utilisable au clavier.
 - **Confronter à un moteur, puis à une IA** : le joueur compare son analyse à la leur. Chacun demande
   un ADR (quel moteur et quelle licence, quelles données sortent de l'application).
 

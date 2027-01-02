@@ -76,7 +76,7 @@ propriétaire**. La ligne principale ne change pas.
 |---|---|---|---|---|
 | Annotate | annoter | ajouter variantes, commentaires et jugements à une partie terminée | | décidé |
 | Commentator | commentateur | le propriétaire de la partie | aucun | décidé |
-| Variation | variante | la ligne proposée à la place d'un demi-coup ; son premier coup diffère du coup joué ; une seule par demi-coup ; une ligne vide la retire | `Variation`, `AddVariation` | code |
+| Variation | variante | la ligne proposée à la place d'un demi-coup ; son premier coup diffère du coup joué ; une seule par demi-coup ; une ligne vide la retire. Sur une partie terminée et conservée, jouer un autre coup légal que celui de la partie l'introduit, après accord du joueur | `Variation`, `AddVariation` | code |
 | Sub-variation | sous-variante | une variante dans une variante ; ignorée à la lecture aujourd'hui | aucun | à confirmer |
 | Move of a variation | coup d'une variante | désigné par le demi-coup que la variante remplace et par son rang dans la variante, à partir de 1 | `VariationStep` | code |
 | Annotations | annotations | les jugements et commentaires des coups d'une même suite, la partie ou une variante ; quand une variante change, ceux des coups qui restent sont gardés | `Annotations` | code |
