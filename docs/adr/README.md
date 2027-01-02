@@ -47,7 +47,7 @@ Le numéro 0026 manque : il est porté par un travail non fusionné. Les numéro
 | [0027](0027-competition-contexte-distinct.md) | Compétition, un bounded context distinct de la gestion de club | Acceptée |
 | [0028](0028-retour-a-la-vie-du-club.md) | Retour à la vie du club et aux compétitions | Acceptée, priorité remplacée par 0032 |
 | [0029](0029-chessmoves-contexte-distinct.md) | ChessMoves, un bounded context pour les coups et le déroulement d'une partie | Acceptée |
-| [0032](0032-les-parties-sur-echiquier-deviennent-la-priorite.md) | Les parties sur échiquier deviennent la priorité | Acceptée |
+| [0032](0032-les-parties-sur-echiquier-deviennent-la-priorite.md) | Les parties sur échiquier deviennent la priorité | Acceptée, précisée par 0053 |
 | [0033](0033-cm-chessboard-pour-l-echiquier.md) | cm-chessboard pour l'échiquier à l'écran | Acceptée |
 | [0034](0034-conserver-les-parties-en-base.md) | Les parties conservées sont en base, au format PGN | Acceptée, précisée par 0047 |
 | [0035](0035-analyser-le-code-avec-sonarqube-cloud.md) | Analyser le code avec SonarQube Cloud | Acceptée |
@@ -68,3 +68,4 @@ Le numéro 0026 manque : il est porté par un travail non fusionné. Les numéro
 | [0050](0050-reprendre-la-mise-en-ligne.md) | Reprendre la mise en ligne | Acceptée |
 | [0051](0051-freiner-les-essais-de-connexion.md) | Freiner les essais de connexion répétés | Acceptée |
 | [0052](0052-l-architecte-coordonne-les-agents.md) | L'architecte coordonne les agents | Proposée |
+| [0053](0053-reprendre-les-clubs-et-les-competitions.md) | Reprendre les slices des clubs et des compétitions | Acceptée |
