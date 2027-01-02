@@ -71,15 +71,12 @@ les clubs et les compétitions dans l'application déployée, puis retirer le mo
 Questions ouvertes :
 
 - quelles fonctionnalités sont à consolider avant les bêta-testeurs ?
-- l'identifiant de connexion est-il un pseudonyme (proposé) ou un courriel ? La slice 1 applique le
-  pseudonyme, qui refuse « @ » ; passer au courriel changerait la règle, pas la base ;
+- décidé pour l'instant : le nom d'utilisateur est un pseudonyme, qui refuse « @ » ; passer au
+  courriel changerait la règle, pas la base ;
 - le renouvellement du mot de passe : avec la slice 2 ou à part ?
-- deux comptes sont prévus : celui du porteur du projet, administrateur « avec les droits les plus
-  élevés possible », et celui de Xavier, bêta-testeur, simple utilisateur. L'ADR 0047 exclut tout rôle
-  tant qu'aucune règle ne le demande, et la slice 1 n'en crée pas : administrer, c'est aujourd'hui
-  avoir accès au serveur, où se lance la commande. Quelles actions l'administrateur doit-il pouvoir
-  faire de plus ? Voir les parties des autres contredit la conception actuelle. Un rôle demandera un
-  nouvel ADR.
+- décidé pour l'instant : deux comptes, celui du porteur du projet et celui de Xavier, bêta-testeur.
+  Celui du porteur du projet est dit « admin », sans aucun droit de plus que celui de Xavier. Le code
+  ne connaît aucun rôle (ADR 0047) : la mention n'est écrite que dans ce backlog ;
 - décidé pour un premier temps : le porteur du projet fixe le nom d'utilisateur et le mot de passe de
   Xavier, qui ne peut pas les changer ; aucune slice ne lui proposera de le faire. Le porteur du projet
   doit pouvoir se connecter en tant que Xavier (slice 2) : il conserve pour cela le mot de passe que la
