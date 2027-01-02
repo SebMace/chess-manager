@@ -13,12 +13,81 @@ describe('App', () => {
       .compileComponents();
   });
 
-  async function openApplication(): Promise<ComponentFixture<App>> {
-    const fixture = TestBed.createComponent(App);
-    await TestBed.inject(Router).navigateByUrl('/');
+  async function openApplication(address = '/'): Promise<ComponentFixture<App>> {
+    const fixture = await arrive(address);
+    answerWhoIsSignedIn({ username: 'alice' });
     await fixture.whenStable();
     return fixture;
   }
+
+  async function arrive(address = '/'): Promise<ComponentFixture<App>> {
+    const fixture = TestBed.createComponent(App);
+    await TestBed.inject(Router).navigateByUrl(address);
+    await fixture.whenStable();
+    return fixture;
+  }
+
+  function answerWhoIsSignedIn(session: { username: string } | null): void {
+    const request = TestBed.inject(HttpTestingController).expectOne({ method: 'GET', url: 'api/session' });
+    if (session) request.flush(session);
+    else request.flush(null, { status: 401, statusText: 'Unauthorized' });
+  }
+
+  it('asks a person who is not signed in to sign in, and shows them nothing else', async () => {
+    const fixture = await arrive('/games');
+    answerWhoIsSignedIn(null);
+    await fixture.whenStable();
+    const page = fixture.nativeElement as HTMLElement;
+
+    expect(labels(page)).toEqual(["Nom d'utilisateur", 'Mot de passe']);
+    expect(page.querySelector('nav')).toBeNull();
+    TestBed.inject(HttpTestingController).expectNone('api/games');
+  });
+
+  it('shows the screen asked for once the person has signed in', async () => {
+    const fixture = await arrive('/games');
+    answerWhoIsSignedIn(null);
+    await fixture.whenStable();
+    const page = fixture.nativeElement as HTMLElement;
+    const http = TestBed.inject(HttpTestingController);
+    const [username, password] = Array.from(page.querySelectorAll('input'));
+    username.value = 'alice';
+    password.value = 'secret';
+
+    buttonNamed(page, 'Se connecter').click();
+    http.expectOne({ method: 'POST', url: 'api/login' }).flush(null, { status: 204, statusText: 'No Content' });
+    answerWhoIsSignedIn({ username: 'alice' });
+    await fixture.whenStable();
+
+    expect(page.textContent).toContain('Connecté : alice');
+    http.expectOne({ method: 'GET', url: 'api/games' });
+  });
+
+  it('lets the person sign out, after which nothing of the application is shown', async () => {
+    const fixture = await openApplication();
+    const page = fixture.nativeElement as HTMLElement;
+
+    buttonNamed(page, 'Se déconnecter').click();
+    TestBed.inject(HttpTestingController)
+      .expectOne({ method: 'POST', url: 'api/logout' })
+      .flush(null, { status: 204, statusText: 'No Content' });
+    await fixture.whenStable();
+
+    expect(labels(page)).toEqual(["Nom d'utilisateur", 'Mot de passe']);
+    expect(page.querySelector('nav')).toBeNull();
+  });
+
+  it('asks to sign in again when the session has ended', async () => {
+    const fixture = await openApplication('/games');
+    const page = fixture.nativeElement as HTMLElement;
+
+    TestBed.inject(HttpTestingController)
+      .expectOne({ method: 'GET', url: 'api/games' })
+      .flush(null, { status: 401, statusText: 'Unauthorized' });
+    await fixture.whenStable();
+
+    expect(labels(page)).toEqual(["Nom d'utilisateur", 'Mot de passe']);
+  });
 
   it('should create the app', () => {
     const fixture = TestBed.createComponent(App);
@@ -100,9 +169,7 @@ describe('App', () => {
   });
 
   it('lets the administrator define the opening hours of a club', async () => {
-    const fixture = TestBed.createComponent(App);
-    await TestBed.inject(Router).navigateByUrl('/clubs/club-1/opening-hours');
-    await fixture.whenStable();
+    const fixture = await openApplication('/clubs/club-1/opening-hours');
     const page = fixture.nativeElement as HTMLElement;
 
     expect(page.querySelector('h2')?.textContent).toBe("Horaires d'ouverture du club");
