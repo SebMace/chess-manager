@@ -11,7 +11,8 @@ Proposée. Précise [0039](0039-un-agent-par-bounded-context.md), sans la rempla
 L'ADR 0039 donne un agent à chaque bounded context. L'agent `architecte` n'y intervient qu'à la
 demande, ou avant la fusion d'une pull request à risque : un agent peut donc livrer sans que personne
 ait vérifié ses frontières. Le Product Owner veut que les agents passent systématiquement par
-l'architecte, et que celui-ci les coordonne.
+l'architecte, que celui-ci les coordonne, et qu'ils travaillent en parallèle pendant des sessions de
+six heures, la nuit. Il ne relit pas les pull requests.
 
 Aucun événement métier n'existe encore dans le code (voir la
 [context map](../domaine/context-map.md)). Le premier posera la question de sa portée : reste-t-il
@@ -21,7 +22,8 @@ dans son contexte, ou en informe-t-il un autre ?
 
 **Tout chantier d'un agent passe deux fois par l'architecte**, slice, évolution ou correction.
 
-1. **Cadrage, avant le premier test RED.** L'architecte désigne l'agent et le bounded context, le
+1. **Cadrage, avant le premier test RED.** L'architecte consulte `vsa-slicer` et découpe le travail
+   en vertical slices. Il désigne l'agent et le bounded context, le
    périmètre, les contrats et composants partagés touchés, les numéros de migration et d'ADR, et
    l'ordre de fusion avec les chantiers en cours.
 2. **Verdict, avant la fusion.** Il compare la pull request au cadrage : conforme, à corriger, ou
@@ -33,8 +35,19 @@ correction. Ils sont écrits dans la pull request.
 **Ses critères** sont le DDD (`AGENTS.md` §9), le TDD (§5) et l'architecture hexagonale (§11).
 
 **Il coordonne les agents.** Un agent qui a besoin d'un autre contexte, d'un contrat ou d'un
-composant partagé s'adresse à l'architecte, qui dit quel agent fait quoi et dans quel ordre. La règle
-d'une pull request à la fois (§18.1) est conservée.
+composant partagé s'adresse à l'architecte, qui dit quel agent fait quoi et dans quel ordre.
+
+**Une session se déroule ainsi :**
+
+1. Avant le lancement, chaque agent présente son backlog au Product Owner.
+2. Les agents travaillent en parallèle, un chantier par contexte, chacun dans son worktree. Pendant
+   une session, cette règle remplace « une pull request à la fois » (§18.1) ; l'architecte
+   fixe l'ordre de fusion et réserve les numéros de migration et d'ADR.
+3. Un agent note ses questions dans son bounded context et les soumet à l'architecte, qui juge leur
+   pertinence. Celles qui reviennent au Product Owner l'attendent : l'agent passe à un travail qui
+   n'en dépend pas.
+4. À la fin, chaque agent remet au Product Owner le bilan de son contexte : livré, en cours,
+   questions.
 
 **Il juge la portée de chaque Domain Event**, au cadrage :
 
@@ -55,12 +68,17 @@ d'une pull request à la fois (§18.1) est conservée.
 ne tranche aucune décision structurante (§3.2). Il ne bloque que pour un défaut de correction ou de
 sécurité, ou une frontière franchie.
 
+**À décider par le Product Owner avant d'accepter cet ADR :** qui fusionne les pull requests, puisqu'il
+ne les relit pas. En attendant, elles restent ouvertes.
+
 ## Conséquences
 
 - `AGENTS.md` (§3.2) interdit de déléguer à un autre agent sans demande explicite. Il recevra une
   exception permanente, limitée au cadrage et au verdict de l'architecte.
 - Les fiches des agents et le modèle de pull request sont à mettre à jour.
 - Chaque chantier coûte deux passages de plus, même petit.
+- Le contrat Pact et `docs/slices.md` sont communs à tous : ils seront les premières sources de conflit
+  entre chantiers parallèles.
 - Rien ne force techniquement ces passages : le modèle de pull request les rend visibles, et
   ArchUnit ne vérifie que les dépendances.
 
