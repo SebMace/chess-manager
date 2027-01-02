@@ -43,7 +43,10 @@ l'installation se termine sans erreur ne suffit pas.
 
 ## Revenir à la version précédente
 
-Dans les exemples, on revient de `v1.0.1` à `v1.0.0`. D'abord :
+Dans les exemples, on revient de `v1.0.1` à `v1.0.0`. Revenir en arrière retire aussi les correctifs
+de la version quittée : `v1.0.0` ne freine pas encore les essais de connexion répétés.
+
+D'abord :
 
 ```bash
 cd ~/chess-manager && git diff --name-only v1.0.0 v1.0.1 -- src/main/resources/db/migration
