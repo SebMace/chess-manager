@@ -33,7 +33,7 @@ celui de l'ADR 0039, coordonné par l'architecte (ADR 0052).
 | 2 | *Sign in and sign out* (`accounts.signin`) | rien n'est accessible sans se connecter ; l'utilisateur est affiché | livrée |
 | 2b | *Renew a password* (`accounts.renewpassword`) | un mot de passe perdu se remplace, sans changer de compte | livrée |
 | 3 | Évolution de *Keep a game*, *Replay a kept game*, *Delete a kept game*, *Add a variation to a game*, *Comment a move*, *Judge a move* : chacun ses parties | personne ne voit ni ne change les parties d'un autre | livrée |
-| 4 | Évolution de *Sign in and sign out* : session expirée pendant une saisie | on se reconnecte sans perdre ses coups | à venir |
+| 4 | Évolution de *Sign in and sign out* : session expirée pendant une saisie | on se reconnecte sans perdre ses coups | livrée |
 | 5 | *Keep a game from its PGN* | ses parties existantes entrent dans son espace | à venir |
 | 6 | *Find the kept games reaching a position* | la recherche ne porte que sur ses parties | à venir |
 
@@ -62,8 +62,14 @@ provisoire) et à chaque redémarrage. Couches : adaptateurs de Spring Security 
 écran, déploiement. Ni domaine, ni cas d'usage nouveau, ni migration, ni scénario Cucumber : le
 comportement est vérifié au niveau HTTP (`infrastructure.SignInTests`) et à l'écran.
 
-Restent : les essais répétés ne sont pas freinés ; une session perdue pendant une saisie ramène à la
-connexion et **les coups non conservés sont perdus** (slice 4).
+Depuis, les essais répétés sont freinés (ADR 0051) et la slice 4 garde les coups d'une saisie interrompue.
+
+**Slice 4, session expirée pendant une saisie (livrée).** Quand la session finit pendant qu'on saisit une
+partie, l'écran de connexion le dit et l'écran de saisie attend, caché. La même personne se reconnecte et
+retrouve ses coups ; l'action interrompue est à refaire. Une autre personne trouve une saisie vide. Décidé
+par le Product Owner le 2 janvier 2027 : seuls les coups sont protégés, pas un commentaire en cours
+d'écriture ; ils sont perdus si l'on recharge la page, ferme l'onglet, commence une nouvelle partie ou se
+déconnecte soi-même. Couche : écran seul, vérifié par `app.spec.ts`.
 
 **Exemples de la slice 3.**
 
@@ -85,8 +91,9 @@ Couches de la slice 3 : scénarios, cas d'usage, `OwnerId`, port, persistance (m
 écran « partie consultée » et script de rattachement. Reste : rendre `owner_id` obligatoire par une
 migration ultérieure (ADR 0047).
 
-**Avant toute mise en ligne**, quand elle reprendra : freiner les essais de connexion répétés, fermer
-les clubs et les compétitions dans l'application déployée, puis retirer le mot de passe du proxy.
+**Avant toute mise en ligne** : les essais de connexion répétés sont freinés (ADR 0051) et les clubs et
+compétitions sont fermés dans l'application déployée. Avant de retirer le mot de passe du proxy, réexaminer
+le frein (ADR 0051).
 
 Questions ouvertes :
 

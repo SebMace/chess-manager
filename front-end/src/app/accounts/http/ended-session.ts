@@ -9,7 +9,9 @@ export const endedSession: HttpInterceptorFn = (request, next) => {
   return next(request).pipe(
     tap({
       error: (response: HttpErrorResponse) => {
-        if (response.status === 401) session.ended();
+        if (response.status !== 401) return;
+        if (request.method === 'GET') session.endedWhileReading();
+        else session.ended();
       },
     }),
   );

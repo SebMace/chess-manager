@@ -1,6 +1,6 @@
 import { Component, computed, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatToolbarModule } from '@angular/material/toolbar';
 import { Session } from './accounts/session';
@@ -22,6 +22,7 @@ const CLUB_LINKS = [
 })
 export class App {
   protected readonly session = inject(Session);
+  private readonly router = inject(Router);
   private readonly clubsOpen = toSignal(inject(ClubsAndCompetitions).open, { initialValue: false });
   protected readonly links = computed(() => [
     ...(this.clubsOpen() ? CLUB_LINKS : []),
@@ -30,7 +31,19 @@ export class App {
     { path: '/games', name: 'Mes parties' },
   ]);
 
+  /** Whose screen exists: the person signed in, or the one it waits for after their session ended. */
+  protected readonly screenOf = computed(() => {
+    const person = this.session.username() ?? (this.keptForInterrupted() ? this.session.interrupted() : null);
+    return person ? [person] : [];
+  });
+
   constructor() {
     this.session.load();
+  }
+
+  private keptForInterrupted(): boolean {
+    let route = this.router.routerState.snapshot.root;
+    while (route.firstChild) route = route.firstChild;
+    return !!route.data['keptWhenSessionEnds'];
   }
 }

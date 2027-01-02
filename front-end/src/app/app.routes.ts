@@ -25,5 +25,9 @@ export const routes: Routes = [
   { path: 'games/replay', component: ReplayGame, title: 'Rejouer une partie — Chess Manager' },
   // A kept game is consulted on its own route: the menu then opens a fresh, empty replay.
   { path: 'games/consult', component: ReplayGame, title: 'Rejouer une partie — Chess Manager' },
-  { path: 'games/enter', component: EnterGame, title: 'Saisir une partie — Chess Manager' },
+  {
+    path: 'games/enter', component: EnterGame, title: 'Saisir une partie — Chess Manager',
+    // The moves entered are nowhere else until the game is kept.
+    data: { keptWhenSessionEnds: true },
+  },
 ];

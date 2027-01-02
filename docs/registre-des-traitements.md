@@ -77,8 +77,8 @@ des questions 1, 3, 4 et 5 ci-dessous.
 
 **Point de vigilance.** La table `game` survit aux démarrages du profil `dev` : n'y saisir que des
 noms fictifs tant que les questions ci-dessous ne sont pas tranchées. Les parties ne sont plus
-partagées entre testeurs (fin de l'ADR 0042) ; une ouverture publique demande d'abord de freiner les
-essais de connexion répétés.
+partagées entre testeurs (fin de l'ADR 0042) ; les essais de connexion répétés
+sont freinés, à réexaminer avant de retirer le mot de passe du proxy (ADR 0051).
 
 ## Traitement 4 — Comptes des utilisateurs
 
@@ -104,8 +104,8 @@ essais de connexion répétés.
 
 - Accès SQL par JDBC, sans ORM.
 - Connexion obligatoire pour toute l'API (ADR 0047) : mot de passe haché, session côté serveur,
-  cookie `HttpOnly` et `SameSite`, `Secure` derrière HTTPS, jeton CSRF. Les essais répétés ne sont
-  pas encore freinés.
+  cookie `HttpOnly` et `SameSite`, `Secure` derrière HTTPS, jeton CSRF. Les essais
+  répétés sont freinés (ADR 0051).
 - Intégration continue avec des actions épinglées par empreinte, des permissions en lecture seule
   et sans conservation des identifiants Git.
 - Identifiants de la base réservés au conteneur de développement local (`compose.yaml`).
@@ -117,8 +117,7 @@ essais de connexion répétés.
 - Sauvegarde quotidienne de la base (ADR 0043), prête mais pas encore active : export chiffré avant
   l'envoi, clé privée hors du serveur.
 
-Pas encore en place : identification des utilisateurs par l'application, autorisations,
-journalisation des accès.
+Pas encore en place : rôles et droits distincts entre utilisateurs, journalisation des accès.
 
 ## Hébergement
 
