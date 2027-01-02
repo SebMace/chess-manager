@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { clubsAndCompetitionsOpen } from './features/clubs-and-competitions';
 import { ClubsOfCommittee } from './club-management/clubs-of-committee/clubs-of-committee';
 import { EnterGame } from './chess-moves/enter-game/enter-game';
 import { ReplayGame } from './chess-moves/replay-game/replay-game';
@@ -10,16 +11,16 @@ import { CompetitionsOfSeason } from './competition/competitions-of-season/compe
 import { CreateCompetition } from './competition/create-competition/create-competition';
 
 export const routes: Routes = [
-  { path: '', component: ClubsOfCommittee, title: 'Clubs — Chess Manager' },
-  { path: 'clubs/new', component: CreateClub, title: 'Créer un club — Chess Manager' },
+  { path: '', component: ClubsOfCommittee, canActivate: [clubsAndCompetitionsOpen], title: 'Clubs — Chess Manager' },
+  { path: 'clubs/new', component: CreateClub, canActivate: [clubsAndCompetitionsOpen], title: 'Créer un club — Chess Manager' },
   {
     path: 'clubs/:id/opening-hours',
-    component: DefineOpeningHours,
+    component: DefineOpeningHours, canActivate: [clubsAndCompetitionsOpen],
     title: "Horaires d'ouverture — Chess Manager",
   },
-  { path: 'clubs/:id/members', component: MembersOfClub, title: 'Membres du club — Chess Manager' },
-  { path: 'competitions', component: CompetitionsOfSeason, title: 'Compétitions — Chess Manager' },
-  { path: 'competitions/new', component: CreateCompetition, title: 'Créer une compétition — Chess Manager' },
+  { path: 'clubs/:id/members', component: MembersOfClub, canActivate: [clubsAndCompetitionsOpen], title: 'Membres du club — Chess Manager' },
+  { path: 'competitions', component: CompetitionsOfSeason, canActivate: [clubsAndCompetitionsOpen], title: 'Compétitions — Chess Manager' },
+  { path: 'competitions/new', component: CreateCompetition, canActivate: [clubsAndCompetitionsOpen], title: 'Créer une compétition — Chess Manager' },
   { path: 'games', component: KeptGames, title: 'Mes parties — Chess Manager' },
   { path: 'games/replay', component: ReplayGame, title: 'Rejouer une partie — Chess Manager' },
   // A kept game is consulted on its own route: the menu then opens a fresh, empty replay.

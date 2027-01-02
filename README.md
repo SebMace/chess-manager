@@ -73,8 +73,8 @@ linked to users, clubs and matches progressively, each link with its own use cas
 - Anyone who has an account can see, add and change all the clubs, members and competitions.
 
 This is acceptable for a first private beta holding only demonstration data and fictitious names.
-Before going online, repeated sign-in attempts must be slowed down and the clubs and competitions
-closed in the deployed application (ADR
+The deployed application closes clubs and competitions (`chess-manager.clubs-and-competitions=false`).
+Before going online, repeated sign-in attempts must still be slowed down (ADR
 [0047](docs/adr/0047-identifier-les-utilisateurs-et-donner-un-proprietaire-aux-parties.md)).
 
 Chess Decision, a personal chess-improvement tool that confronts the reasoning a player submits
@@ -218,6 +218,7 @@ screens show only the sign-in form to a person who is not signed in.
 
 | Request | Answer |
 |---|---|
+| `GET /api/features` | `200 {"clubsAndCompetitions": ...}`, without signing in |
 | `GET /api/session` | `200 {"username": ...}`, or `401` when nobody is signed in |
 | `POST /api/login` with the form `username`, `password` | `204`, or `401` |
 | `POST /api/logout` | `204` |

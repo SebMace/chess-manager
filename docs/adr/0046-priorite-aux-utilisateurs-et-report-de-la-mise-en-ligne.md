@@ -5,7 +5,8 @@ Date : 2027-01-01
 ## Statut
 
 Acceptée. Remplace la priorité de [0032](0032-les-parties-sur-echiquier-deviennent-la-priorite.md) et
-le calendrier de [0038](0038-un-mvp-des-parties-montrable-et-deployable.md).
+le calendrier de [0038](0038-un-mvp-des-parties-montrable-et-deployable.md). Précisée par
+[0050](0050-reprendre-la-mise-en-ligne.md), qui lève le report.
 
 ## Contexte
 
