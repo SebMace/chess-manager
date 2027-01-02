@@ -7,7 +7,10 @@ import clubmanagement.domain.club.vo.CommitteeCode;
 import clubmanagement.domain.club.vo.FfeClubId;
 import clubmanagement.domain.club.vo.PostalAddress;
 import clubmanagement.domain.commune.CommuneCode;
+import accounts.createaccount.CreateAccount;
 import infrastructure.ChessManagerApplication;
+import org.junit.jupiter.api.BeforeEach;
+import support.ApiClient;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -18,7 +21,6 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
 import java.net.URI;
-import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.util.Optional;
@@ -37,6 +39,12 @@ class CreateClubEndToEndTests {
 
     private final int port;
     private final ClubRepository clubs;
+    private ApiClient api;
+
+    @BeforeEach
+    void signIn(@Autowired CreateAccount createAccount) {
+        api = ApiClient.signedIn(port, createAccount);
+    }
 
     CreateClubEndToEndTests(@LocalServerPort int port, @Autowired ClubRepository clubs) {
         this.port = port;
@@ -153,7 +161,7 @@ class CreateClubEndToEndTests {
     void the_communes_of_the_department_of_its_committee_are_offered_for_a_club() throws Exception {
         HttpRequest request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/api/communes?committee=45")).GET().build();
 
-        HttpResponse<String> response = HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString());
+        HttpResponse<String> response = api.send(request, HttpResponse.BodyHandlers.ofString());
 
         assertEquals(200, response.statusCode());
         assertTrue(response.body().contains("{\"code\":\"45232\",\"name\":\"Olivet\"}"), response.body());
@@ -164,7 +172,7 @@ class CreateClubEndToEndTests {
     void the_towns_la_poste_delivers_with_a_postcode_are_offered_for_an_address() throws Exception {
         HttpRequest request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/api/towns?postcode=45240")).GET().build();
 
-        HttpResponse<String> response = HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString());
+        HttpResponse<String> response = api.send(request, HttpResponse.BodyHandlers.ofString());
 
         assertEquals(200, response.statusCode());
         assertEquals("[\"LA FERTE ST AUBIN\",\"LIGNY LE RIBAULT\",\"MARCILLY EN VILLETTE\",\"MENESTREAU EN VILLETTE\",\"SENNELY\"]",
@@ -175,7 +183,7 @@ class CreateClubEndToEndTests {
     void no_town_is_offered_for_a_postcode_that_is_not_made_of_five_digits() throws Exception {
         HttpRequest request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/api/towns?postcode=45A00")).GET().build();
 
-        HttpResponse<Void> response = HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.discarding());
+        HttpResponse<Void> response = api.send(request, HttpResponse.BodyHandlers.discarding());
 
         assertEquals(400, response.statusCode());
     }
@@ -184,7 +192,7 @@ class CreateClubEndToEndTests {
     void the_postcodes_la_poste_delivers_a_town_with_are_offered_for_an_address() throws Exception {
         HttpRequest request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/api/postcodes?town=ORLEANS")).GET().build();
 
-        HttpResponse<String> response = HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString());
+        HttpResponse<String> response = api.send(request, HttpResponse.BodyHandlers.ofString());
 
         assertEquals(200, response.statusCode());
         assertEquals("[\"45000\",\"45100\"]", response.body());
@@ -194,7 +202,7 @@ class CreateClubEndToEndTests {
     void the_town_la_poste_delivers_a_commune_as_is_offered_with_its_postcodes() throws Exception {
         HttpRequest request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/api/towns?commune=45232")).GET().build();
 
-        HttpResponse<String> response = HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString());
+        HttpResponse<String> response = api.send(request, HttpResponse.BodyHandlers.ofString());
 
         assertEquals(200, response.statusCode());
         assertEquals("[{\"name\":\"OLIVET\",\"postcodes\":[\"45160\"]}]", response.body());
@@ -207,7 +215,7 @@ class CreateClubEndToEndTests {
                  "playingVenue": {"street": "3 place de l'Église", "postcode": "45470", "town": "Loury"}}""");
         HttpRequest request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/api/clubs?committee=45")).GET().build();
 
-        HttpResponse<String> response = HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString());
+        HttpResponse<String> response = api.send(request, HttpResponse.BodyHandlers.ofString());
 
         assertEquals(200, response.statusCode());
         assertTrue(response.body().contains("{\"id\":\"" + loury.clubId() + "\",\"name\":\"Cercle fictif de Loury\",\"commune\":\"Loury\",\"ffeClubId\":\"G45996\"}"),
@@ -233,6 +241,6 @@ class CreateClubEndToEndTests {
                 .header("Content-Type", "application/json")
                 .POST(HttpRequest.BodyPublishers.ofString(json))
                 .build();
-        return HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.discarding());
+        return api.send(request, HttpResponse.BodyHandlers.discarding());
     }
 }

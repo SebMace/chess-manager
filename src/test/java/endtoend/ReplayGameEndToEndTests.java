@@ -1,7 +1,11 @@
 package endtoend;
 
+import accounts.createaccount.CreateAccount;
 import infrastructure.ChessManagerApplication;
+import org.junit.jupiter.api.BeforeEach;
+import support.ApiClient;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
@@ -10,7 +14,6 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
 import java.net.URI;
-import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 
@@ -26,6 +29,12 @@ class ReplayGameEndToEndTests {
     static final PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:18");
 
     private final int port;
+    private ApiClient api;
+
+    @BeforeEach
+    void signIn(@Autowired CreateAccount createAccount) {
+        api = ApiClient.signedIn(port, createAccount);
+    }
 
     ReplayGameEndToEndTests(@LocalServerPort int port) {
         this.port = port;
@@ -64,6 +73,6 @@ class ReplayGameEndToEndTests {
                 .header("Content-Type", "application/json")
                 .POST(HttpRequest.BodyPublishers.ofString("{\"pgn\":\"" + pgn + "\"}"))
                 .build();
-        return HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString());
+        return api.send(request, HttpResponse.BodyHandlers.ofString());
     }
 }

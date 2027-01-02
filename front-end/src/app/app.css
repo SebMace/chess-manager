@@ -32,3 +32,16 @@ a[matButton].current {
   margin: 0 auto;
   padding: 1.5rem 1rem 3rem;
 }
+
+.signed-in {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 0;
+  font: var(--mat-sys-body-medium);
+}
+
+.signed-in button {
+  color: var(--mat-sys-on-primary);
+}

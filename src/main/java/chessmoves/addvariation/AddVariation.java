@@ -1,5 +1,6 @@
 package chessmoves.addvariation;
 
+import chessmoves.domain.OwnerId;
 import chessmoves.domain.ChessRules;
 import chessmoves.domain.Game;
 import chessmoves.domain.GameId;
@@ -28,14 +29,14 @@ public class AddVariation {
     }
 
     /** The lines proposed on a kept game, each move with the position it leads to. */
-    public Optional<ProposedVariations> variationsOf(GameId id) {
-        return keptGames.pgnOf(id)
+    public Optional<ProposedVariations> variationsOf(OwnerId owner, GameId id) {
+        return keptGames.pgnOf(owner, id)
                 .map(pgn -> new ProposedVariations(pgn, AnnotatedGame.readFrom(pgn, pgnReader, rules).variations()));
     }
 
     /** Writes the line in the kept game and answers with the PGN kept, or nothing if no such game is kept. */
-    public Optional<String> propose(GameId id, int insteadOfMove, List<Move> line) {
-        return keptGames.pgnOf(id).map(pgn -> {
+    public Optional<String> propose(OwnerId owner, GameId id, int insteadOfMove, List<Move> line) {
+        return keptGames.pgnOf(owner, id).map(pgn -> {
             RecordedGame recorded = pgnReader.read(pgn);
             if (recorded.result() == GameResult.UNKNOWN) {
                 throw new GameStillInProgress();
@@ -43,7 +44,7 @@ public class AddVariation {
             Game game = AnnotatedGame.readFrom(pgn, pgnReader, rules);
             game.propose(line, insteadOfMove, rules);
             String rewritten = game.pgn(Pgn.playersOf(pgn), recorded.result());
-            keptGames.rewrite(id, rewritten);
+            keptGames.rewrite(owner, id, rewritten);
             return rewritten;
         });
     }

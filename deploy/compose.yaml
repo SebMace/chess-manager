@@ -37,6 +37,10 @@ services:
     environment:
       # Locally the back-end listens to its own computer only; here, to the proxy, on a private network.
       SERVER_ADDRESS: 0.0.0.0
+      # The proxy says the request came over HTTPS: the session cookies are then marked Secure.
+      SERVER_FORWARD_HEADERS_STRATEGY: native
+      # Clubs hold names of people and are shared by all accounts: closed until they have rules (ADR 0047).
+      CHESSMANAGER_CLUBSANDCOMPETITIONS: "false"
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/chess_manager
       SPRING_DATASOURCE_USERNAME: chess_manager
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD, outside the repository}

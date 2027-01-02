@@ -57,11 +57,13 @@ Le numéro 0026 manque : il est porté par un travail non fusionné. Les numéro
 | [0039](0039-un-agent-par-bounded-context.md) | Un agent Claude Code par bounded context | Acceptée |
 | [0040](0040-une-application-accessible.md) | Une application accessible, au niveau WCAG 2.2 AA | Acceptée |
 | [0041](0041-heberger-chess-manager-sur-un-serveur-prive.md) | Héberger Chess Manager sur un serveur, avec un accès par mot de passe | Acceptée, précisée par 0042, 0043 et 0044 |
-| [0042](0042-partager-temporairement-un-espace-entre-beta-testeurs.md) | Partager temporairement un même espace entre les bêta-testeurs | Acceptée, temporaire |
+| [0042](0042-partager-temporairement-un-espace-entre-beta-testeurs.md) | Partager temporairement un même espace entre les bêta-testeurs | Terminée par 0047 |
 | [0043](0043-sauvegarder-la-base-chiffree-chez-scaleway.md) | Sauvegarder la base, chiffrée, chez Scaleway | Acceptée |
 | [0044](0044-servir-chess-manager-sur-son-sous-domaine.md) | Servir Chess Manager sur son propre sous-domaine | Acceptée |
 | [0045](0045-annotations-ecrites-dans-le-pgn.md) | Les annotations d'une partie saisie sont écrites dans son PGN | Proposée |
-| [0046](0046-priorite-aux-utilisateurs-et-report-de-la-mise-en-ligne.md) | Reporter la mise en ligne et donner la priorité aux utilisateurs | Acceptée |
+| [0046](0046-priorite-aux-utilisateurs-et-report-de-la-mise-en-ligne.md) | Reporter la mise en ligne et donner la priorité aux utilisateurs | Acceptée, précisée par 0050 |
 | [0047](0047-identifier-les-utilisateurs-et-donner-un-proprietaire-aux-parties.md) | Identifier les utilisateurs et donner un propriétaire à chaque partie | Acceptée |
 | [0048](0048-joueur-compte-et-visibilite-des-parties.md) | Distinguer joueur et utilisateur, et donner une visibilité aux parties | Proposée |
 | [0049](0049-louer-le-serveur-chez-pulseheberg.md) | Louer le serveur chez PulseHeberg | Proposée |
+| [0050](0050-reprendre-la-mise-en-ligne.md) | Reprendre la mise en ligne | Acceptée |
+| [0051](0051-freiner-les-essais-de-connexion.md) | Freiner les essais de connexion répétés | Acceptée |

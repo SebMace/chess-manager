@@ -15,7 +15,7 @@ Un bounded context est ici un package Java et un dossier Angular d'un même mono
 | Club Management | **confirmé**, livré en partie | `clubmanagement`, `club-management/` |
 | Team Competition | **confirmé**, commencé | `competition`, `competition/` |
 | Game Management | pas un contexte : conserver, lister, supprimer une partie est déjà dans Chess Moves | `chessmoves.keepgame`, `keptgames`, `deletegame` |
-| Identity & Access | module générique `accounts` décidé (ADR 0047), pas encore codé, pas un contexte métier | rien |
+| Identity & Access | module générique `accounts` (ADR 0047), commencé : créer un compte, renouveler son mot de passe, se connecter ; pas un contexte métier | `accounts` |
 | Player Directory | **décidé** : un joueur existe sans club (ADR 0048, proposée), pas encore de code | `Person` (club), `Players` (deux noms d'une partie) |
 | Calendar | Craft Calendar, décidé ([ADR 0016](../adr/0016-craft-calendar-contexte-generique.md)), non extrait | port `ClubCalendar`, `Session` |
 | Chess Training | rien : Chess Decision est en pause | rien |
@@ -70,7 +70,7 @@ flowchart LR
 | Club Management → Team Competition | oui |
 | Team Competition → Club Management | oui (totalement, faute d'anticorruption) |
 | Hors `chessmoves.chesslib` → `chesslib` | oui pour `chessmoves` seulement |
-| `accounts` ↔ contextes métier ; Spring Security hors `accounts` et `infrastructure` | à ajouter avec `accounts` |
+| `accounts` ↔ contextes métier ; Spring Security hors `accounts` et `infrastructure` | oui |
 | Règle d'échecs dans le front-end ([ADR 0009](../adr/0009-front-end-angular-separe.md)) | non, relecture |
 
 ## Joueur, utilisateur, personne

@@ -6,7 +6,10 @@ import clubmanagement.domain.club.vo.PostalAddress;
 import clubmanagement.domain.club.vo.Session;
 import clubmanagement.domain.club.vo.Venue;
 import clubmanagement.ports.ClubCalendar;
+import accounts.createaccount.CreateAccount;
 import infrastructure.ChessManagerApplication;
+import org.junit.jupiter.api.BeforeEach;
+import support.ApiClient;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -17,7 +20,6 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
 import java.net.URI;
-import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.DayOfWeek;
@@ -40,6 +42,12 @@ class OpeningHoursEndToEndTests {
     private final int port;
     private final ClubCalendar clubCalendar;
     private static int createdClubs;
+    private ApiClient api;
+
+    @BeforeEach
+    void signIn(@Autowired CreateAccount createAccount) {
+        api = ApiClient.signedIn(port, createAccount);
+    }
 
     OpeningHoursEndToEndTests(@LocalServerPort int port, @Autowired ClubCalendar clubCalendar) {
         this.port = port;
@@ -72,7 +80,7 @@ class OpeningHoursEndToEndTests {
                 LocalTime.of(17, 0), Optional.of(new Activity("adult lessons")),
                 new Venue.Address(new PostalAddress("3 rue de l'École", "45000", "Orléans")))));
 
-        HttpResponse<String> response = HttpClient.newHttpClient().send(HttpRequest.newBuilder(
+        HttpResponse<String> response = api.send(HttpRequest.newBuilder(
                 URI.create("http://localhost:" + port + "/api/clubs/" + club.clubId() + "/opening-hours")).GET().build(),
                 HttpResponse.BodyHandlers.ofString());
 
@@ -87,7 +95,7 @@ class OpeningHoursEndToEndTests {
         ClubId club = createClub();
         clubCalendar.defineOpeningHours(club, Set.of(new Session(DayOfWeek.FRIDAY, LocalTime.of(20, 0), LocalTime.of(22, 0))));
 
-        HttpResponse<String> response = HttpClient.newHttpClient().send(HttpRequest.newBuilder(
+        HttpResponse<String> response = api.send(HttpRequest.newBuilder(
                 URI.create("http://localhost:" + port + "/api/clubs/" + club.clubId() + "/opening-hours")).GET().build(),
                 HttpResponse.BodyHandlers.ofString());
 
@@ -112,6 +120,6 @@ class OpeningHoursEndToEndTests {
                 .header("Content-Type", "application/json")
                 .method(method, HttpRequest.BodyPublishers.ofString(json))
                 .build();
-        return HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString());
+        return api.send(request, HttpResponse.BodyHandlers.ofString());
     }
 }

@@ -67,17 +67,16 @@ linked to users, clubs and matches progressively, each link with its own use cas
 
 ### Current limits
 
-- A kept game belongs to no user.
-- It is linked to no club, player record or match.
-- The application does not know who uses it: anyone who reaches it can see, add and change
-  everything, games, clubs and members alike, and delete any game. On a server, the proxy only
-  decides who comes in.
+- Nothing is shown or answered without signing in (see [Accounts](#bounded-context-accounts)). Each
+  person sees their own games only; clubs, members and competitions are still shared by all accounts.
+- A game is linked to no club, player record or match.
+- Anyone who has an account can see, add and change all the clubs, members and competitions.
 
-This is acceptable for a local MVP, and temporarily for a first private beta whose testers share one
-space holding only demonstration data and fictitious names (ADR
-[0042](docs/adr/0042-partager-temporairement-un-espace-entre-beta-testeurs.md)). Users must be
-identified before real data goes into the shared space or the application is opened to the public (ADR
-[0019](docs/adr/0019-authentification-differee.md)).
+This is acceptable for a first private beta holding only demonstration data and fictitious names.
+The deployed application closes clubs and competitions (`chess-manager.clubs-and-competitions=false`).
+After five failed sign-ins on one name from one address, attempts are refused for fifteen minutes (`429`).
+The password of the proxy stays in place for now (ADR
+[0051](docs/adr/0051-freiner-les-essais-de-connexion.md)).
 
 Chess Decision, a personal chess-improvement tool that confronts the reasoning a player submits
 about a position with the concrete resources of that position, was the product direction from
@@ -96,6 +95,7 @@ The architecture decisions, why they were taken and what was rejected, are recor
 | Club Management | `clubmanagement` | implemented; six use cases have neither REST nor wiring yet | ADR 0002, 0014 |
 | Competition | `competition` | partly implemented | ADR 0027 |
 | ChessMoves | `chessmoves` | implemented | ADR 0029, 0032 |
+| Accounts | `accounts` | started: accounts are created, passwords renewed, people sign in and out | ADR 0047 |
 | Craft Calendar | none | decided, not created | ADR 0016 |
 
 Chess Decision and authorization are ideas, not bounded contexts: no code and no accepted decision
@@ -174,6 +174,69 @@ again) with the screen `/games/enter`, `GET /api/games/{id}/variations` and
 on a consulted game, and `POST /api/games/replay` with the screen
 `/games/replay`, whose board is drawn by [cm-chessboard](https://github.com/shaack/cm-chessboard) (ADR 0033) with
 the Wikimedia Commons pieces (CC BY-SA 3.0). See `docs/slices.md`.
+
+## Bounded context: Accounts
+
+Accounts holds what a person signs in with (ADR 0047): a stable identifier, a username and the hash
+of a password. It knows no club, player or game, and no other context knows it.
+
+*Create an account* is its first use case, run by the administrator as a command of the back-end:
+there is no registration, screen or API for it. The command draws the password, shows it once and
+keeps only its hash, made by the `DelegatingPasswordEncoder` of Spring Security (`{bcrypt}` today).
+A username is a pseudonym made of unaccented letters, digits, `.`, `_` or `-`; capitals do not
+matter.
+
+On a development computer:
+
+```sh
+mvn spring-boot:run -Dspring-boot.run.arguments=--create-account=alice
+```
+
+On the server, beside the application that is running:
+
+```sh
+cd ~/chess-manager && sudo docker compose -f deploy/compose.yaml run --rm --no-deps backend --create-account=alice
+```
+
+The command starts no web server and leaves the demonstration data of the `dev` profile alone. It
+exits with status 1 if the username is taken or not valid.
+
+*Renew a password* is the same kind of command, for a lost password: it draws a new one, shows it
+once and replaces the hash. The account stays the same. It exits with status 1 if there is no such
+account.
+
+```sh
+mvn spring-boot:run -Dspring-boot.run.arguments=--renew-password=alice
+cd ~/chess-manager && sudo docker compose -f deploy/compose.yaml run --rm --no-deps backend --renew-password=alice
+```
+
+A session already open stays open: to close it at once, for instance when someone else knows the old
+password, restart the back-end (`sudo docker compose -f deploy/compose.yaml restart backend`), which
+signs everyone out.
+
+*Sign in and sign out* protects everything: every route of the API asks for a session, and the
+screens show only the sign-in form to a person who is not signed in.
+
+| Request | Answer |
+|---|---|
+| `GET /api/features` | `200 {"clubsAndCompetitions": ...}`, without signing in |
+| `GET /api/session` | `200 {"username": ...}`, or `401` when nobody is signed in |
+| `POST /api/login` with the form `username`, `password` | `204`, or `401` |
+| `POST /api/logout` | `204` |
+
+The session is held in the memory of the back-end, in an `HttpOnly`, `SameSite=Lax` cookie, `Secure`
+behind HTTPS. It ends after 12 hours without a request, and when the back-end restarts. Every request
+that changes something sends back, in the header `X-XSRF-TOKEN`, the token of the `XSRF-TOKEN` cookie
+(CSRF). Repeated sign-in attempts are not slowed down yet: this must be done before going online.
+
+*Private games* (ADR 0047): a kept game belongs to the person who kept it, as their session says,
+never as the request says. The game of another person does not exist for them. Games kept before
+accounts have no owner and are not shown, until they are given to an account: on a server with
+`sudo deploy/attach-games.sh USERNAME`, on a development computer with:
+
+```sh
+docker compose exec -T postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "UPDATE game SET owner_id = (SELECT id FROM account WHERE username = \'alice\') WHERE owner_id IS NULL"'
+```
 
 ## Planned bounded context: Craft Calendar
 
@@ -425,9 +488,10 @@ mvn spring-boot:run
 ```
 
 Spring Boot starts the PostgreSQL 18 service described in `compose.yaml`, connects to it,
-and Flyway migrates the schema; the application listens on port 8080. Neither the application, which
-asks for no password, nor the database can be reached from another device: both listen to this
-computer only. The credentials in
+and Flyway migrates the schema; the application listens on port 8080. Neither the application nor the
+database can be reached from another device: both listen to this computer only. To use it, create an
+account once (see [Accounts](#bounded-context-accounts)): the `dev` profile keeps it from one start
+to the next. The credentials in
 `compose.yaml` only protect this local container. Docker Compose support is a
 development-only dependency and is skipped during tests, which use Testcontainers.
 
@@ -632,8 +696,9 @@ npm run build
 
 `deploy/` holds the deployed application ([ADR 0041](docs/adr/0041-heberger-chess-manager-sur-un-serveur-prive.md)):
 a Caddy proxy, the only service with published ports, which asks for a name and a password on all of
-`/chessmanager/`, serves the front-end and passes `/chessmanager/api/` to the back-end; the back-end;
-and PostgreSQL. It never activates the `dev` profile.
+`/chessmanager/`, serves the front-end and passes `/chessmanager/api/` to the back-end; the back-end,
+which asks each person to sign in with their account; and PostgreSQL. It never activates the `dev`
+profile.
 
 With a running Docker engine, this starts it from an empty database under its own Compose project,
 checks it, then removes it. With `--keep`, it waits so that you can try it at the address it prints:
@@ -706,15 +771,15 @@ The local check cannot see these. From a machine other than the server, with the
 |---|---|---|
 | Plain HTTP is redirected | `curl -sI http://DOMAIN/chessmanager/api/games` | `308`, to `https://` |
 | The certificate is valid and access is closed | `curl -sI https://DOMAIN/chessmanager/api/games` | `401`, no certificate error |
-| An access opens | `curl -s -u NAME https://DOMAIN/chessmanager/api/games` | the list of games |
+| The application asks to sign in | `curl -s -o /dev/null -w '%{http_code}' -u NAME https://DOMAIN/chessmanager/api/games` | `401` |
 | The database is closed | `nc -zv -w 3 DOMAIN 5432` | no connection |
 | The back-end is closed | `nc -zv -w 3 DOMAIN 8080` | no connection |
-| The browser asks for the password | open `https://DOMAIN/chessmanager/` | a prompt, then the application |
+| Both passwords are asked for | open `https://DOMAIN/chessmanager/` | a prompt, then the sign-in form, then the application |
 
 The proxy is limited to one core, so that a flood of password attempts leaves the rest of the server
 running. It does not block the attacker: during a flood, people already in wait longer.
 
-Not there yet: blocking repeated password attempts and HSTS.
+Not there yet: blocking repeated password or sign-in attempts, and HSTS.
 
 ### Backups
 
@@ -885,6 +950,14 @@ competition/
   competitionsofseason/    CompetitionsOfSeason, rest/CompetitionsOfSeasonController
   engageteam/              EngageTeam
   persistence/             JdbcCompetitionRepository
+accounts/
+  domain/                  shared model: Account, AccountId, Username
+  ports/                   shared ports: Accounts, PasswordHasher, PasswordGenerator
+  createaccount/           CreateAccount, its refusal, cli/CreateAccountCommand
+  renewpassword/           RenewPassword, its refusal, cli/RenewPasswordCommand
+  signin/                  security/ (AccountSignIns, SignedInAccount), rest/SessionController
+  persistence/             JdbcAccounts
+  security/                DelegatingPasswordHasher, RandomPasswords
 chessmoves/
   domain/                  shared model: Game, Move, Position, ChessRules
   ports/                   shared ports: PgnReader, KeptGames
@@ -1036,12 +1109,12 @@ and [Java coverage documentation](https://docs.sonarsource.com/sonarqube-cloud/e
 
 PIT 1.25.9, with its JUnit 5 plugin 1.2.3, checks whether tests detect small
 changes to production bytecode. Source files are not rewritten. It mutates every
-class in `clubmanagement`, `competition` and `chessmoves` except the `rest` adapters,
-`clubmanagement.persistence`, `clubmanagement.insee` and `competition.persistence`. The `laposte`,
+class in `clubmanagement`, `competition`, `chessmoves` and `accounts` except the `rest` adapters,
+`clubmanagement.persistence`, `clubmanagement.insee`, `competition.persistence` and `accounts.persistence`. The `laposte`,
 `chesslib` and `chessmoves.persistence` adapters are therefore mutated. It runs every JUnit
 `*Tests` class against them, excluding `acceptance` (Cucumber repeats the use-case tests more
 slowly), `architecture` (ArchUnit checks dependencies, not behavior), `contract`, `endtoend` and the
-tests of the three excluded adapters. The tests of `chessmoves.persistence` are not excluded, although
+tests of the four excluded adapters. The tests of `chessmoves.persistence` are not excluded, although
 they start PostgreSQL.
 
 With Maven running on Java 26:
@@ -1080,19 +1153,20 @@ and the [JUnit 5 plugin](https://github.com/pitest/pitest-junit5-plugin).
 ## Architecture tests with ArchUnit
 
 ArchUnit 1.4.2 runs through JUnit Jupiter as a test-only dependency.
-`architecture.ArchitectureTests` holds rules over the production classes of the three bounded
-contexts (the `..` pattern includes subpackages). In each of `clubmanagement`, `competition` and
-`chessmoves`:
+`architecture.ArchitectureTests` holds rules over the production classes of the four bounded
+contexts (the `..` pattern includes subpackages). In each of `clubmanagement`, `competition`,
+`chessmoves` and `accounts`:
 
 - the domain depends on no other part of the context (slices, ports, adapters) nor on
   `infrastructure..`;
 - outside the adapters, no class depends on `org.springframework..`, on `infrastructure..` or on an
   adapter. The adapters are the `rest` subpackages and, depending on the context, `persistence`,
-  `insee`, `laposte` and `chesslib`; only `chessmoves.chesslib..` may depend on the chesslib library;
+  `insee`, `laposte`, `chesslib` and `security`; only `chessmoves.chesslib..` may depend on the chesslib library;
 - the slices do not depend on each other; they may all depend on the shared domain and ports.
 
-Four more rules keep the contexts apart: `clubmanagement`, `competition` and `chessmoves` do not
-depend on each other. For `competition` towards `clubmanagement`, this is stricter than ADR 0027: the
+More rules keep the contexts apart: `clubmanagement`, `competition` and `chessmoves` do not
+depend on each other, `accounts` and those three do not depend on each other, and only `accounts`
+and `infrastructure` may depend on Spring Security. For `competition` towards `clubmanagement`, this is stricter than ADR 0027: the
 rule will have to let the anticorruption adapter through when it is written.
 
 The rules import compiled production classes, excluding test classes, and check
@@ -1130,7 +1204,8 @@ The job runs these steps in order:
    requests from forks, which receive no secret.
 
 A `Deployed application` job runs `deploy/guards-test.sh` then `deploy/check.sh`: it builds the
-images, starts them from an empty database and checks that nothing opens without a password. It then
+images, starts them from an empty database and checks that nothing opens without a password and a
+sign-in. It then
 runs `deploy/backup-test.sh` and `deploy/install-test.sh`.
 
 A separate `Front-end tests and build` job uses Node.js 26 with a cache of npm

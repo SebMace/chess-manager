@@ -1,5 +1,7 @@
 package chessmoves.commentmove.rest;
 
+import chessmoves.domain.OwnerId;
+import java.security.Principal;
 import chessmoves.commentmove.CommentMove;
 import chessmoves.domain.GameId;
 import chessmoves.domain.GameStillInProgress;
@@ -27,20 +29,20 @@ public class CommentMoveController {
     }
 
     @GetMapping("/games/{id}/comments")
-    public ResponseEntity<List<CommentedMoveResponse>> commentsOf(@PathVariable UUID id) {
-        return ResponseEntity.of(commentMove.commentsOf(new GameId(id)).map(CommentMoveController::response));
+    public ResponseEntity<List<CommentedMoveResponse>> commentsOf(@PathVariable UUID id, Principal player) {
+        return ResponseEntity.of(commentMove.commentsOf(OwnerId.of(player.getName()), new GameId(id)).map(CommentMoveController::response));
     }
 
     @PutMapping("/games/{id}/moves/{move}/comment")
     public ResponseEntity<KeptCommentResponse> comment(@PathVariable UUID id, @PathVariable int move,
-            @RequestBody CommentRequest request) {
-        return ResponseEntity.of(commentMove.comment(new GameId(id), move, request.comment())
+            @RequestBody CommentRequest request, Principal player) {
+        return ResponseEntity.of(commentMove.comment(OwnerId.of(player.getName()), new GameId(id), move, request.comment())
                 .map(KeptCommentResponse::new));
     }
 
     @DeleteMapping("/games/{id}/moves/{move}/comment")
-    public ResponseEntity<KeptCommentResponse> withdraw(@PathVariable UUID id, @PathVariable int move) {
-        return ResponseEntity.of(commentMove.withdraw(new GameId(id), move).map(KeptCommentResponse::new));
+    public ResponseEntity<KeptCommentResponse> withdraw(@PathVariable UUID id, @PathVariable int move, Principal player) {
+        return ResponseEntity.of(commentMove.withdraw(OwnerId.of(player.getName()), new GameId(id), move).map(KeptCommentResponse::new));
     }
 
     @ExceptionHandler(GameStillInProgress.class)

@@ -116,8 +116,15 @@ sudo cat chess-manager/deploy/.env chess-manager/deploy/users
 Si le mot de passe est perdu, retirez votre ligne de `deploy/users`
 (`sudo nano chess-manager/deploy/users`) et relancez la commande d'installation.
 
+L'application demande ensuite de se connecter avec un **compte**, distinct de cet accès. Créez le
+vôtre ; son mot de passe s'affiche une seule fois, à copier aussi dans le gestionnaire :
+
+```bash
+sudo docker compose -f chess-manager/deploy/compose.yaml run --rm --no-deps backend --create-account=seb
+```
+
 **Fait quand** <https://chess.sebastienmace.fr> demande un nom et un mot de passe, puis affiche
-l'application. S'il n'y a pas de certificat, attendez quelques minutes et relancez le proxy :
+l'écran de connexion et, une fois connecté, l'application. S'il n'y a pas de certificat, attendez quelques minutes et relancez le proxy :
 
 ```bash
 sudo docker compose -f chess-manager/deploy/compose.yaml restart proxy
@@ -137,11 +144,11 @@ Depuis votre ordinateur, pas depuis le serveur :
 |---|---|---|
 | HTTP redirige | `curl -sI http://chess.sebastienmace.fr/chessmanager/api/games` | `308`, vers `https://` |
 | Certificat valide, accès fermé | `curl -sI https://chess.sebastienmace.fr/chessmanager/api/games` | `401`, sans erreur de certificat |
-| Un accès ouvre | `curl -s -u seb https://chess.sebastienmace.fr/chessmanager/api/games` | la liste des parties, `[]` au début |
+| L'application demande de se connecter | `curl -s -o /dev/null -w '%{http_code}' -u seb https://chess.sebastienmace.fr/chessmanager/api/games` | `401` |
 | Base fermée | `nc -zv -w 3 chess.sebastienmace.fr 5432` | pas de connexion |
 | Back-end fermé | `nc -zv -w 3 chess.sebastienmace.fr 8080` | pas de connexion |
 
-Puis, dans le navigateur, saisissez une partie avec des noms inventés, conservez-la et rejouez-la.
+Puis, dans le navigateur, connectez-vous, saisissez une partie avec des noms inventés, conservez-la et rejouez-la.
 
 **Fait quand** tout correspond.
 
@@ -267,17 +274,50 @@ donnez jamais la clé : reconstruisez-en un neuf.
 
 ## 7. Inviter les testeurs
 
-Une commande par personne ; elle affiche son mot de passe :
+Deux commandes par personne, son accès puis son compte ; chacune affiche un mot de passe :
 
 ```bash
 sudo ~/chess-manager/deploy/add-user.sh prenom
 ```
 
-Message à leur envoyer avec leur accès :
+```bash
+sudo docker compose -f ~/chess-manager/deploy/compose.yaml run --rm --no-deps backend --create-account=pseudo
+```
 
-> Voici un accès à Chess Manager : https://chess.sebastienmace.fr
-> C'est un essai entre quelques personnes, dans un espace **commun** : chacun voit, modifie et peut
-> supprimer les parties des autres. N'y mettez **que des noms inventés**, jamais de vrais noms.
+Message à leur envoyer avec leur accès et leur compte :
+
+> Voici un accès et un compte pour Chess Manager : https://chess.sebastienmace.fr
+> C'est un essai entre quelques personnes. Chacun ne voit que ses parties, mais qui administre le
+> serveur peut lire toute la base. N'y mettez **que des noms inventés**, jamais de vrais noms.
+
+Un mot de passe de compte perdu se remplace ; le nouveau s'affiche une seule fois :
+
+```bash
+sudo docker compose -f ~/chess-manager/deploy/compose.yaml run --rm --no-deps backend --renew-password=pseudo
+```
+
+Si quelqu'un d'autre connaît l'ancien, redémarrez aussi le back-end, ce qui déconnecte tout le monde :
+
+```bash
+sudo docker compose -f ~/chess-manager/deploy/compose.yaml restart backend
+```
+
+## Rattacher les parties conservées avant les comptes
+
+Les parties conservées avant que chacun ait les siennes n'appartiennent à personne : elles restent en
+base mais ne s'affichent plus. Après la mise à jour et la création de votre compte, **une seule fois** :
+
+```bash
+sudo ~/chess-manager/deploy/attach-games.sh seb
+```
+
+La commande exporte d'abord la base dans `deploy/`, compte les parties avant et après, puis les donne
+au compte. Vérifiez vos parties dans l'application, puis supprimez le fichier exporté : il n'est pas
+chiffré.
+
+```bash
+sudo rm ~/chess-manager/deploy/chess-manager-before-attaching-*.dump
+```
 
 ## Mettre à jour plus tard
 

@@ -1,5 +1,6 @@
 package infrastructure;
 
+import chessmoves.domain.OwnerId;
 import clubmanagement.domain.club.Club;
 import clubmanagement.domain.club.vo.ClubId;
 import clubmanagement.domain.club.vo.Session;
@@ -222,7 +223,7 @@ class DevelopmentDataTests {
 
     @Test
     void the_games_kept_survive_a_start() {
-        keepGame.keep(List.of(new Move("e4")), new Players("Alice", "Hugo"), GameResult.UNKNOWN);
+        keepGame.keep(new OwnerId(new UUID(0, 7)), List.of(new Move("e4")), new Players("Alice", "Hugo"), GameResult.UNKNOWN);
 
         developmentData.run(null);
 

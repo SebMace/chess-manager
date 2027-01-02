@@ -1,5 +1,7 @@
 package chessmoves.addvariation.rest;
 
+import chessmoves.domain.OwnerId;
+import java.security.Principal;
 import chessmoves.addvariation.AddVariation;
 import chessmoves.addvariation.ProposedVariations;
 import chessmoves.domain.GameId;
@@ -27,16 +29,16 @@ public class AddVariationController {
     }
 
     @GetMapping("/games/{id}/variations")
-    public ResponseEntity<ProposedVariationsResponse> variationsOf(@PathVariable UUID id) {
-        return ResponseEntity.of(addVariation.variationsOf(new GameId(id)).map(AddVariationController::response));
+    public ResponseEntity<ProposedVariationsResponse> variationsOf(@PathVariable UUID id, Principal player) {
+        return ResponseEntity.of(addVariation.variationsOf(OwnerId.of(player.getName()), new GameId(id)).map(AddVariationController::response));
     }
 
     /** The line replaces the one proposed before instead of that move; a line without a move withdraws it. */
     @PutMapping("/games/{id}/variations/{insteadOf}")
     public ResponseEntity<KeptLineResponse> propose(@PathVariable UUID id, @PathVariable int insteadOf,
-            @RequestBody LineRequest request) {
+            @RequestBody LineRequest request, Principal player) {
         List<Move> line = request.moves().stream().map(Move::new).toList();
-        return ResponseEntity.of(addVariation.propose(new GameId(id), insteadOf, line).map(KeptLineResponse::new));
+        return ResponseEntity.of(addVariation.propose(OwnerId.of(player.getName()), new GameId(id), insteadOf, line).map(KeptLineResponse::new));
     }
 
     @ExceptionHandler(SameAsPlayedMove.class)

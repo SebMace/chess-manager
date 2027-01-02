@@ -73,6 +73,11 @@
             <artifactId>postgresql</artifactId>
             <scope>runtime</scope>
         </dependency>
+        <!-- Sign-in, server-side session and CSRF protection (ADR 0047). -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-security</artifactId>
+        </dependency>
         <dependency>
             <groupId>com.github.bhlangonijr</groupId>
             <artifactId>chesslib</artifactId>
@@ -207,6 +212,7 @@
                         <param>clubmanagement.*</param>
                         <param>competition.*</param>
                         <param>chessmoves.*</param>
+                        <param>accounts.*</param>
                     </targetClasses>
                     <excludedClasses>
                         <param>clubmanagement.*.rest.*</param>
@@ -215,6 +221,8 @@
                         <param>competition.*.rest.*</param>
                         <param>competition.persistence.*</param>
                         <param>chessmoves.*.rest.*</param>
+                        <param>accounts.persistence.*</param>
+                        <param>accounts.*.rest.*</param>
                     </excludedClasses>
                     <targetTests>
                         <param>*Tests</param>
@@ -231,6 +239,7 @@
                         <param>clubmanagement.persistence.*</param>
                         <param>clubmanagement.insee.*</param>
                         <param>competition.persistence.*</param>
+                        <param>accounts.persistence.*</param>
                     </excludedTestClasses>
                     <timestampedReports>false</timestampedReports>
                     <outputFormats>

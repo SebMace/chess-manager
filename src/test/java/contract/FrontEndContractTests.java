@@ -1,5 +1,12 @@
 package contract;
 
+import chessmoves.domain.OwnerId;
+import accounts.createaccount.CreateAccount;
+import accounts.domain.AccountId;
+import accounts.domain.Username;
+import accounts.ports.Accounts;
+import accounts.security.DelegatingPasswordHasher;
+import accounts.signin.SignInAttempts;
 import au.com.dius.pact.provider.junit5.HttpTestTarget;
 import au.com.dius.pact.provider.junit5.PactVerificationContext;
 import au.com.dius.pact.provider.junit5.PactVerificationInvocationContextProvider;
@@ -30,6 +37,8 @@ import clubmanagement.registermember.RegisterNewMember;
 import competition.createcompetition.CreateCompetition;
 import competition.domain.League;
 import infrastructure.ChessManagerApplication;
+import org.apache.hc.core5.http.HttpRequest;
+import support.ApiClient;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.TestTemplate;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -46,6 +55,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.Optional;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.springframework.boot.test.context.SpringBootTest.WebEnvironment.RANDOM_PORT;
 
 /** Replays against the running back-end every interaction the front-end recorded in its Pact tests. */
@@ -58,6 +68,13 @@ class FrontEndContractTests {
     @ServiceConnection
     static final PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:18");
 
+    private static final String NOBODY_IS_SIGNED_IN = "the account alice exists and nobody is signed in";
+    private static final String PASSWORD_OF_ALICE = "the password of alice";
+
+    @Autowired
+    private Accounts accounts;
+    @Autowired
+    private SignInAttempts signInAttempts;
     private final CreateClub createClub;
     private final RegisterNewMember registerNewMember;
     private final CreateCompetition createCompetition;
@@ -83,10 +100,51 @@ class FrontEndContractTests {
         context.setTarget(new HttpTestTarget("localhost", port));
     }
 
+    /**
+     * The contract records what the screens send; the session and the CSRF token are added here, as the browser and
+     * Angular do. Every interaction is made by Alice, signed in, but those of a person who is not signed in yet.
+     */
     @TestTemplate
     @ExtendWith(PactVerificationInvocationContextProvider.class)
-    void honours_what_the_front_end_expects(PactVerificationContext context) {
+    void honours_what_the_front_end_expects(PactVerificationContext context, HttpRequest request,
+                                            @LocalServerPort int port) {
+        ApiClient browser = new ApiClient(port);
+        if (context.getInteraction().getProviderStates().stream()
+                .anyMatch(state -> NOBODY_IS_SIGNED_IN.equals(state.getName()))) {
+            browser.get("/api/session");
+        } else {
+            createTheAccountOfAlice();
+            assertEquals(204, browser.signIn("alice", PASSWORD_OF_ALICE).statusCode());
+        }
+        request.addHeader("Cookie", browser.cookieHeader());
+        request.addHeader("X-XSRF-TOKEN", browser.cookie("XSRF-TOKEN").orElseThrow());
         context.verifyInteraction();
+    }
+
+    @State(NOBODY_IS_SIGNED_IN)
+    void nobodyIsSignedIn() {
+        createTheAccountOfAlice();
+    }
+
+    /** The player who keeps the games of the provider states: the one the interactions are made by. */
+    private OwnerId alice() {
+        createTheAccountOfAlice();
+        return new OwnerId(accounts.withUsername(new Username("alice")).orElseThrow().id().value());
+    }
+
+    /** Through the use case, with a password the contract knows instead of one drawn at random. */
+    private void createTheAccountOfAlice() {
+        if (accounts.withUsername(new Username("alice")).isEmpty()) {
+            new CreateAccount(accounts, new DelegatingPasswordHasher(), () -> PASSWORD_OF_ALICE, AccountId::random)
+                    .create(new Username("alice"));
+        }
+    }
+
+    @State("too many wrong passwords have just been typed for the account bruno")
+    void tooManyWrongPasswordsForBruno() {
+        for (int attempt = 0; attempt < 5; attempt++) {
+            signInAttempts.admit("bruno", "127.0.0.1");
+        }
     }
 
     @State("the committee 45 has the club G45100")
@@ -126,7 +184,7 @@ class FrontEndContractTests {
     /** Returns the identifier of the game, which Pact injects into the path of the interaction. */
     @State("a game of Alice Bernard against Hugo Dubois is kept")
     Map<String, Object> aGameOfAliceBernardAgainstHugoDuboisIsKept() {
-        KeptGame game = keepGame.keep(List.of(new Move("e4")), new Players("Alice Bernard", "Hugo Dubois"),
+        KeptGame game = keepGame.keep(alice(), List.of(new Move("e4")), new Players("Alice Bernard", "Hugo Dubois"),
                 GameResult.WHITE_WINS);
         return Map.of("gameId", game.id().value().toString());
     }
@@ -134,36 +192,43 @@ class FrontEndContractTests {
     @State("a line is proposed instead of the first move of a kept game")
     Map<String, Object> aLineIsProposedInsteadOfTheFirstMoveOfAKeptGame() {
         Map<String, Object> kept = aGameOfAliceBernardAgainstHugoDuboisIsKept();
-        addVariation.propose(new GameId(UUID.fromString((String) kept.get("gameId"))), 1, List.of(new Move("d4")));
+        addVariation.propose(alice(), new GameId(UUID.fromString((String) kept.get("gameId"))), 1, List.of(new Move("d4")));
         return kept;
     }
 
     @State("the first move of a kept game is judged good")
     Map<String, Object> theFirstMoveOfAKeptGameIsJudgedGood() {
         Map<String, Object> kept = aGameOfAliceBernardAgainstHugoDuboisIsKept();
-        judgeMove.judge(new GameId(UUID.fromString((String) kept.get("gameId"))), 1, MoveJudgement.GOOD);
+        judgeMove.judge(alice(), new GameId(UUID.fromString((String) kept.get("gameId"))), 1, MoveJudgement.GOOD);
         return kept;
     }
 
     @State("the first move of a kept game is commented")
     Map<String, Object> theFirstMoveOfAKeptGameIsCommented() {
         Map<String, Object> kept = aGameOfAliceBernardAgainstHugoDuboisIsKept();
-        commentMove.comment(new GameId(UUID.fromString((String) kept.get("gameId"))), 1, "Prend le centre.");
+        commentMove.comment(alice(), new GameId(UUID.fromString((String) kept.get("gameId"))), 1, "Prend le centre.");
         return kept;
     }
 
     @State("an unfinished game is kept")
     Map<String, Object> anUnfinishedGameIsKept() {
-        GameId id = keepGame.keep(List.of(new Move("e4")), new Players("Alice Bernard", "Hugo Dubois"),
+        GameId id = keepGame.keep(alice(), List.of(new Move("e4")), new Players("Alice Bernard", "Hugo Dubois"),
                 GameResult.UNKNOWN).id();
         return Map.of("gameId", id.value().toString());
     }
 
     @State("a game still going on is kept with its players")
     Map<String, Object> aGameStillGoingOnIsKeptWithItsPlayers() {
-        GameId id = keepGame.keep(List.of(new Move("e4")), new Players("Bernard, Alice", "NN"), GameResult.UNKNOWN)
-                .id();
+        GameId id = keepGame.keep(alice(), List.of(new Move("e4")), new Players("Bernard, Alice", "NN"),
+                GameResult.UNKNOWN).id();
         return Map.of("gameId", id.value().toString());
+    }
+
+    @State("a game is kept by another player")
+    Map<String, Object> aGameIsKeptByAnotherPlayer() {
+        KeptGame game = keepGame.keep(new OwnerId(UUID.randomUUID()), List.of(new Move("e4")),
+                new Players("Alice Bernard", "Hugo Dubois"), GameResult.WHITE_WINS);
+        return Map.of("gameId", game.id().value().toString());
     }
 
     /** The states share one database: each creates its club under an FFE identifier of its own. */

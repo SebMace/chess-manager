@@ -1,5 +1,6 @@
 package chessmoves.keepgame;
 
+import chessmoves.domain.OwnerId;
 import chessmoves.domain.ChessRules;
 import chessmoves.domain.Game;
 import chessmoves.domain.GameId;
@@ -26,17 +27,17 @@ public class KeepGame {
         this.keptGames = keptGames;
     }
 
-    public KeptGame keep(List<Move> moves, Players players, GameResult result) {
+    public KeptGame keep(OwnerId owner, List<Move> moves, Players players, GameResult result) {
         Game game = gameAfter(moves);
         GameId id = GameId.random();
         String pgn = game.pgn(players, result);
-        keptGames.keep(id, pgn);
+        keptGames.keep(owner, id, pgn);
         return new KeptGame(id, pgn);
     }
 
     /** Writes over a game already kept, which keeps its identity; nothing if no such game is kept. */
-    public Optional<KeptGame> keepAgain(GameId id, List<Move> moves, Players players, GameResult result) {
-        return keptGames.pgnOf(id).map(kept -> {
+    public Optional<KeptGame> keepAgain(OwnerId owner, GameId id, List<Move> moves, Players players, GameResult result) {
+        return keptGames.pgnOf(owner, id).map(kept -> {
             if (Pgn.resultOf(kept) != GameResult.UNKNOWN) {
                 throw new GameAlreadyOver();
             }
@@ -46,7 +47,7 @@ public class KeepGame {
             Game game = gameAfter(moves);
             carryOverVariations(kept, moves, game);
             String pgn = game.pgn(players, result);
-            keptGames.rewrite(id, pgn);
+            keptGames.rewrite(owner, id, pgn);
             return new KeptGame(id, pgn);
         });
     }

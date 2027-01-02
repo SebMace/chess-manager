@@ -495,6 +495,59 @@
       "type": "Synchronous/HTTP"
     },
     {
+      "description": "a question about the session when nobody is signed in",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "the account alice exists and nobody is signed in"
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "path": "/api/session"
+      },
+      "response": {
+        "status": 401
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "description": "a question about what is open",
+      "pending": false,
+      "request": {
+        "method": "GET",
+        "path": "/api/features"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "clubsAndCompetitions": true
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.clubsAndCompetitions": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
       "description": "a request for the clubs of a committee",
       "pending": false,
       "providerStates": [
@@ -880,6 +933,39 @@
       "type": "Synchronous/HTTP"
     },
     {
+      "description": "a request for the lines proposed on a game of another player",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a game is kept by another player"
+        }
+      ],
+      "request": {
+        "generators": {
+          "path": {
+            "expression": "/api/games/${gameId}/variations",
+            "type": "ProviderState"
+          }
+        },
+        "matchingRules": {
+          "path": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type"
+              }
+            ]
+          }
+        },
+        "method": "GET",
+        "path": "/api/games/5d3c5b0e-6a52-4f3f-9c57-2a1d8c1b7f10/variations"
+      },
+      "response": {
+        "status": 404
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
       "description": "a request for the lines proposed on a kept game",
       "pending": false,
       "providerStates": [
@@ -1151,6 +1237,186 @@
           ]
         },
         "status": 409
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "description": "a sign-in after too many failed attempts",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "too many wrong passwords have just been typed for the account bruno"
+        }
+      ],
+      "request": {
+        "body": {
+          "content": "username=bruno&password=wrong",
+          "contentType": "application/x-www-form-urlencoded;charset=utf-8",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/x-www-form-urlencoded;charset=UTF-8"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "contentType",
+                  "value": "application/x-www-form-urlencoded;charset=UTF-8"
+                }
+              ]
+            },
+            "$.password": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "equality"
+                }
+              ]
+            },
+            "$.username": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "equality"
+                }
+              ]
+            }
+          }
+        },
+        "method": "POST",
+        "path": "/api/login"
+      },
+      "response": {
+        "status": 429
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "description": "a sign-in with a wrong password",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "the account alice exists and nobody is signed in"
+        }
+      ],
+      "request": {
+        "body": {
+          "content": "username=alice&password=wrong",
+          "contentType": "application/x-www-form-urlencoded;charset=utf-8",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/x-www-form-urlencoded;charset=UTF-8"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "contentType",
+                  "value": "application/x-www-form-urlencoded;charset=UTF-8"
+                }
+              ]
+            },
+            "$.password": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "equality"
+                }
+              ]
+            },
+            "$.username": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "equality"
+                }
+              ]
+            }
+          }
+        },
+        "method": "POST",
+        "path": "/api/login"
+      },
+      "response": {
+        "status": 401
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "description": "a sign-in with the password of the account",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "the account alice exists and nobody is signed in"
+        }
+      ],
+      "request": {
+        "body": {
+          "content": "username=alice&password=the%20password%20of%20alice",
+          "contentType": "application/x-www-form-urlencoded;charset=utf-8",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/x-www-form-urlencoded;charset=UTF-8"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "contentType",
+                  "value": "application/x-www-form-urlencoded;charset=UTF-8"
+                }
+              ]
+            },
+            "$.password": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "equality"
+                }
+              ]
+            },
+            "$.username": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "equality"
+                }
+              ]
+            }
+          }
+        },
+        "method": "POST",
+        "path": "/api/login"
+      },
+      "response": {
+        "status": 204
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "description": "a sign-out",
+      "pending": false,
+      "request": {
+        "method": "POST",
+        "path": "/api/logout"
+      },
+      "response": {
+        "status": 204
       },
       "type": "Synchronous/HTTP"
     },
@@ -1801,6 +2067,42 @@
       },
       "response": {
         "status": 400
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "description": "the session of the person signed in",
+      "pending": false,
+      "request": {
+        "method": "GET",
+        "path": "/api/session"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "username": "alice"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.username": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
       },
       "type": "Synchronous/HTTP"
     },

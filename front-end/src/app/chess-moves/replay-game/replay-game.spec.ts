@@ -1,5 +1,7 @@
 import { Component, input, output } from '@angular/core';
 import { Location } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
+import { Router } from '@angular/router';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NEVER, Observable, Subject, of, throwError } from 'rxjs';
 import { ReplayGame } from './replay-game';
@@ -242,13 +244,15 @@ describe('ReplayGame', () => {
   };
 
   /** A kept game consulted from the list, which comes with its identifier. */
-  const consultKept = async (games: Partial<Games> = {}, result: 'WHITE_WINS' | 'UNKNOWN' = 'WHITE_WINS') => {
+  const consultKept = async (games: Partial<Games> = {}, result: 'WHITE_WINS' | 'UNKNOWN' = 'WHITE_WINS',
+      router: Partial<Router> = {}) => {
     answer = of<Replay>({ ...REPLAYED, result } as Replay);
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
       providers: [
         { provide: Games, useValue: { replay: () => answer, variationsOf: () => of(NONE), judgementsOf: () => of([]), commentsOf: () => of([]), ...games } },
         { provide: Location, useValue: { getState: () => ({ pgn: '1. Nf3 Nf6 *', id: 'GAME-1' }) } },
+        { provide: Router, useValue: router },
       ],
     });
     TestBed.overrideComponent(ReplayGame, { remove: { imports: [ChessBoard] }, add: { imports: [DrawnBoard] } });
@@ -267,6 +271,15 @@ describe('ReplayGame', () => {
   const current = () => page.querySelector('.moves [aria-current="step"]')?.textContent!.trim();
 
   const alerts = () => Array.from(page.querySelectorAll('[role="alert"]'), (alert) => alert.textContent!.trim());
+
+  // The screen is read from the history of the browser, where another person may have left it.
+  it('leaves a consulted game that is not one of the games of the player', async () => {
+    const left: unknown[] = [];
+    await consultKept({ variationsOf: () => throwError(() => new HttpErrorResponse({ status: 404 })) }, 'WHITE_WINS',
+      { navigate: (...where: unknown[]) => (left.push(where), Promise.resolve(true)) });
+
+    expect(left).toEqual([[['/games'], { replaceUrl: true }]]);
+  });
 
   it('shows the lines proposed on a consulted game, with the PGN that keeps them', async () => {
     const asked: string[] = [];

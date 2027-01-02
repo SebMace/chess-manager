@@ -3,22 +3,113 @@ import { Router } from '@angular/router';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { App } from './app';
 import { appConfig } from './app.config';
+import { of } from 'rxjs';
+import { Features } from './features/ports/features';
 
 describe('App', () => {
+  let clubsOpen: boolean;
+
   beforeEach(async () => {
+    clubsOpen = true;
     await TestBed.configureTestingModule({
       imports: [App],
-      providers: [...appConfig.providers, provideHttpClientTesting()],
+      providers: [
+        ...appConfig.providers,
+        provideHttpClientTesting(),
+        { provide: Features, useValue: { clubsAndCompetitions: () => of(clubsOpen) } },
+      ],
     })
       .compileComponents();
   });
 
-  async function openApplication(): Promise<ComponentFixture<App>> {
-    const fixture = TestBed.createComponent(App);
-    await TestBed.inject(Router).navigateByUrl('/');
+  async function openApplication(address = '/'): Promise<ComponentFixture<App>> {
+    const fixture = await arrive(address);
+    answerWhoIsSignedIn({ username: 'alice' });
     await fixture.whenStable();
     return fixture;
   }
+
+  async function arrive(address = '/'): Promise<ComponentFixture<App>> {
+    const fixture = TestBed.createComponent(App);
+    await TestBed.inject(Router).navigateByUrl(address);
+    await fixture.whenStable();
+    return fixture;
+  }
+
+  function answerWhoIsSignedIn(session: { username: string } | null): void {
+    const request = TestBed.inject(HttpTestingController).expectOne({ method: 'GET', url: 'api/session' });
+    if (session) request.flush(session);
+    else request.flush(null, { status: 401, statusText: 'Unauthorized' });
+  }
+
+  it('asks a person who is not signed in to sign in, and shows them nothing else', async () => {
+    const fixture = await arrive('/games');
+    answerWhoIsSignedIn(null);
+    await fixture.whenStable();
+    const page = fixture.nativeElement as HTMLElement;
+
+    expect(labels(page)).toEqual(["Nom d'utilisateur", 'Mot de passe']);
+    expect(page.querySelector('nav')).toBeNull();
+    TestBed.inject(HttpTestingController).expectNone('api/games');
+  });
+
+  it('shows the screen asked for once the person has signed in', async () => {
+    const fixture = await arrive('/games');
+    answerWhoIsSignedIn(null);
+    await fixture.whenStable();
+    const page = fixture.nativeElement as HTMLElement;
+    const http = TestBed.inject(HttpTestingController);
+    const [username, password] = Array.from(page.querySelectorAll('input'));
+    username.value = 'alice';
+    password.value = 'secret';
+
+    buttonNamed(page, 'Se connecter').click();
+    http.expectOne({ method: 'POST', url: 'api/login' }).flush(null, { status: 204, statusText: 'No Content' });
+    answerWhoIsSignedIn({ username: 'alice' });
+    await fixture.whenStable();
+
+    expect(page.textContent).toContain('Connecté : alice');
+    http.expectOne({ method: 'GET', url: 'api/games' });
+  });
+
+  it('lets the person sign out, after which nothing of the application is shown', async () => {
+    const fixture = await openApplication();
+    const page = fixture.nativeElement as HTMLElement;
+
+    buttonNamed(page, 'Se déconnecter').click();
+    TestBed.inject(HttpTestingController)
+      .expectOne({ method: 'POST', url: 'api/logout' })
+      .flush(null, { status: 204, statusText: 'No Content' });
+    // Signing out drops the CSRF token: asking who is signed in brings the one the next sign-in needs.
+    answerWhoIsSignedIn(null);
+    await fixture.whenStable();
+
+    expect(labels(page)).toEqual(["Nom d'utilisateur", 'Mot de passe']);
+    expect(page.querySelector('nav')).toBeNull();
+  });
+
+  it('asks to sign in again when the session has ended', async () => {
+    const fixture = await openApplication('/games');
+    const page = fixture.nativeElement as HTMLElement;
+
+    TestBed.inject(HttpTestingController)
+      .expectOne({ method: 'GET', url: 'api/games' })
+      .flush(null, { status: 401, statusText: 'Unauthorized' });
+    await fixture.whenStable();
+
+    expect(labels(page)).toEqual(["Nom d'utilisateur", 'Mot de passe']);
+  });
+
+  it.each(['/', '/clubs/new', '/clubs/club-1/members', '/competitions', '/competitions/new'])(
+    'offers only the games where clubs and competitions are closed, and leads there from %s', async (address) => {
+      clubsOpen = false;
+
+      const page = (await openApplication(address)).nativeElement as HTMLElement;
+
+      expect(Array.from(page.querySelectorAll('nav a'), (link) => link.textContent?.trim()))
+        .toEqual(['Rejouer une partie', 'Saisir une partie', 'Mes parties']);
+      expect(TestBed.inject(Router).url).toBe('/games');
+    });
 
   it('should create the app', () => {
     const fixture = TestBed.createComponent(App);
@@ -100,9 +191,7 @@ describe('App', () => {
   });
 
   it('lets the administrator define the opening hours of a club', async () => {
-    const fixture = TestBed.createComponent(App);
-    await TestBed.inject(Router).navigateByUrl('/clubs/club-1/opening-hours');
-    await fixture.whenStable();
+    const fixture = await openApplication('/clubs/club-1/opening-hours');
     const page = fixture.nativeElement as HTMLElement;
 
     expect(page.querySelector('h2')?.textContent).toBe("Horaires d'ouverture du club");

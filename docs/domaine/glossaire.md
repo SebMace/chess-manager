@@ -95,7 +95,7 @@ propriétaire**. La ligne principale ne change pas.
 
 | Term | Français | Définition et règles | Code | État |
 |---|---|---|---|---|
-| Owner | propriétaire | l'utilisateur qui a conservé la partie | aucun | décidé |
+| Owner | propriétaire | l'utilisateur qui a conservé la partie ; seul à la voir et à la changer | `OwnerId` | code |
 | Players of a game | joueurs d'une partie | deux noms libres, un par camp ; vide = inconnu | `Players` | code |
 | Last name, first name | nom, prénom | facultatifs pour chaque camp ; le PGN les écrit « Nom, Prénom » | aucun | décidé |
 | Elo of a player in a game | classement Elo | facultatif ; celui du jour de la partie (`WhiteElo`, `BlackElo`), jamais perdu quand le PGN est réécrit | aucun | décidé |
@@ -142,8 +142,8 @@ Ne sont **pas** un joueur : le compte, le propriétaire, la personne prospect qu
 | Term | Français | Définition et règles | État |
 |---|---|---|---|
 | User | utilisateur | la personne qui se connecte | décidé |
-| User account | compte | nom d'utilisateur, mot de passe haché, identifiant stable ; créé à la main | décidé (ADR 0047) |
-| Username | nom d'utilisateur | sert à se connecter ; n'est pas le nom du joueur | à confirmer : pseudonyme ou courriel |
+| User account | compte | nom d'utilisateur, mot de passe haché, identifiant stable ; créé à la main ; `Account` dans le code | code |
+| Username | nom d'utilisateur | sert à se connecter ; n'est pas le nom du joueur ; lettres sans accent, chiffres, « . », « _ », « - », sans égard aux majuscules ; unique | code ; pseudonyme pour l'instant |
 | Player claim | « je suis ce joueur » | l'utilisateur désigne son joueur ; sans effet tant qu'il n'est pas validé | décidé (ADR 0048) |
 | Claim validation | validation | l'administrateur de l'application, et lui seul, valide ou refuse | décidé |
 | Linked player | joueur du compte | au plus un joueur par compte, un compte par joueur | à confirmer |

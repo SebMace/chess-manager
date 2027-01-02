@@ -241,6 +241,18 @@ describe('HttpGames', () => {
       });
   });
 
+  it('tells that a game is not one of those of the player', () =>
+    frontEndContract
+      .addInteraction()
+      .given('a game is kept by another player')
+      .uponReceiving('a request for the lines proposed on a game of another player')
+      .withRequest('GET', MatchersV3.fromProviderState('/api/games/${gameId}/variations', `/api/games/${GAME_ID}/variations`))
+      .willRespondWith(404)
+      .executeTest(async (mockServer) => {
+        await expect(firstValueFrom(adapterAgainst(HttpGames, mockServer.url).variationsOf(GAME_ID)))
+          .rejects.toMatchObject({ status: 404 });
+      }));
+
   const proposing = (description: string, moves: string[]) =>
     frontEndContract
       .addInteraction()
