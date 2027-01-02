@@ -35,8 +35,14 @@ import clubmanagement.ports.ClubMembers;
 import clubmanagement.persistence.JdbcPersonRepository;
 import clubmanagement.ports.ClubRelationshipRepository;
 import clubmanagement.ports.PersonRepository;
+import clubmanagement.persistence.JdbcClubProspects;
+import clubmanagement.ports.ClubProspects;
+import clubmanagement.prospectsofclub.ProspectsOfClub;
+import clubmanagement.prospectsofclub.rest.ProspectsOfClubController;
 import clubmanagement.registermember.RegisterNewMember;
 import clubmanagement.registermember.rest.RegisterNewMemberController;
+import clubmanagement.registerprospect.RegisterProspect;
+import clubmanagement.registerprospect.rest.RegisterProspectController;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -81,14 +87,41 @@ class ClubConfiguration {
 
     @Bean
     RegisterNewMember registerNewMember(PersonRepository people, ClubRelationshipRepository relationships,
-                                        TransactionOperations transactions) {
-        return new TransactionalRegisterNewMember(people, relationships, CURRENT_SEASON,
+                                        ClubRepository clubs, TransactionOperations transactions) {
+        return new TransactionalRegisterNewMember(people, relationships, clubs, CURRENT_SEASON,
                 () -> new PersonId(UUID.randomUUID()), transactions);
     }
 
     @Bean
     RegisterNewMemberController registerNewMemberController(RegisterNewMember registerNewMember) {
         return new RegisterNewMemberController(registerNewMember);
+    }
+
+    @Bean
+    RegisterProspect registerProspect(PersonRepository people, ClubRelationshipRepository relationships,
+                                      ClubRepository clubs, TransactionOperations transactions) {
+        return new TransactionalRegisterProspect(people, relationships, clubs, CURRENT_SEASON,
+                () -> new PersonId(UUID.randomUUID()), transactions);
+    }
+
+    @Bean
+    RegisterProspectController registerProspectController(RegisterProspect registerProspect) {
+        return new RegisterProspectController(registerProspect);
+    }
+
+    @Bean
+    ClubProspects clubProspects(JdbcClient jdbc) {
+        return new JdbcClubProspects(jdbc);
+    }
+
+    @Bean
+    ProspectsOfClub prospectsOfClub(ClubProspects clubProspects) {
+        return new ProspectsOfClub(clubProspects);
+    }
+
+    @Bean
+    ProspectsOfClubController prospectsOfClubController(ProspectsOfClub prospectsOfClub) {
+        return new ProspectsOfClubController(prospectsOfClub);
     }
 
     @Bean

@@ -139,6 +139,19 @@ describe('MembersOfClub', () => {
     expect(request.request.body).toEqual(ALEX_WITHOUT_RATING);
   });
 
+  it('tells the administrator that a player already has the FFE identifier, and keeps what they typed', async () => {
+    await openMembers([]);
+    await enterCamille();
+
+    register().flush(null, { status: 409, statusText: 'Conflict' });
+    await fixture.whenStable();
+
+    expect(page.querySelector('[role=alert]')?.textContent)
+      .toContain("Un joueur est déjà inscrit avec l'identifiant FFE K58213.");
+    expect(fieldLabelled(page, 'Identifiant FFE').value).toBe('K58213');
+    server.verify();
+  });
+
   it('tells the administrator when the registration did not succeed, without changing the members shown', async () => {
     await openMembers([CAMILLE]);
     await enterCamille();

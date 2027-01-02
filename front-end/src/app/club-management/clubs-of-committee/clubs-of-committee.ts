@@ -59,8 +59,17 @@ import { ClubOfCommittee, Clubs } from '../ports/clubs';
                         >Membres</a
                       ></td>
               </ng-container>
-              <tr mat-header-row *matHeaderRowDef="['column0', 'column1', 'column2', 'column3', 'column4']"></tr>
-              <tr mat-row *matRowDef="let row; columns: ['column0', 'column1', 'column2', 'column3', 'column4']"></tr>
+              <ng-container matColumnDef="column5">
+                <th mat-header-cell *matHeaderCellDef scope="col">Prospects</th>
+                <td mat-cell *matCellDef="let club">
+                      <a matButton
+                        [routerLink]="['/clubs', club.id, 'prospects']"
+                        attr.aria-label="Prospects de {{ club.name }}"
+                        >Prospects</a
+                      ></td>
+              </ng-container>
+              <tr mat-header-row *matHeaderRowDef="['column0', 'column1', 'column2', 'column3', 'column4', 'column5']"></tr>
+              <tr mat-row *matRowDef="let row; columns: ['column0', 'column1', 'column2', 'column3', 'column4', 'column5']"></tr>
             </table>
           </div>
         }

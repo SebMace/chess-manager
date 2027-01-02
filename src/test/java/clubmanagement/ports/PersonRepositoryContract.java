@@ -11,7 +11,9 @@ import java.util.Optional;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** What every PersonRepository promises; each implementation runs these tests against itself. */
 public abstract class PersonRepositoryContract {
@@ -56,5 +58,36 @@ public abstract class PersonRepositoryContract {
         Person found = people.find(id).orElseThrow();
 
         assertEquals(Optional.of(FideTitle.MF), found.fideTitle());
+    }
+
+    @Test
+    void should_tell_whether_a_person_already_has_an_ffe_identifier() {
+        PersonRepository people = people();
+        people.save(Person.licensedPlayer(new PersonId(new UUID(0, 6)), "Camille", "Martin", new FfeId("K90001")));
+        people.save(new Person(new PersonId(new UUID(0, 7)), "Alex", "Durand"));
+
+        assertTrue(people.existsWithFfeId(new FfeId("K90001")));
+        assertFalse(people.existsWithFfeId(new FfeId("K90002")));
+    }
+
+    @Test
+    void should_find_the_email_of_a_person_who_gave_one() {
+        PersonRepository people = people();
+        PersonId id = new PersonId(new UUID(0, 4));
+        people.save(new Person(id, "Camille", "Martin", "camille@example.org"));
+
+        Person found = people.find(id).orElseThrow();
+
+        assertEquals(Optional.of("camille@example.org"), found.email());
+        assertEquals(Optional.empty(), found.ffeId());
+    }
+
+    @Test
+    void should_find_a_person_who_gave_no_email() {
+        PersonRepository people = people();
+        PersonId id = new PersonId(new UUID(0, 5));
+        people.save(new Person(id, "Alex", "Durand"));
+
+        assertEquals(Optional.empty(), people.find(id).orElseThrow().email());
     }
 }

@@ -1,5 +1,6 @@
 package clubmanagement.ports;
 
+import clubmanagement.domain.member.vo.FfeId;
 import clubmanagement.domain.person.Person;
 import clubmanagement.domain.person.vo.PersonId;
 import clubmanagement.domain.exceptions.FideIdAlreadyAssignedException;
@@ -12,6 +13,10 @@ public class InMemoryPersonRepository implements PersonRepository {
 
     public Optional<Person> find(PersonId personId) {
         return Optional.ofNullable(people.get(personId)).map(this::snapshot);
+    }
+
+    public boolean existsWithFfeId(FfeId ffeId) {
+        return people.values().stream().anyMatch(person -> person.ffeId().filter(ffeId::equals).isPresent());
     }
 
     public void save(Person person) { people.put(person.id(), snapshot(person)); }

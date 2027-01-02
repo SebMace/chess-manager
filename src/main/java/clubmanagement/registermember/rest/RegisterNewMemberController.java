@@ -1,10 +1,12 @@
 package clubmanagement.registermember.rest;
 
 import clubmanagement.domain.club.vo.ClubId;
+import clubmanagement.domain.exceptions.UnknownClub;
 import clubmanagement.domain.member.vo.EloRating;
 import clubmanagement.domain.member.vo.FfeId;
 import clubmanagement.domain.member.vo.FfeLicenseType;
 import clubmanagement.domain.member.vo.FideTitle;
+import clubmanagement.registermember.FfeIdAlreadyKnown;
 import clubmanagement.registermember.RegisterNewMember;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -37,6 +39,16 @@ public class RegisterNewMemberController {
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<Void> refuseInvalidMember() {
         return ResponseEntity.badRequest().build();
+    }
+
+    @ExceptionHandler(UnknownClub.class)
+    public ResponseEntity<Void> refuseUnknownClub() {
+        return ResponseEntity.notFound().build();
+    }
+
+    @ExceptionHandler(FfeIdAlreadyKnown.class)
+    public ResponseEntity<Void> refuseKnownFfeId() {
+        return ResponseEntity.status(HttpStatus.CONFLICT).build();
     }
 
     public record RegisterNewMemberRequest(String firstName, String lastName, String ffeId, String licenseType,

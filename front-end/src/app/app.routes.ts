@@ -7,6 +7,7 @@ import { KeptGames } from './chess-moves/kept-games/kept-games';
 import { CreateClub } from './club-management/create-club/create-club';
 import { DefineOpeningHours } from './club-management/define-opening-hours/define-opening-hours';
 import { MembersOfClub } from './club-management/members-of-club/members-of-club';
+import { ProspectsOfClub } from './club-management/prospects-of-club/prospects-of-club';
 import { CompetitionsOfSeason } from './competition/competitions-of-season/competitions-of-season';
 import { CreateCompetition } from './competition/create-competition/create-competition';
 
@@ -19,6 +20,7 @@ export const routes: Routes = [
     title: "Horaires d'ouverture — Chess Manager",
   },
   { path: 'clubs/:id/members', component: MembersOfClub, canActivate: [clubsAndCompetitionsOpen], title: 'Membres du club — Chess Manager' },
+  { path: 'clubs/:id/prospects', component: ProspectsOfClub, canActivate: [clubsAndCompetitionsOpen], title: 'Prospects du club — Chess Manager' },
   { path: 'competitions', component: CompetitionsOfSeason, canActivate: [clubsAndCompetitionsOpen], title: 'Compétitions — Chess Manager' },
   { path: 'competitions/new', component: CreateCompetition, canActivate: [clubsAndCompetitionsOpen], title: 'Créer une compétition — Chess Manager' },
   { path: 'games', component: KeptGames, title: 'Mes parties — Chess Manager' },

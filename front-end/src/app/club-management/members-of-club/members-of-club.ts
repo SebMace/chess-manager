@@ -5,7 +5,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatTableModule } from '@angular/material/table';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { FideTitle, LicenseType, Member, Members } from '../ports/members';
+import { FfeIdAlreadyKnown, FideTitle, LicenseType, Member, Members } from '../ports/members';
 
 const LICENSE_TYPES: readonly LicenseType[] = ['A', 'B'];
 
@@ -25,6 +25,8 @@ interface MemberDraft {
   elo: string;
   fideTitle: FideTitle | '';
 }
+
+type RegistrationOutcome = { registered: string } | { knownFfeId: string } | 'refused';
 
 @Component({
   selector: 'app-members-of-club',
@@ -123,9 +125,13 @@ interface MemberDraft {
           </div>
         </fieldset>
         @if (outcome(); as outcome) {
-          @if (outcome === 'refused') {
+          @if (outcome === 'refused' || 'knownFfeId' in outcome) {
             <p class="notice notice--failure" role="alert">
-              L'inscription n'a pas abouti : vérifiez les informations saisies.
+              @if (outcome === 'refused') {
+                L'inscription n'a pas abouti : vérifiez les informations saisies.
+              } @else {
+                Un joueur est déjà inscrit avec l'identifiant FFE {{ outcome.knownFfeId }}.
+              }
             </p>
           } @else {
             <p class="notice notice--success" role="status">{{ outcome.registered }} est maintenant membre du club.</p>
@@ -144,7 +150,7 @@ export class MembersOfClub {
   protected readonly fideTitles = FIDE_TITLES;
   protected readonly shownMembers = signal<readonly Member[] | undefined>(undefined);
   protected readonly draft = signal<MemberDraft>(emptyDraft());
-  protected readonly outcome = signal<{ registered: string } | 'refused' | undefined>(undefined);
+  protected readonly outcome = signal<RegistrationOutcome | undefined>(undefined);
 
   constructor() {
     this.consult();
@@ -164,7 +170,8 @@ export class MembersOfClub {
         this.draft.set(emptyDraft());
         this.consult();
       },
-      error: () => this.outcome.set('refused'),
+      error: (refusal: unknown) =>
+        this.outcome.set(refusal instanceof FfeIdAlreadyKnown ? { knownFfeId: refusal.ffeId } : 'refused'),
     });
   }
 

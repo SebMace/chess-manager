@@ -1,7 +1,7 @@
 import { MatchersV3 } from '@pact-foundation/pact';
 import { firstValueFrom } from 'rxjs';
 import { adapterAgainst, frontEndContract } from '../../../testing/front-end-contract';
-import { Member } from '../ports/members';
+import { FfeIdAlreadyKnown, Member } from '../ports/members';
 import { HttpMembers } from './http-members';
 
 const CLUB_ID = '3d9a4e1c-6b2f-4f7a-8c15-0e7b9a2d4f68';
@@ -55,6 +55,24 @@ describe('HttpMembers', () => {
       .executeTest(async (mockServer) => {
         await expect(firstValueFrom(adapterAgainst(HttpMembers, mockServer.url).register(CLUB_ID, ALEX)))
           .resolves.toBeNull();
+      }));
+
+  it('is told that a player is already registered with the FFE identifier', () =>
+    frontEndContract
+      .addInteraction()
+      .given('a member of another club already has the FFE identifier K58299')
+      .uponReceiving('the registration of a member with an FFE identifier already known')
+      .withRequest(
+        'POST',
+        MatchersV3.fromProviderState('/api/clubs/${clubId}/members', `/api/clubs/${CLUB_ID}/members`),
+        (request) => request.jsonBody(requestBodyOf({ ...ALEX, ffeId: 'K58299' })),
+      )
+      .willRespondWith(409)
+      .executeTest(async (mockServer) => {
+        const members = adapterAgainst(HttpMembers, mockServer.url);
+
+        await expect(firstValueFrom(members.register(CLUB_ID, { ...ALEX, ffeId: 'K58299' })))
+          .rejects.toEqual(new FfeIdAlreadyKnown('K58299'));
       }));
 });
 

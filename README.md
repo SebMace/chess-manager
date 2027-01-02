@@ -411,16 +411,17 @@ whether a person is an external player for a season, from their affiliation and 
 club it refers to.
 
 The use cases of Club Management depend on core-owned ports: `PersonRepository`,
-`ClubRelationshipRepository`, `ClubRepository`, `ClubCalendar`, `ClubMembers`, `Communes` and
-`DeliveryTowns`. PostgreSQL implements the first five; `Communes` and `DeliveryTowns` are read from
+`ClubRelationshipRepository`, `ClubRepository`, `ClubCalendar`, `ClubMembers`, `ClubProspects`,
+`Communes` and `DeliveryTowns`. PostgreSQL implements the first six; `Communes` and `DeliveryTowns` are read from
 the INSEE and La Poste files. `PersonRepository` and `ClubRelationshipRepository` run the same
 contract tests as their in-memory fakes (`PersonRepositoryContract` and
-`ClubRelationshipRepositoryContract`). For these two, only what registering a member needs is
+`ClubRelationshipRepositoryContract`). For these two, only what registering a member or a prospect needs is
 implemented for PostgreSQL:
 
-- `JdbcPersonRepository` stores the names, the FFE identifier, the rating and the FIDE title of a
-  person; email and FIDE identifier are not stored yet, and a `Person` that carries them loses them
-  silently;
+- `JdbcPersonRepository` stores the names, the email, the FFE identifier, the rating and the FIDE title
+  of a person. The FIDE identifier is not stored yet, and a `Person` that carries one loses it
+  silently. So does a licensed person with an email when they are read back: no use case gives them
+  one yet, the first license of a prospect will;
 - `JdbcClubRelationshipRepository` saves and finds a relationship; `findByPerson` and `delete` throw
   `UnsupportedOperationException`, because no use case wired to PostgreSQL calls them;
 - `save` is a plain `INSERT`: unlike the fakes, saving the same person or relationship twice fails.
@@ -443,16 +444,17 @@ status through the domain's own operations (`registerLicense`, `registerPartners
 domain needs no constructor shaped for the database. That holds for the states the domain can
 reach today; a new status or transition will have to be replayed too.
 
-`RegisterNewMember` saves the person and then their relationship with the club: the two saves
-succeed or fail together. The transaction is not in the use case, which must not depend on Spring,
+`RegisterNewMember` and `RegisterProspect` save the person and then their relationship with the
+club: the two saves succeed or fail together. The transaction is not in the use case, which must not depend on Spring,
 nor in an adapter, since two adapters are involved: `infrastructure.TransactionalRegisterNewMember`
-runs the use case in one transaction. `TransactionalRegisterNewMemberTests` forces a failure after
+runs the use case in one transaction, and `TransactionalRegisterProspect` does the same. `TransactionalRegisterNewMemberTests` forces a failure after
 the first save and checks that no trace of the person remains.
 
 `ClubMembers` is a read-only port: the members of a club for a season, as `ClubMember` read
 records (names, FFE identifier, license type, and the rating and FIDE title if any). It is a port of
 its own because the list joins a person and their relationship with the club, which no aggregate holds. `JdbcClubMembers`
-implements it with one query, sorted by last name then first name.
+implements it with one query, sorted by last name then first name. `ClubProspects` does the same for
+the prospects of a club (names, and the email if any).
 
 ## Walking skeleton: create a club over HTTP
 
@@ -661,8 +663,8 @@ Three more screens handle games: "Rejouer une partie" (`/games/replay`), "Saisir
 | `src/app/competition/competitions-of-season/competitions-of-season.ts` | `CompetitionsOfSeason` component: the season and its competitions. |
 | `src/app/competition/ports/competitions.ts` | `Competitions` port: what the competition screens need, with no HTTP detail. |
 | `src/app/competition/http/http-competitions.ts` | `HttpCompetitions` adapter: implements `Competitions` over the REST API. |
-| `src/app/app.routes.ts` | The clubs of a committee at `/`, the creation of a club at `/clubs/new`, the opening hours of a club at `/clubs/<id>/opening-hours`, the members of a club at `/clubs/<id>/members`, the competitions of the season at `/competitions`, the creation of a competition at `/competitions/new`, the games at `/games`, `/games/replay`, `/games/consult` and `/games/enter`. |
-| `src/app/app.config.ts` | Provides the router and wires `Clubs`, `Communes`, `Competitions`, `Games`, `Members`, `OpeningHours` and `Towns` to their HTTP adapters. |
+| `src/app/app.routes.ts` | The clubs of a committee at `/`, the creation of a club at `/clubs/new`, the opening hours of a club at `/clubs/<id>/opening-hours`, the members of a club at `/clubs/<id>/members`, the prospects of a club at `/clubs/<id>/prospects`, the competitions of the season at `/competitions`, the creation of a competition at `/competitions/new`, the games at `/games`, `/games/replay`, `/games/consult` and `/games/enter`. |
+| `src/app/app.config.ts` | Provides the router and wires `Clubs`, `Communes`, `Competitions`, `Games`, `Members`, `OpeningHours`, `Prospects` and `Towns` to their HTTP adapters. |
 
 As in the back-end, each slice has its own folder named after its use case (`create-club`);
 the ports and their HTTP adapters are shared by the slices of a bounded context (`club-management`,

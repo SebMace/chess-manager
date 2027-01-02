@@ -69,12 +69,12 @@ public class ClubManagementDriver {
     }
 
     public void registerProspect(String club, String firstName, String lastName, String email) {
-        personId = registerProspect().execute(clubId(club), firstName, lastName, email);
+        personId = registerProspect().registerNewProspect(clubId(club), firstName, lastName, email);
     }
 
     public void registerExistingPersonAsProspect(String club) {
         ensurePerson();
-        registerProspect().execute(personId, clubId(club));
+        registerProspect().registerKnownPersonAsProspect(personId, clubId(club));
     }
 
     public void registerLicense(String club, String type, Set<String> requestedPartners) {
@@ -115,6 +115,6 @@ public class ClubManagementDriver {
     public ClubId clubId(String club) { return club == null ? null : clubs.get(club).id(); }
 
     private RegisterProspect registerProspect() {
-        return new RegisterProspect(people, relationships, season, () -> new PersonId(PERSON_UUID));
+        return new RegisterProspect(people, relationships, clubRepository, season, () -> new PersonId(PERSON_UUID));
     }
 }

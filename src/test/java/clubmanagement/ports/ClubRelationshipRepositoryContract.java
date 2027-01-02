@@ -36,4 +36,14 @@ public abstract class ClubRelationshipRepositoryContract {
         assertEquals(RelationshipStatus.MEMBER, found.status());
         assertEquals(Optional.of(FfeLicenseType.A), found.license(season));
     }
+
+    @Test
+    void should_find_the_relationship_of_a_prospect() {
+        ClubRelationshipRepository relationships = relationships();
+        Person person = aLicensedPlayer();
+        ClubId club = aClub();
+        relationships.save(new ClubRelationship(person.id(), club));
+
+        assertEquals(RelationshipStatus.PROSPECT, relationships.find(person.id(), club).orElseThrow().status());
+    }
 }

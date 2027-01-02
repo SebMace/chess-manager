@@ -101,6 +101,33 @@ class RegisterNewMemberEndToEndTests {
         assertEquals(400, response.statusCode());
     }
 
+    @Test
+    void a_player_whose_ffe_identifier_is_already_known_is_refused() throws Exception {
+        assertEquals(201, send("POST", "/api/clubs/" + createClub().clubId() + "/members", """
+                {"firstName": "Camille", "lastName": "Martin", "ffeId": "K61480", "licenseType": "A"}""").statusCode());
+
+        HttpResponse<String> response = send("POST", "/api/clubs/" + createClub().clubId() + "/members", """
+                {"firstName": "Alex", "lastName": "Durand", "ffeId": "K61480", "licenseType": "B"}""");
+
+        assertEquals(409, response.statusCode());
+    }
+
+    @Test
+    void a_member_of_an_unknown_club_is_refused() throws Exception {
+        HttpResponse<String> response = send("POST", "/api/clubs/" + new UUID(0, 99) + "/members", """
+                {"firstName": "Alex", "lastName": "Durand", "ffeId": "K61481", "licenseType": "B"}""");
+
+        assertEquals(404, response.statusCode());
+    }
+
+    @Test
+    void a_member_without_a_last_name_is_refused() throws Exception {
+        HttpResponse<String> response = send("POST", "/api/clubs/" + createClub().clubId() + "/members", """
+                {"firstName": "Alex", "lastName": " ", "ffeId": "K61482", "licenseType": "B"}""");
+
+        assertEquals(400, response.statusCode());
+    }
+
     private ClubId createClub() throws Exception {
         createdClubs++;
         HttpResponse<String> response = send("POST", "/api/clubs", """

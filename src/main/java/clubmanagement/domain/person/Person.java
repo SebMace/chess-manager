@@ -38,6 +38,9 @@ public class Person {
 
     private Person(PersonId personId, String firstName, String lastName, String email, FfeId ffeId) {
         if (personId == null) throw new IllegalArgumentException("personId cannot be null");
+        if (firstName == null || firstName.isBlank()) throw new IllegalArgumentException("A person has a first name");
+        if (lastName == null || lastName.isBlank()) throw new IllegalArgumentException("A person has a last name");
+        if (email != null && email.isBlank()) throw new IllegalArgumentException("An email is either absent or filled in");
         this.personId = personId;
         this.firstName = firstName;
         this.lastName = lastName;

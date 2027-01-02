@@ -240,7 +240,8 @@ reprend, ses principes restent :
 | Consult the opening hours of a club | `openinghoursofclub` | livrée | Define the opening hours of a club |
 | Record a person | `recordperson` | cas d'usage seulement | — |
 | Update a person | `updateperson` | cas d'usage seulement | Record a person |
-| Register a prospect | `registerprospect` | cas d'usage seulement | Create a club |
+| Register a prospect | `registerprospect` | livrée | Create a club |
+| Consult the prospects of a club | `prospectsofclub` | livrée | Register a prospect |
 | Register a license | `registerlicense` | cas d'usage seulement | Create a club |
 | Register a new member | `registermember` | livrée | Create a club |
 | Consult the members of a club | `membersofclub` | livrée | Register a new member |
@@ -326,15 +327,15 @@ et le formulaire d'inscription. Les exemples utilisent des joueurs fictifs.
 
 *Questions ouvertes*, constatées en livrant ces deux slices :
 
-- **un identifiant FFE déjà enregistré** : refuser, ou rattacher la personne existante à un autre
-  club (une mutation) ? Aujourd'hui la contrainte d'unicité fait échouer l'inscription : réponse 500,
-  message générique à l'écran ;
-- **un club inconnu** donne la même réponse 500, par la clé étrangère ; la transaction annule bien
-  l'enregistrement de la personne ;
-- **un prénom ou un nom vide** n'est refusé que par le navigateur : `Person` ne le valide pas ;
-- **courriel et identifiant FIDE** : `JdbcPersonRepository` ne les stocke pas et une `Person` qui les
-  porte les perd en silence. Refuser explicitement, ou ajouter les colonnes quand un cas d'usage les
-  écrira ? Le classement Elo, lui, est stocké depuis la migration V12 ;
+- **un joueur déjà connu** : livré. Un identifiant FFE déjà enregistré est refusé, que le joueur soit dans
+  ce club ou dans un autre (409, « Un joueur est déjà inscrit avec l'identifiant FFE… »), sans rien
+  changer à sa fiche ni dire où il est inscrit. Rattacher le joueur à un autre club est une mutation,
+  qui n'a pas encore d'opération ;
+- **un club inconnu** (404) et **un prénom ou un nom vide** (400) : livrés, refusés avant tout
+  enregistrement ;
+- **identifiant FIDE** : `JdbcPersonRepository` ne le stocke pas et une `Person` qui le porte le perd en
+  silence. Refuser explicitement, ou ajouter la colonne quand un cas d'usage l'écrira ? Le classement
+  Elo est stocké depuis la migration V12, le courriel depuis la migration V24 ;
 - **titre FIDE** : livré, en mention facultative affichée en badge à côté du nom, sans colonne
   dans le tableau des membres. Valeurs CM, MF, MI et GMI (`person.fide_title`, migration V13) ; un
   titre inconnu est refusé (400). Les équivalents féminins (GMF, MIF, MFF, CMF) ne sont pas modélisés ;
@@ -354,6 +355,44 @@ et le formulaire d'inscription. Les exemples utilisent des joueurs fictifs.
   `UnsupportedOperationException` sur PostgreSQL, aucun cas d'usage branché ne s'en sert. Le port
   est plus large que ce que ces slices utilisent ;
 - la mutation n'a pas encore d'opération propre.
+
+### Register a prospect et Consult the prospects of a club
+
+Une seule page d'écran, `/clubs/:id/prospects`, porte les deux slices, comme pour les membres.
+
+- **Intention** : l'administrateur inscrit une personne intéressée par le club et qui n'a pas de
+  licence, avec son prénom, son nom et, si elle le donne, son courriel. Il voit ensuite les prospects
+  du club, triés par nom puis par prénom.
+- **Règles** : celles du README (« Relationship and affiliation rules ») et de
+  `club_relationships.feature`, écrites par le Product Owner. Une personne licenciée pour la saison
+  n'est prospect d'aucun club ; une personne sans licence peut l'être de plusieurs.
+- **Décisions** :
+  - un prénom et un nom sont obligatoires pour toute `Person`, donc aussi pour un membre ;
+  - le courriel est absent ou rempli, jamais vide ; son format n'est pas contrôlé par le serveur ;
+  - un club inconnu est refusé (`UnknownClub`, réponse 404) ;
+  - le courriel est une colonne facultative (migration V24), acceptée par le Product Owner ;
+  - la liste d'un club ne montre que ses prospects. C'est un défaut retenu faute de règle, et un filtre,
+    pas un droit d'accès : l'application n'a pas encore de rôles ;
+  - aucun événement métier : personne ne réagirait à l'inscription d'un prospect.
+- **Couches** : acceptation (inscription), cas d'usage, persistance, REST, contrat et écran ; les tests
+  de bout en bout couvrent la lecture.
+- **Limites connues** :
+  - inscrire un prospect par le formulaire des membres crée une seconde personne, et la première reste
+    prospect : la première licence d'un prospect est la prochaine slice ;
+  - inscrire une personne déjà connue comme prospect d'un second club n'a ni REST ni écran ;
+  - `Person.registeredLicensedPlayer` ne porte pas de courriel : la première licence devra le garder.
+- **À décider avant toute donnée réelle** : la durée de conservation et le cas des mineurs
+  (`docs/registre-des-traitements.md`).
+
+### Amélioration technique : vérifier l'adresse exacte des adaptateurs HTTP (à venir)
+
+Constat du 2 janvier 2027 : quand l'adresse d'une requête vient d'un état du fournisseur
+(`fromProviderState`), le test de contrat reste vert même si l'adaptateur appelle une mauvaise adresse.
+`HttpProspects` a ainsi appelé `/members` au lieu de `/prospects` sans que le contrat le voie ; seul le
+test de l'écran l'a montré.
+
+Règle proposée par l'architecte : un adaptateur dont l'adresse vient d'un état du fournisseur a aussi un
+test qui vérifie son adresse exacte. À appliquer aux adaptateurs existants concernés.
 
 ### Leçon YAGNI : l'aide à la saisie des adresses
 
@@ -399,7 +438,8 @@ haut.
   Il reviendra quand un cas d'usage le demandera, par exemple les reçus fiscaux du back-office du
   club.
 - Reporté : saisons, vacances scolaires, abonnement depuis un agenda externe.
-- La prochaine slice reste à choisir.
+- Prochaine slice proposée : la première licence d'un prospect, par *Register a license* jusqu'à l'écran.
+  Elle demande `findByPerson`, `delete` et un `save` qui met à jour dans les adaptateurs PostgreSQL.
 
 ### Find the towns of a commune
 
