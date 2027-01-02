@@ -153,7 +153,7 @@ function withEntry<K, V>(map: ReadonlyMap<K, V>, key: K, value: V | undefined): 
               <p class="hint">Jouez la suite de la variante sur l'échiquier. Chaque coup est enregistré automatiquement.</p>
             } @else if (branch()) {
               <p class="hint">Pour continuer cette variante, affichez son dernier coup.</p>
-            } @else if (variationsRead()) {
+            } @else if (variationsRead() && played() < moves().length) {
               <p class="hint">Jouez sur l'échiquier un autre coup que celui de la partie pour introduire une variante.</p>
             }
             @if (entry.notice() === 'illegal-move') {
@@ -362,7 +362,9 @@ export class ReplayGame {
   /** The move on the board when it can be annotated: one of a finished game that is kept, or of a line proposed on it. */
   protected readonly annotatable = computed(() => {
     const move = this.shownMove();
-    return this.over() && move !== 0 ? this.writtenOf(move) : undefined;
+    // A line being saved may change: what is said of its moves waits for the answer.
+    const changing = typeof move !== 'number' && this.saving();
+    return this.over() && move !== 0 && !changing ? this.writtenOf(move) : undefined;
   });
 
   protected readonly moves = computed(() =>

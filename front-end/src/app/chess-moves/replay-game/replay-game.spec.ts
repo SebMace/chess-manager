@@ -479,6 +479,28 @@ describe('ReplayGame', () => {
     expect(board()!.movable()).toBe(false);
   });
 
+  it('invites to play another move only where the game goes on', async () => {
+    await consultKept();
+    expect(page.textContent).toContain('pour introduire une variante');
+
+    await press('Cf6');
+
+    expect(page.textContent).not.toContain('pour introduire une variante');
+  });
+
+  // The answer may bring another line, whose moves would take what is said of those shown.
+  it('takes no annotation of a variation while it is being saved', async () => {
+    const saved = new Subject<{ kind: 'kept'; pgn: string }>();
+    await consultKept({ variationsOf: () => of(D5), propose: () => saved });
+    await press('d5');
+    expect(commentField()).not.toBeNull();
+
+    await press('Annuler le dernier coup');
+
+    expect(commentField()).toBeNull();
+    expect(judgementField()).toBeNull();
+  });
+
   it('tells how to go on with a variation from the middle of it', async () => {
     await consultKept({ variationsOf: () => of(D5_C4) });
 

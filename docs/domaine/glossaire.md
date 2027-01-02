@@ -74,7 +74,7 @@ propriétaire**. La ligne principale ne change pas.
 
 | Term | Français | Définition et règles | Code | État |
 |---|---|---|---|---|
-| Annotate | annoter | ajouter variantes, commentaires et jugements à une partie terminée | | décidé |
+| Annotate | annoter | ajouter variantes, commentaires, jugements et évaluations à une partie terminée | | décidé |
 | Commentator | commentateur | le propriétaire de la partie | aucun | décidé |
 | Variation | variante | la ligne proposée à la place d'un demi-coup ; son premier coup diffère du coup joué ; une seule par demi-coup ; une ligne vide la retire. Sur une partie terminée et conservée, jouer un autre coup légal que celui de la partie l'introduit, après accord du joueur | `Variation`, `AddVariation` | code |
 | Sub-variation | sous-variante | une variante dans une variante ; ignorée à la lecture aujourd'hui | aucun | à confirmer |
