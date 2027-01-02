@@ -1,5 +1,10 @@
 package contract;
 
+import accounts.createaccount.CreateAccount;
+import accounts.domain.AccountId;
+import accounts.domain.Username;
+import accounts.ports.Accounts;
+import accounts.security.DelegatingPasswordHasher;
 import au.com.dius.pact.provider.junit5.HttpTestTarget;
 import au.com.dius.pact.provider.junit5.PactVerificationContext;
 import au.com.dius.pact.provider.junit5.PactVerificationInvocationContextProvider;
@@ -30,6 +35,8 @@ import clubmanagement.registermember.RegisterNewMember;
 import competition.createcompetition.CreateCompetition;
 import competition.domain.League;
 import infrastructure.ChessManagerApplication;
+import org.apache.hc.core5.http.HttpRequest;
+import support.ApiClient;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.TestTemplate;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -46,6 +53,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.Optional;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.springframework.boot.test.context.SpringBootTest.WebEnvironment.RANDOM_PORT;
 
 /** Replays against the running back-end every interaction the front-end recorded in its Pact tests. */
@@ -58,6 +66,11 @@ class FrontEndContractTests {
     @ServiceConnection
     static final PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:18");
 
+    private static final String NOBODY_IS_SIGNED_IN = "the account alice exists and nobody is signed in";
+    private static final String PASSWORD_OF_ALICE = "the password of alice";
+
+    @Autowired
+    private Accounts accounts;
     private final CreateClub createClub;
     private final RegisterNewMember registerNewMember;
     private final CreateCompetition createCompetition;
@@ -83,10 +96,38 @@ class FrontEndContractTests {
         context.setTarget(new HttpTestTarget("localhost", port));
     }
 
+    /**
+     * The contract records what the screens send; the session and the CSRF token are added here, as the browser and
+     * Angular do. Every interaction is made by Alice, signed in, but those of a person who is not signed in yet.
+     */
     @TestTemplate
     @ExtendWith(PactVerificationInvocationContextProvider.class)
-    void honours_what_the_front_end_expects(PactVerificationContext context) {
+    void honours_what_the_front_end_expects(PactVerificationContext context, HttpRequest request,
+                                            @LocalServerPort int port) {
+        ApiClient browser = new ApiClient(port);
+        if (context.getInteraction().getProviderStates().stream()
+                .anyMatch(state -> NOBODY_IS_SIGNED_IN.equals(state.getName()))) {
+            browser.get("/api/session");
+        } else {
+            createTheAccountOfAlice();
+            assertEquals(204, browser.signIn("alice", PASSWORD_OF_ALICE).statusCode());
+        }
+        request.addHeader("Cookie", browser.cookieHeader());
+        request.addHeader("X-XSRF-TOKEN", browser.cookie("XSRF-TOKEN").orElseThrow());
         context.verifyInteraction();
+    }
+
+    @State(NOBODY_IS_SIGNED_IN)
+    void nobodyIsSignedIn() {
+        createTheAccountOfAlice();
+    }
+
+    /** Through the use case, with a password the contract knows instead of one drawn at random. */
+    private void createTheAccountOfAlice() {
+        if (accounts.withUsername(new Username("alice")).isEmpty()) {
+            new CreateAccount(accounts, new DelegatingPasswordHasher(), () -> PASSWORD_OF_ALICE, AccountId::random)
+                    .create(new Username("alice"));
+        }
     }
 
     @State("the committee 45 has the club G45100")

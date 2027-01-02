@@ -73,10 +73,10 @@
             <artifactId>postgresql</artifactId>
             <scope>runtime</scope>
         </dependency>
-        <!-- Password hashing only (ADR 0047): the web security comes with the sign-in slice. -->
+        <!-- Sign-in, server-side session and CSRF protection (ADR 0047). -->
         <dependency>
-            <groupId>org.springframework.security</groupId>
-            <artifactId>spring-security-crypto</artifactId>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-security</artifactId>
         </dependency>
         <dependency>
             <groupId>com.github.bhlangonijr</groupId>
@@ -222,6 +222,7 @@
                         <param>competition.persistence.*</param>
                         <param>chessmoves.*.rest.*</param>
                         <param>accounts.persistence.*</param>
+                        <param>accounts.*.rest.*</param>
                     </excludedClasses>
                     <targetTests>
                         <param>*Tests</param>

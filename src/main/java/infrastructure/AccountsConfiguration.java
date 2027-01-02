@@ -3,8 +3,11 @@ package infrastructure;
 import accounts.createaccount.CreateAccount;
 import accounts.domain.AccountId;
 import accounts.persistence.JdbcAccounts;
+import accounts.ports.Accounts;
 import accounts.security.DelegatingPasswordHasher;
 import accounts.security.RandomPasswords;
+import accounts.signin.rest.SessionController;
+import accounts.signin.security.AccountSignIns;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -12,8 +15,23 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 @Configuration
 class AccountsConfiguration {
     @Bean
-    CreateAccount createAccount(JdbcClient jdbc) {
-        return new CreateAccount(new JdbcAccounts(jdbc), new DelegatingPasswordHasher(), new RandomPasswords(),
+    Accounts accounts(JdbcClient jdbc) {
+        return new JdbcAccounts(jdbc);
+    }
+
+    @Bean
+    AccountSignIns accountSignIns(Accounts accounts) {
+        return new AccountSignIns(accounts);
+    }
+
+    @Bean
+    SessionController sessionController() {
+        return new SessionController();
+    }
+
+    @Bean
+    CreateAccount createAccount(Accounts accounts) {
+        return new CreateAccount(accounts, new DelegatingPasswordHasher(), new RandomPasswords(),
                 AccountId::random);
     }
 }
