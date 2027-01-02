@@ -1,3 +1,5 @@
+import { HttpErrorResponse } from '@angular/common/http';
+import { Router } from '@angular/router';
 import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { Observable, Subject, catchError, concatMap, defer, map, of } from 'rxjs';
 import { MatButtonModule } from '@angular/material/button';
@@ -176,6 +178,7 @@ function withEntry<V>(map: ReadonlyMap<number, V>, key: number, value: V | undef
 })
 export class ReplayGame {
   private readonly games = inject(Games);
+  private readonly router = inject(Router);
   protected readonly outcome = signal<Outcome>({ kind: 'none' });
   protected readonly played = signal(0);
   /** The PGN of the game on screen, which the text area may no longer hold. */
@@ -400,7 +403,11 @@ export class ReplayGame {
         this.variations.set(variations);
         this.variationsRead.set(true);
       },
-      error: () => this.unread.set(true),
+      // A game the player does not keep: deleted since, or consulted by someone else in this browser.
+      error: (response: HttpErrorResponse) => {
+        if (response.status === 404) this.router.navigate(['/games'], { replaceUrl: true });
+        else this.unread.set(true);
+      },
     });
   }
 

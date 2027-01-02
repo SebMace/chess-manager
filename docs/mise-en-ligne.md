@@ -287,8 +287,8 @@ sudo docker compose -f ~/chess-manager/deploy/compose.yaml run --rm --no-deps ba
 Message à leur envoyer avec leur accès et leur compte :
 
 > Voici un accès et un compte pour Chess Manager : https://chess.sebastienmace.fr
-> C'est un essai entre quelques personnes, dans un espace **commun** : chacun voit, modifie et peut
-> supprimer les parties des autres. N'y mettez **que des noms inventés**, jamais de vrais noms.
+> C'est un essai entre quelques personnes. Chacun ne voit que ses parties, mais qui administre le
+> serveur peut lire toute la base. N'y mettez **que des noms inventés**, jamais de vrais noms.
 
 Un mot de passe de compte perdu se remplace ; le nouveau s'affiche une seule fois :
 
@@ -300,6 +300,23 @@ Si quelqu'un d'autre connaît l'ancien, redémarrez aussi le back-end, ce qui d�
 
 ```bash
 sudo docker compose -f ~/chess-manager/deploy/compose.yaml restart backend
+```
+
+## Rattacher les parties conservées avant les comptes
+
+Les parties conservées avant que chacun ait les siennes n'appartiennent à personne : elles restent en
+base mais ne s'affichent plus. Après la mise à jour et la création de votre compte, **une seule fois** :
+
+```bash
+sudo ~/chess-manager/deploy/attach-games.sh seb
+```
+
+La commande exporte d'abord la base dans `deploy/`, compte les parties avant et après, puis les donne
+au compte. Vérifiez vos parties dans l'application, puis supprimez le fichier exporté : il n'est pas
+chiffré.
+
+```bash
+sudo rm ~/chess-manager/deploy/chess-manager-before-attaching-*.dump
 ```
 
 ## Mettre à jour plus tard

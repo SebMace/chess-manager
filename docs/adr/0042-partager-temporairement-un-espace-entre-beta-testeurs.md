@@ -4,7 +4,8 @@ Date : 2026-12-31
 
 ## Statut
 
-Acceptée, à titre temporaire. Précise [0038](0038-un-mvp-des-parties-montrable-et-deployable.md) et
+Terminée : chacun a désormais ses parties ([0047](0047-identifier-les-utilisateurs-et-donner-un-proprietaire-aux-parties.md)).
+Acceptée à titre temporaire, elle précisait [0038](0038-un-mvp-des-parties-montrable-et-deployable.md) et
 [0041](0041-heberger-chess-manager-sur-un-serveur-prive.md) pour la première bêta privée.
 
 ## Contexte

@@ -49,7 +49,7 @@ celle de la salle de jeu ?
 | Personnes concernées | Prospects, membres, partenaires ; probablement des mineurs. |
 | Données | Prénom, nom, adresse électronique (facultative), identifiant FIDE, classement Elo et classement précédent, statut dans le club (prospect, membre, partenaire), identifiant FFE personnel, licence FFE par saison (type A ou B). |
 | Stockage | PostgreSQL : tables `person`, `club_relationship` et `club_relationship_license`. Seules y sont écrites les données d'un membre inscrit par *Register a new member* : prénom, nom, identifiant FFE personnel, classement Elo (facultatif), titre FIDE (facultatif), club, type de licence par saison. Courriel et identifiant FIDE ne sont pas stockés. Les autres cas d'usage n'existent qu'avec des fakes en mémoire. |
-| Destinataires | Toute personne qui peut joindre l'API : la liste des membres d'un club (prénom, nom, Elo, titre FIDE, identifiant FFE, licence) n'est protégée par aucune authentification propre à l'application. Sur un serveur, le proxy n'admet que les personnes qui ont un accès (ADR 0042). À décider avec le bounded context des droits et autorisations. |
+| Destinataires | La personne qui a conservé la partie, et elle seule, par l'application ; qui administre le serveur peut lire toute la base. Le propriétaire peut télécharger le PGN sur son ordinateur. |
 | Base légale | À décider. Hypothèse : exécution du contrat d'adhésion pour un membre ; intérêt légitime ou consentement pour un prospect. |
 | Durée de conservation | À décider, en particulier pour un prospect qui ne prend jamais de licence et pour un membre qui quitte le club. |
 | Transferts hors UE | Aucun. |
@@ -66,20 +66,19 @@ des questions 1, 3, 4 et 5 ci-dessous.
 |---|---|
 | Finalité | Conserver les parties saisies pour les retrouver et les rejouer. |
 | Slices | *Keep a game*, *Replay a kept game*, *Delete a kept game*, *Judge a move* |
-| Rattachement | Aucun : une partie n'est liée ni à un utilisateur, ni à un club, ni à une rencontre. |
+| Rattachement | Chaque partie appartient au compte qui l'a conservée (ADR 0047) ; elle n'est liée ni à un club ni à une rencontre. |
 | Personnes concernées | Les joueurs nommés dans une partie, qui ne sont pas forcément des utilisateurs de l'application ; probablement des mineurs. |
 | Données | Nom des joueurs, tel que saisi (facultatif), coups de la partie, jugement et commentaire libre portés sur des coups, résultat, au format PGN. |
-| Stockage | PostgreSQL : table `game` (identifiant et texte PGN). Le profil `dev` ne la vide pas. |
+| Stockage | PostgreSQL : table `game` (identifiant, identifiant du compte propriétaire, texte PGN). Le profil `dev` ne la vide pas. |
 | Destinataires | Toute personne qui peut joindre l'API : la liste des parties, avec leurs PGN, n'est protégée par aucune authentification propre à l'application. Sur un serveur, le proxy n'admet que les personnes qui ont un accès, et toutes voient les mêmes parties (ADR 0042). Le joueur qui conserve une partie peut télécharger son PGN sur son ordinateur. |
 | Base légale | À décider. |
-| Durée de conservation | À décider. Toute personne qui peut joindre l'API peut supprimer une partie ; un PGN déjà téléchargé reste sur l'ordinateur. |
+| Durée de conservation | À décider. Seul le propriétaire peut supprimer sa partie par l'application ; un PGN déjà téléchargé reste sur l'ordinateur. |
 | Transferts hors UE | Aucun. |
 
 **Point de vigilance.** La table `game` survit aux démarrages du profil `dev` : n'y saisir que des
-noms fictifs tant que les questions ci-dessous ne sont pas tranchées. Une démonstration privée reste
-possible sans authentification (ADR 0038). La première bêta privée partage temporairement un même
-espace entre quelques testeurs (ADR 0042) ; une ouverture publique demande d'abord de sécuriser
-l'API.
+noms fictifs tant que les questions ci-dessous ne sont pas tranchées. Les parties ne sont plus
+partagées entre testeurs (fin de l'ADR 0042) ; une ouverture publique demande d'abord de freiner les
+essais de connexion répétés.
 
 ## Traitement 4 — Comptes des utilisateurs
 

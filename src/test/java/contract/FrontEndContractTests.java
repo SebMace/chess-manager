@@ -207,6 +207,13 @@ class FrontEndContractTests {
         return Map.of("gameId", id.value().toString());
     }
 
+    @State("a game is kept by another player")
+    Map<String, Object> aGameIsKeptByAnotherPlayer() {
+        KeptGame game = keepGame.keep(new OwnerId(UUID.randomUUID()), List.of(new Move("e4")),
+                new Players("Alice Bernard", "Hugo Dubois"), GameResult.WHITE_WINS);
+        return Map.of("gameId", game.id().value().toString());
+    }
+
     /** The states share one database: each creates its club under an FFE identifier of its own. */
     private ClubId aClubOfTheCommittee45(String name, String ffeClubId) {
         PostalAddress address = new PostalAddress("12 rue des Échecs", "45200", "Montargis");
