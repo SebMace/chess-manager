@@ -52,7 +52,7 @@ Owner, pas codée), **à confirmer**.
 | Kept game | partie conservée | une partie identifiée (`GameId`), gardée en PGN | `KeptGame`, `KeptGames` | code |
 | Save for later | sauvegarder provisoirement | conserver une partie non finie pour la reprendre | `KeepGame.keepAgain` | code |
 | Finished game | partie terminée | saisie entière : elle a un résultat ; ses coups ne changent plus | `GameAlreadyOver`, `GameStillInProgress` | code |
-| Imported game | partie importée | écrite ailleurs ; son PGN d'origine est gardé tel quel, jamais réécrit | `keeppgn` | décidé |
+| Imported game | partie importée | écrite ailleurs ; son PGN d'origine est gardé tel quel, jamais réécrit | aucun | décidé, avec l'import de plusieurs parties |
 | Delete | supprimer | retirer la partie ; le refaire ne change rien | `DeleteGame` | code |
 
 ### Écrire une partie
@@ -74,13 +74,15 @@ propriétaire**. La ligne principale ne change pas.
 
 | Term | Français | Définition et règles | Code | État |
 |---|---|---|---|---|
-| Annotate | annoter | ajouter variantes, commentaires et jugements à une partie terminée | | décidé |
+| Annotate | annoter | ajouter variantes, commentaires, jugements et évaluations à une partie terminée | | décidé |
 | Commentator | commentateur | le propriétaire de la partie | aucun | décidé |
-| Variation | variante | la ligne proposée à la place d'un demi-coup ; son premier coup diffère du coup joué ; une seule par demi-coup ; une ligne vide la retire | `Variation`, `AddVariation` | code |
+| Variation | variante | la ligne proposée à la place d'un demi-coup ; son premier coup diffère du coup joué ; une seule par demi-coup ; une ligne vide la retire. Sur une partie terminée et conservée, jouer un autre coup légal que celui de la partie l'introduit, après accord du joueur | `Variation`, `AddVariation` | code |
 | Sub-variation | sous-variante | une variante dans une variante ; ignorée à la lecture aujourd'hui | aucun | à confirmer |
-| Comment | commentaire | un texte libre sur un demi-coup | `CommentMove` | code |
+| Move of a variation | coup d'une variante | désigné par le demi-coup que la variante remplace et par son rang dans la variante, à partir de 1 | `VariationStep` | code |
+| Annotations | annotations | les jugements et commentaires des coups d'une même suite, la partie ou une variante ; quand une variante change, ceux des coups qui restent sont gardés | `Annotations` | code |
+| Comment | commentaire | un texte libre sur un demi-coup de la partie ou d'une variante | `CommentMove` | code |
 | Judgement | jugement d'un coup | très bon `!!`, bon `!`, intéressant `!?`, douteux `?!`, mauvais `?`, très mauvais `??` | `MoveJudgement` | code |
-| Evaluation | évaluation de la position | qui est mieux (`+=`, `±`…) ; distincte du jugement d'un coup | aucun | décidé, non découpé |
+| Evaluation | évaluation de la position | qui est mieux après un coup de la partie : égalité, position peu claire, avantage léger, net ou décisif des Blancs ou des Noirs ; une seule par position ; distincte du jugement du coup, qui peut l'accompagner | `PositionEvaluation`, `EvaluatePosition` | code |
 
 ### Rejouer et chercher
 

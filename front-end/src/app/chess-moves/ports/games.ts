@@ -65,7 +65,19 @@ export interface KeptGame {
 /** A line proposed instead of a move of a game, that move named by its place among the half-moves, from 1. */
 export interface Variation {
   insteadOf: number;
-  moves: PlayedMove[];
+  moves: VariationMove[];
+}
+
+/** A move of a proposed line, with what the player says about it. */
+export interface VariationMove extends PlayedMove {
+  judgement?: MoveJudgement;
+  comment?: string;
+}
+
+/** Names a move of a proposed line: the line stands in for the half-move `insteadOf`, and `step` counts its moves from 1. */
+export interface VariationStep {
+  insteadOf: number;
+  step: number;
 }
 
 /** The lines proposed on a kept game, with the PGN that keeps them. */
@@ -81,6 +93,18 @@ export type MoveJudgement = 'VERY_GOOD' | 'GOOD' | 'INTERESTING' | 'DUBIOUS' | '
 export interface JudgedMove {
   move: number;
   judgement: MoveJudgement;
+}
+
+/** Who stands better in a position. */
+export type PositionEvaluation =
+  | 'EQUAL' | 'UNCLEAR'
+  | 'WHITE_SLIGHTLY_BETTER' | 'WHITE_CLEARLY_BETTER' | 'WHITE_WINNING'
+  | 'BLACK_SLIGHTLY_BETTER' | 'BLACK_CLEARLY_BETTER' | 'BLACK_WINNING';
+
+/** The evaluation of a position of a game, named by the half-move that led to it, from 1. */
+export interface EvaluatedPosition {
+  move: number;
+  evaluation: PositionEvaluation;
 }
 
 /** The comment made on a move of a game, that move named by its place among the half-moves, from 1. */
@@ -112,9 +136,16 @@ export abstract class Games {
   abstract judgementsOf(id: string): Observable<JudgedMove[]>;
   /** Keeps the judgement of a move of a kept game, or withdraws it, and gives the PGN that now keeps the game. */
   abstract judge(id: string, move: number, judgement: MoveJudgement | undefined): Observable<{ pgn: string }>;
+  /** The same, for a move of a line proposed on the game. */
+  abstract judgeInVariation(id: string, move: VariationStep, judgement: MoveJudgement | undefined): Observable<{ pgn: string }>;
+  abstract evaluationsOf(id: string): Observable<EvaluatedPosition[]>;
+  /** Keeps the evaluation of the position a move led to, or withdraws it, and gives the PGN that now keeps the game. */
+  abstract evaluate(id: string, move: number, evaluation: PositionEvaluation | undefined): Observable<{ pgn: string }>;
   abstract commentsOf(id: string): Observable<CommentedMove[]>;
   /** Keeps the comment of a move of a kept game; a blank one withdraws it. */
   abstract comment(id: string, move: number, comment: string): Observable<Commenting>;
+  /** The same, for a move of a line proposed on the game. */
+  abstract commentInVariation(id: string, move: VariationStep, comment: string): Observable<Commenting>;
 }
 
 /** The game to write over has a result: it is finished, and stays as it was kept. */

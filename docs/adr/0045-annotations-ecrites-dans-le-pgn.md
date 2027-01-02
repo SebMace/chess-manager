@@ -4,7 +4,7 @@ Date : 2027-01-01
 
 ## Statut
 
-Proposée
+Acceptée (le 2 janvier 2027)
 
 ## Contexte
 

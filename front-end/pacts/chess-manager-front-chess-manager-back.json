@@ -548,6 +548,76 @@
       "type": "Synchronous/HTTP"
     },
     {
+      "description": "a request for the annotated lines proposed on a kept game",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "the move proposed instead of the first move of a kept game is judged good and commented"
+        }
+      ],
+      "request": {
+        "generators": {
+          "path": {
+            "expression": "/api/games/${gameId}/variations",
+            "type": "ProviderState"
+          }
+        },
+        "matchingRules": {
+          "path": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type"
+              }
+            ]
+          }
+        },
+        "method": "GET",
+        "path": "/api/games/5d3c5b0e-6a52-4f3f-9c57-2a1d8c1b7f10/variations"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "pgn": "1. e4 (1. d4 $1 {Autre centre.}) 1-0",
+            "variations": [
+              {
+                "insteadOf": 1,
+                "moves": [
+                  {
+                    "comment": "Autre centre.",
+                    "judgement": "GOOD",
+                    "position": "rnbqkbnr/pppppppp/8/8/3P4/8/PPP1PPPP/RNBQKBNR b KQkq d3 0 1",
+                    "san": "d4"
+                  }
+                ]
+              }
+            ]
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.pgn": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
       "description": "a request for the clubs of a committee",
       "pending": false,
       "providerStates": [
@@ -797,6 +867,67 @@
               "matchers": [
                 {
                   "match": "integer"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "description": "a request for the evaluations of a kept game",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "the position after the first move of a kept game is evaluated as unclear"
+        }
+      ],
+      "request": {
+        "generators": {
+          "path": {
+            "expression": "/api/games/${gameId}/evaluations",
+            "type": "ProviderState"
+          }
+        },
+        "matchingRules": {
+          "path": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type"
+              }
+            ]
+          }
+        },
+        "method": "GET",
+        "path": "/api/games/5d3c5b0e-6a52-4f3f-9c57-2a1d8c1b7f10/evaluations"
+      },
+      "response": {
+        "body": {
+          "content": [
+            {
+              "evaluation": "UNCLEAR",
+              "move": 1
+            }
+          ],
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "min": 1
                 }
               ]
             }
@@ -1649,6 +1780,75 @@
       "type": "Synchronous/HTTP"
     },
     {
+      "description": "the comment of a move of a variation",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a line is proposed instead of the first move of a kept game"
+        }
+      ],
+      "request": {
+        "body": {
+          "content": {
+            "comment": "Autre centre."
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "generators": {
+          "path": {
+            "expression": "/api/games/${gameId}/variations/1/moves/1/comment",
+            "type": "ProviderState"
+          }
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "path": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type"
+              }
+            ]
+          }
+        },
+        "method": "PUT",
+        "path": "/api/games/5d3c5b0e-6a52-4f3f-9c57-2a1d8c1b7f10/variations/1/moves/1/comment"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "pgn": "1. e4 (1. d4) 1-0"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.pgn": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
       "description": "the creation of a club",
       "pending": false,
       "request": {
@@ -1849,6 +2049,75 @@
       "type": "Synchronous/HTTP"
     },
     {
+      "description": "the evaluation of a position",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a game of Alice Bernard against Hugo Dubois is kept"
+        }
+      ],
+      "request": {
+        "body": {
+          "content": {
+            "evaluation": "WHITE_SLIGHTLY_BETTER"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "generators": {
+          "path": {
+            "expression": "/api/games/${gameId}/moves/1/evaluation",
+            "type": "ProviderState"
+          }
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "path": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type"
+              }
+            ]
+          }
+        },
+        "method": "PUT",
+        "path": "/api/games/5d3c5b0e-6a52-4f3f-9c57-2a1d8c1b7f10/moves/1/evaluation"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "pgn": "1. e4 $14 1-0"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.pgn": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
       "description": "the judgement of a move",
       "pending": false,
       "providerStates": [
@@ -1892,6 +2161,75 @@
         "body": {
           "content": {
             "pgn": "1. e4 $1 1-0"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.pgn": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "description": "the judgement of a move of a variation",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a line is proposed instead of the first move of a kept game"
+        }
+      ],
+      "request": {
+        "body": {
+          "content": {
+            "judgement": "GOOD"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "generators": {
+          "path": {
+            "expression": "/api/games/${gameId}/variations/1/moves/1/judgement",
+            "type": "ProviderState"
+          }
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "path": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type"
+              }
+            ]
+          }
+        },
+        "method": "PUT",
+        "path": "/api/games/5d3c5b0e-6a52-4f3f-9c57-2a1d8c1b7f10/variations/1/moves/1/judgement"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "pgn": "1. e4 (1. d4) 1-0"
           },
           "contentType": "application/json",
           "encoded": false
@@ -2164,6 +2502,120 @@
       "type": "Synchronous/HTTP"
     },
     {
+      "description": "the withdrawal of the comment of a move of a variation",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a line is proposed instead of the first move of a kept game"
+        }
+      ],
+      "request": {
+        "generators": {
+          "path": {
+            "expression": "/api/games/${gameId}/variations/1/moves/1/comment",
+            "type": "ProviderState"
+          }
+        },
+        "matchingRules": {
+          "path": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type"
+              }
+            ]
+          }
+        },
+        "method": "DELETE",
+        "path": "/api/games/5d3c5b0e-6a52-4f3f-9c57-2a1d8c1b7f10/variations/1/moves/1/comment"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "pgn": "1. e4 (1. d4) 1-0"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.pgn": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "description": "the withdrawal of the evaluation of a position",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a game of Alice Bernard against Hugo Dubois is kept"
+        }
+      ],
+      "request": {
+        "generators": {
+          "path": {
+            "expression": "/api/games/${gameId}/moves/1/evaluation",
+            "type": "ProviderState"
+          }
+        },
+        "matchingRules": {
+          "path": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type"
+              }
+            ]
+          }
+        },
+        "method": "DELETE",
+        "path": "/api/games/5d3c5b0e-6a52-4f3f-9c57-2a1d8c1b7f10/moves/1/evaluation"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "pgn": "1. e4 $14 1-0"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.pgn": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
       "description": "the withdrawal of the judgement of a move",
       "pending": false,
       "providerStates": [
@@ -2195,6 +2647,63 @@
         "body": {
           "content": {
             "pgn": "1. e4 $1 1-0"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.pgn": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "description": "the withdrawal of the judgement of a move of a variation",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a line is proposed instead of the first move of a kept game"
+        }
+      ],
+      "request": {
+        "generators": {
+          "path": {
+            "expression": "/api/games/${gameId}/variations/1/moves/1/judgement",
+            "type": "ProviderState"
+          }
+        },
+        "matchingRules": {
+          "path": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type"
+              }
+            ]
+          }
+        },
+        "method": "DELETE",
+        "path": "/api/games/5d3c5b0e-6a52-4f3f-9c57-2a1d8c1b7f10/variations/1/moves/1/judgement"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "pgn": "1. e4 (1. d4) 1-0"
           },
           "contentType": "application/json",
           "encoded": false

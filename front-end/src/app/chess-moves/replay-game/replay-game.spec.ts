@@ -6,7 +6,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NEVER, Observable, Subject, of, throwError } from 'rxjs';
 import { ReplayGame } from './replay-game';
 import { ChessBoard, Orientation, SquaresMove } from '../board/chess-board';
-import { BoardMove, Entry, GameResult, Games, ProposedVariations, Replay } from '../ports/games';
+import { BoardMove, Entry, Game, GameResult, Games, ProposedVariations, Replay } from '../ports/games';
 
 /** Stands for the drawing of the board, which needs a real browser. */
 @Component({ selector: 'app-chess-board', template: '' })
@@ -243,6 +243,11 @@ describe('ReplayGame', () => {
     variations: [{ insteadOf: 2, moves: [{ san: 'd5', position: AFTER_D5 }] }],
   };
 
+  const D5_C4: ProposedVariations = {
+    pgn: '1. Nf3 Nf6 (1... d5 2. c4) *',
+    variations: [{ insteadOf: 2, moves: [{ san: 'd5', position: AFTER_D5 }, { san: 'c4', position: AFTER_C4 }] }],
+  };
+
   /** A kept game consulted from the list, which comes with its identifier. */
   const consultKept = async (games: Partial<Games> = {}, result: 'WHITE_WINS' | 'UNKNOWN' = 'WHITE_WINS',
       router: Partial<Router> = {}) => {
@@ -250,7 +255,7 @@ describe('ReplayGame', () => {
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
       providers: [
-        { provide: Games, useValue: { replay: () => answer, variationsOf: () => of(NONE), judgementsOf: () => of([]), commentsOf: () => of([]), ...games } },
+        { provide: Games, useValue: { replay: () => answer, variationsOf: () => of(NONE), judgementsOf: () => of([]), evaluationsOf: () => of([]), commentsOf: () => of([]), ...games } },
         { provide: Location, useValue: { getState: () => ({ pgn: '1. Nf3 Nf6 *', id: 'GAME-1' }) } },
         { provide: Router, useValue: router },
       ],
@@ -261,10 +266,12 @@ describe('ReplayGame', () => {
     await fixture.whenStable();
   };
 
-  const doubleClick = async (name: string) => {
-    button(name).dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+  const play = async (from: string, to: string) => {
+    board()!.moved.emit({ from, to });
     await fixture.whenStable();
   };
+
+  const question = () => page.querySelector('[role="alertdialog"]')?.textContent!.replace(/\s+/g, ' ').trim();
 
   const proposedLine = () => page.querySelector('.moves li.variation')?.textContent!.replace(/\s+/g, '');
 
@@ -332,20 +339,10 @@ describe('ReplayGame', () => {
   ])('takes no proposal while the lines already proposed %s', async (_, read) => {
     await consultKept({ variationsOf: () => read });
 
-    await doubleClick('Cf6');
+    await press('Cf3');
 
     expect(board()!.movable()).toBe(false);
-    expect(page.textContent).not.toContain('Double-cliquez');
-  });
-
-  it('lets the player propose a line instead of the move double-clicked', async () => {
-    await consultKept();
-
-    await doubleClick('Cf6');
-
-    expect(board()!.position()).toBe(AFTER_NF3);
-    expect(board()!.movable()).toBe(true);
-    expect(page.textContent).toContain('Variante à la place de 1... Cf6 : aux noirs de jouer');
+    expect(page.textContent).not.toContain('introduire une variante');
   });
 
   const enteringD5 = () =>
@@ -354,27 +351,178 @@ describe('ReplayGame', () => {
       game: { startingPosition: START, moves: [{ san: 'Nf3', position: AFTER_NF3 }, { san: 'd5', position: AFTER_D5 }] },
     });
 
-  it('keeps each move the player proposes', async () => {
+  it('asks whether to introduce a variation when another move than the one of the game is played', async () => {
     const entered: [string[], BoardMove][] = [];
-    const proposed: [string, number, string[]][] = [];
+    const proposed: unknown[] = [];
     await consultKept({
       enter: (moves, move) => (entered.push([moves, move]), enteringD5()),
-      propose: (id, insteadOf, moves) => (proposed.push([id, insteadOf, moves]), of({ kind: 'kept', pgn: D5.pgn })),
+      propose: (...line) => (proposed.push(line), of({ kind: 'kept', pgn: D5.pgn })),
     });
-    await doubleClick('Cf6');
+    await press('Cf3');
 
-    board()!.moved.emit({ from: 'd7', to: 'd5' });
-    await fixture.whenStable();
+    await play('d7', 'd5');
 
     expect(entered).toEqual([[['Nf3'], { from: 'd7', to: 'd5', promotion: 'NONE' }]]);
-    expect(proposed).toEqual([['GAME-1', 2, ['d5']]]);
+    expect(question()).toContain('Voulez-vous introduire une variante ?');
+    expect(question()).toContain('1... d5 à la place de 1... Cf6');
+    expect(question()).not.toContain('remplacera');
+    expect(document.activeElement).toBe(page.querySelector('[role="alertdialog"]'));
     expect(board()!.position()).toBe(AFTER_D5);
+    expect(board()!.movable()).toBe(false);
+    expect(proposed).toEqual([]);
+  });
+
+  it('keeps the variation once the player agrees', async () => {
+    const proposed: [string, number, string[]][] = [];
+    await consultKept({
+      enter: () => enteringD5(),
+      propose: (id, insteadOf, moves) => (proposed.push([id, insteadOf, moves]), of({ kind: 'kept', pgn: D5.pgn })),
+    });
+    await press('Cf3');
+    await play('d7', 'd5');
+
+    await press('Oui');
+
+    expect(proposed).toEqual([['GAME-1', 2, ['d5']]]);
+    expect(question()).toBeUndefined();
+    expect(board()!.position()).toBe(AFTER_D5);
+    expect(board()!.movable()).toBe(true);
     expect(proposedLine()).toBe('(1...d5)');
     expect(current()).toBe('d5');
     expect(page.querySelector<HTMLTextAreaElement>('#pgn')!.value).toBe(D5.pgn);
+    expect(document.activeElement).toBe(page.querySelector('.caption'));
   });
 
-  it('goes on with a proposed line from a double-click on one of its moves', async () => {
+  it('puts the piece back when the player introduces no variation', async () => {
+    const proposed: unknown[] = [];
+    await consultKept({
+      enter: () => enteringD5(), propose: (...line) => (proposed.push(line), of({ kind: 'kept', pgn: D5.pgn })),
+    });
+    await press('Cf3');
+    await play('d7', 'd5');
+    const redrawn = board()!.redraw();
+
+    await press('Non');
+
+    expect(question()).toBeUndefined();
+    expect(board()!.position()).toBe(AFTER_NF3);
+    expect(board()!.redraw()).toBeGreaterThan(redrawn);
+    expect(board()!.movable()).toBe(true);
+    expect(proposed).toEqual([]);
+    expect(document.activeElement).toBe(page.querySelector('.caption'));
+  });
+
+  it('forgets the question once another move is shown', async () => {
+    await consultKept({ enter: () => enteringD5() });
+    await press('Cf3');
+    await play('d7', 'd5');
+
+    await press('Cf6');
+
+    expect(question()).toBeUndefined();
+    expect(board()!.position()).toBe(AFTER_NF6);
+  });
+
+  it('goes forward when the move of the game is played', async () => {
+    await consultKept({
+      enter: () => of({ kind: 'entered' as const, game: (REPLAYED as { game: Game }).game }),
+    });
+    await press('Cf3');
+
+    await play('g8', 'f6');
+
+    expect(question()).toBeUndefined();
+    expect(current()).toBe('Cf6');
+    expect(board()!.position()).toBe(AFTER_NF6);
+  });
+
+  it('enters the variation kept when its first move is played', async () => {
+    const proposed: unknown[] = [];
+    await consultKept({
+      variationsOf: () => of(D5), enter: () => enteringD5(),
+      propose: (...line) => (proposed.push(line), of({ kind: 'kept', pgn: D5.pgn })),
+    });
+    await press('Cf3');
+
+    await play('d7', 'd5');
+
+    expect(question()).toBeUndefined();
+    expect(current()).toBe('d5');
+    expect(proposed).toEqual([]);
+  });
+
+  it('warns that the new variation replaces the one kept', async () => {
+    const proposed: string[][] = [];
+    await consultKept({
+      variationsOf: () => of({ ...D5, variations: [{ insteadOf: 2, moves: [{ san: 'c5', position: AFTER_C4, comment: 'Bien.' }] }] }),
+      enter: () => enteringD5(),
+      propose: (_, __, moves) => (proposed.push(moves), of({ kind: 'kept', pgn: D5.pgn })),
+    });
+    await press('Cf3');
+
+    await play('d7', 'd5');
+    expect(question()).toContain('Elle remplacera la variante 1... c5, avec ses commentaires et ses jugements.');
+    await press('Oui');
+
+    expect(proposed).toEqual([['d5']]);
+    expect(proposedLine()).toBe('(1...d5)');
+  });
+
+  it.each<[string, string]>([
+    ['the last move of the game', 'Cf6'],
+    ['a move inside a variation', 'd5'],
+  ])('takes no move on the board from %s', async (_, shown) => {
+    await consultKept({ variationsOf: () => of(D5_C4) });
+
+    await press(shown);
+
+    expect(board()!.movable()).toBe(false);
+  });
+
+  it('invites to play another move only where the game goes on', async () => {
+    await consultKept();
+    expect(page.textContent).toContain('pour introduire une variante');
+
+    await press('Cf6');
+
+    expect(page.textContent).not.toContain('pour introduire une variante');
+  });
+
+  // The answer may bring another line, whose moves would take what is said of those shown.
+  it('takes no annotation of a variation while it is being saved', async () => {
+    const saved = new Subject<{ kind: 'kept'; pgn: string }>();
+    await consultKept({ variationsOf: () => of(D5), propose: () => saved });
+    await press('d5');
+    expect(commentField()).not.toBeNull();
+
+    await press('Annuler le dernier coup');
+
+    expect(commentField()).toBeNull();
+    expect(judgementField()).toBeNull();
+  });
+
+  it('tells how to go on with a variation from the middle of it', async () => {
+    await consultKept({ variationsOf: () => of(D5_C4) });
+
+    await press('d5');
+    expect(page.textContent).toContain('Pour continuer cette variante, affichez son dernier coup.');
+    await press('c4');
+
+    expect(page.textContent).not.toContain('Pour continuer cette variante, affichez son dernier coup.');
+    expect(board()!.movable()).toBe(true);
+  });
+
+  it('proposes nothing from a double-click', async () => {
+    await consultKept();
+
+    button('Cf6').dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+    await fixture.whenStable();
+
+    expect(board()!.position()).toBe(START);
+    expect(page.textContent).not.toContain('ouble-cliquez');
+  });
+
+  it('goes on with a proposed line from its last move, without asking again', async () => {
     const entered: string[][] = [];
     const proposed: string[][] = [];
     await consultKept({
@@ -391,10 +539,10 @@ describe('ReplayGame', () => {
       propose: (_, __, moves) => (proposed.push(moves), of({ kind: 'kept', pgn: NONE.pgn })),
     });
 
-    await doubleClick('d5');
-    board()!.moved.emit({ from: 'c2', to: 'c4' });
-    await fixture.whenStable();
+    await press('d5');
+    await play('c2', 'c4');
 
+    expect(question()).toBeUndefined();
     expect(entered).toEqual([['Nf3', 'd5']]);
     expect(proposed).toEqual([['d5', 'c4']]);
   });
@@ -405,8 +553,7 @@ describe('ReplayGame', () => {
       variationsOf: () => of(D5),
       propose: (_, __, moves) => (proposed.push(moves), of({ kind: 'kept', pgn: NONE.pgn })),
     });
-    await doubleClick('Cf6');
-    expect(board()!.position()).toBe(AFTER_D5);
+    await press('d5');
 
     await press('Annuler le dernier coup');
 
@@ -414,29 +561,17 @@ describe('ReplayGame', () => {
     expect(proposedLine()).toBeUndefined();
     expect(board()!.position()).toBe(AFTER_NF3);
     expect(board()!.movable()).toBe(true);
-    expect(button('Annuler le dernier coup').disabled).toBe(true);
-  });
-
-  it('tells that the move proposed is the one of the game', async () => {
-    await consultKept({ enter: () => enteringD5(), propose: () => of({ kind: 'same-as-played' }) });
-    await doubleClick('Cf6');
-    const redrawn = board()!.redraw();
-
-    board()!.moved.emit({ from: 'g8', to: 'f6' });
-    await fixture.whenStable();
-
-    expect(alerts()).toContain('C\'est le coup de la partie : proposez-en un autre.');
-    expect(board()!.position()).toBe(AFTER_NF3);
-    expect(board()!.redraw()).toBeGreaterThan(redrawn);
+    expect(button('Annuler le dernier coup')).toBeUndefined();
   });
 
   it('tells that a proposed move is not kept when it cannot be saved', async () => {
     await consultKept({ enter: () => enteringD5(), propose: () => throwError(() => new Error('down')) });
-    await doubleClick('Cf6');
+    await press('Cf3');
+    await play('d7', 'd5');
 
-    board()!.moved.emit({ from: 'd7', to: 'd5' });
-    await fixture.whenStable();
+    await press('Oui');
 
+    expect(board()!.position()).toBe(AFTER_NF3);
     expect(alerts()).toContain('La variante n\'a pas été enregistrée. Réessayez.');
     expect(proposedLine()).toBeUndefined();
   });
@@ -450,12 +585,13 @@ describe('ReplayGame', () => {
         promotion === 'NONE' ? of({ kind: 'promotion-required' as const }) : enteringD5()),
       propose: (_, __, moves) => (proposed.push(moves), of({ kind: 'kept', pgn: D5.pgn })),
     });
-    await doubleClick('Cf6');
+    await press('Cf3');
 
     board()!.chosen.emit('d5');
     await fixture.whenStable();
     expect(board()!.movable()).toBe(false);
     await press('Cavalier');
+    await press('Oui');
 
     expect(asked).toEqual(['Nf3 d5 NONE', 'Nf3 d5 KNIGHT']);
     expect(proposed).toEqual([['d5']]);
@@ -464,7 +600,7 @@ describe('ReplayGame', () => {
 
   it('tells that a move of a proposed line is illegal', async () => {
     await consultKept({ enter: () => of({ kind: 'illegal-move' }) });
-    await doubleClick('Cf6');
+    await press('Cf3');
     const redrawn = board()!.redraw();
 
     board()!.moved.emit({ from: 'd7', to: 'd4' });
@@ -477,7 +613,7 @@ describe('ReplayGame', () => {
 
   it.each<[string, () => Promise<void>]>([
     ['back to the game', () => press('Revenir à la partie')],
-    ['on to another line', () => doubleClick('Cf3')],
+    ['on to another move', () => press('Cf3')],
   ])('forgets a move answered after the player has gone %s', async (_, leave) => {
     const proposed: unknown[] = [];
     const late = new Subject<Entry>();
@@ -486,7 +622,7 @@ describe('ReplayGame', () => {
       enter: () => late,
       propose: (...line) => (proposed.push(line), of({ kind: 'kept', pgn: D5.pgn })),
     });
-    await doubleClick('Cf6');
+    await press('d5');
     board()!.moved.emit({ from: 'c2', to: 'c4' });
 
     await leave();
@@ -497,7 +633,9 @@ describe('ReplayGame', () => {
     expect(proposedLine()).toBe('(1...d5)');
   });
 
-  const judgementField = () => page.querySelector('select');
+  const judgementField = () => page.querySelector<HTMLSelectElement>('select.judgement');
+
+  const evaluationField = () => page.querySelector<HTMLSelectElement>('select.evaluation');
 
   const judge = async (judgement: string) => {
     judgementField()!.value = judgement;
@@ -590,12 +728,30 @@ describe('ReplayGame', () => {
     expect(current()).toBe('Cf6?');
   });
 
-  it('asks for a judgement on a move of the game only', async () => {
-    await consultKept({ variationsOf: () => of(D5) });
+  it('asks for no judgement on the starting position', async () => {
+    await consultKept();
 
     expect(judgementField()).toBeNull();
+  });
+
+  it('lets the player judge a move of a variation', async () => {
+    const judged: unknown[] = [];
+    await consultKept({
+      variationsOf: () => of(D5),
+      judgeInVariation: (id, move, judgement) => (judged.push([id, move, judgement]), of({ pgn: '1. Nf3 Nf6 (1... d5 $5) *' })),
+    });
+
     await press('d5');
-    expect(judgementField()).toBeNull();
+    expect(page.textContent).toContain('Votre avis sur 1... d5 (variante)');
+    await judge('INTERESTING');
+
+    expect(judged).toEqual([['GAME-1', { insteadOf: 2, step: 1 }, 'INTERESTING']]);
+    expect(current()).toBe('d5!?');
+    expect(button('d5!?, coup intéressant')).toBeDefined();
+    expect(button('Cf6')).toBeDefined();
+    expect(judgementField()!.value).toBe('INTERESTING');
+    expect(status()).toBe('Jugement enregistré.');
+    expect(page.querySelector<HTMLTextAreaElement>('#pgn')!.value).toBe('1. Nf3 Nf6 (1... d5 $5) *');
   });
 
   it.each<[string, Partial<Games>, 'WHITE_WINS' | 'UNKNOWN']>([
@@ -613,6 +769,96 @@ describe('ReplayGame', () => {
     await consultKept({ judgementsOf: () => throwError(() => new Error('down')) });
 
     expect(alerts()).toContain('Les jugements n\'ont pas pu être lus. Réessayez.');
+  });
+
+  const evaluate = async (evaluation: string) => {
+    evaluationField()!.value = evaluation;
+    evaluationField()!.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+  };
+
+  it('lets the player evaluate the position on the board', async () => {
+    const evaluated: unknown[] = [];
+    await consultKept({
+      evaluate: (id, move, evaluation) => (evaluated.push([id, move, evaluation]), of({ pgn: '1. Nf3 Nf6 $14 *' })),
+    });
+
+    await press('Cf6');
+    expect(evaluationField()!.closest('mat-form-field')!.textContent).toContain('Évaluation de la position');
+    await evaluate('WHITE_SLIGHTLY_BETTER');
+
+    expect(evaluated).toEqual([['GAME-1', 2, 'WHITE_SLIGHTLY_BETTER']]);
+    expect(current()).toBe('Cf6 ⩲');
+    expect(button('Cf6, avantage léger des blancs')).toBeDefined();
+    expect(evaluationField()!.value).toBe('WHITE_SLIGHTLY_BETTER');
+    expect(status()).toBe('Évaluation enregistrée.');
+    expect(page.querySelector<HTMLTextAreaElement>('#pgn')!.value).toBe('1. Nf3 Nf6 $14 *');
+  });
+
+  it('offers the eight evaluations by their name before their sign', async () => {
+    await consultKept();
+
+    await press('Cf6');
+
+    expect(Array.from(evaluationField()!.options, (option) => option.textContent!.trim())).toEqual([
+      'Aucune', 'Égalité (=)', 'Position peu claire (∞)',
+      'Avantage léger des blancs (⩲)', 'Avantage net des blancs (±)', 'Avantage décisif des blancs (+−)',
+      'Avantage léger des noirs (⩱)', 'Avantage net des noirs (∓)', 'Avantage décisif des noirs (−+)',
+    ]);
+  });
+
+  it('shows the evaluation of a position beside the judgement of its move', async () => {
+    await consultKept({
+      judgementsOf: () => of([{ move: 1, judgement: 'GOOD' as const }]),
+      evaluationsOf: () => of([{ move: 1, evaluation: 'EQUAL' as const }]),
+    });
+
+    await press('Cf3!, bon coup, égalité');
+
+    expect(current()).toBe('Cf3! =');
+    expect(judgementField()!.value).toBe('GOOD');
+    expect(evaluationField()!.value).toBe('EQUAL');
+  });
+
+  it('withdraws the evaluation of a position', async () => {
+    const evaluated: unknown[] = [];
+    await consultKept({
+      evaluationsOf: () => of([{ move: 2, evaluation: 'UNCLEAR' as const }]),
+      evaluate: (_, move, evaluation) => (evaluated.push([move, evaluation]), of({ pgn: '1. Nf3 Nf6 *' })),
+    });
+    await press('Cf6, position peu claire');
+
+    await evaluate('');
+
+    expect(evaluated).toEqual([[2, undefined]]);
+    expect(current()).toBe('Cf6');
+  });
+
+  it('tells that an evaluation is not kept, and shows the one that is', async () => {
+    await consultKept({ evaluate: () => throwError(() => new Error('down')) });
+    await press('Cf6');
+
+    await evaluate('EQUAL');
+
+    expect(alerts()).toEqual(['L\'évaluation n\'a pas été enregistrée. Réessayez.']);
+    expect(evaluationField()!.value).toBe('');
+  });
+
+  it('asks for no evaluation in a variation', async () => {
+    await consultKept({ variationsOf: () => of(D5) });
+
+    await press('d5');
+
+    expect(judgementField()).not.toBeNull();
+    expect(evaluationField()).toBeNull();
+  });
+
+  it('tells that the evaluations cannot be read, and asks for none', async () => {
+    await consultKept({ evaluationsOf: () => throwError(() => new Error('down')) });
+    await press('Cf6');
+
+    expect(alerts()).toContain('Les évaluations n\'ont pas pu être lues. Réessayez.');
+    expect(evaluationField()).toBeNull();
   });
 
   const commentField = () => page.querySelector<HTMLTextAreaElement>('app-move-annotation textarea');
@@ -706,6 +952,126 @@ describe('ReplayGame', () => {
     expect(asked).toEqual(['comment', 'judge']);
   });
 
+  const ANNOTATED: ProposedVariations = {
+    pgn: '1. Nf3 Nf6 (1... d5 $1 {Le centre.}) *',
+    variations: [{ insteadOf: 2, moves: [{ san: 'd5', position: AFTER_D5, judgement: 'GOOD', comment: 'Le centre.' }] }],
+  };
+
+  it('shows what was said before about a move of a variation, and not on the move of the game', async () => {
+    await consultKept({ variationsOf: () => of(ANNOTATED) });
+
+    await press('d5!, bon coup');
+    expect(judgementField()!.value).toBe('GOOD');
+    expect(commentField()!.value).toBe('Le centre.');
+    await press('Cf6');
+
+    expect(judgementField()!.value).toBe('');
+    expect(commentField()!.value).toBe('');
+  });
+
+  it('keeps the comment of a move of a variation', async () => {
+    const commented: unknown[] = [];
+    await consultKept({
+      variationsOf: () => of(D5),
+      commentInVariation: (id, move, written) => (commented.push([id, move, written]), keptAs('1. Nf3 Nf6 (1... d5 {Bien.}) *')),
+    });
+    await press('d5');
+
+    await comment(' Bien. ');
+
+    expect(commented).toEqual([['GAME-1', { insteadOf: 2, step: 1 }, ' Bien. ']]);
+    expect(commentField()!.value).toBe('Bien.');
+    expect(commentStatus()).toBe('Commentaire enregistré.');
+    await press('Cf3');
+    expect(commentField()!.value).toBe('');
+  });
+
+  it('keeps on screen a comment that is not kept on a move of a variation, and names its move', async () => {
+    await consultKept({ variationsOf: () => of(D5), commentInVariation: () => throwError(() => new Error('down')) });
+    await press('d5');
+
+    await comment('Bien.');
+
+    expect(alerts()).toEqual(['Le commentaire de 1... d5 (variante) n\'a pas été enregistré. Réessayez.']);
+    await press('Cf3');
+    expect(commentField()!.value).toBe('');
+    await press('d5');
+    expect(commentField()!.value).toBe('Bien.');
+  });
+
+  const enteringC4 = () => of({
+    kind: 'entered' as const,
+    game: {
+      startingPosition: START,
+      moves: [{ san: 'Nf3', position: AFTER_NF3 }, { san: 'd5', position: AFTER_D5 }, { san: 'c4', position: AFTER_C4 }],
+    },
+  });
+
+  it('keeps what was said about a variation that goes on', async () => {
+    await consultKept({ variationsOf: () => of(ANNOTATED), enter: enteringC4, propose: () => keptAs('*') });
+    await press('d5!, bon coup');
+
+    board()!.moved.emit({ from: 'c2', to: 'c4' });
+    await fixture.whenStable();
+
+    expect(proposedLine()).toBe('(1...d5!2.c4)');
+    expect(judgementField()!.value).toBe('');
+    await press('d5!, bon coup');
+    expect(commentField()!.value).toBe('Le centre.');
+  });
+
+  it('forgets what was said about a move taken back from a variation', async () => {
+    await consultKept({ variationsOf: () => of(ANNOTATED), enter: enteringD5, propose: () => keptAs('*') });
+    await press('d5!, bon coup');
+    await press('Annuler le dernier coup');
+
+    await play('d7', 'd5');
+    await press('Oui');
+
+    expect(proposedLine()).toBe('(1...d5)');
+    expect(commentField()!.value).toBe('');
+  });
+
+  it('forgets a comment that was not kept once its move is taken back from a variation', async () => {
+    await consultKept({
+      variationsOf: () => of(D5), enter: enteringD5, propose: () => keptAs('*'),
+      commentInVariation: () => throwError(() => new Error('down')),
+    });
+    await press('d5');
+    await comment('Bien.');
+    await press('Annuler le dernier coup');
+
+    await play('d7', 'd5');
+    await press('Oui');
+
+    expect(commentField()!.value).toBe('');
+  });
+
+  // Each one writes the whole game over: sent together, one of them would be lost.
+  it('keeps a comment before the next move of the variation', async () => {
+    const first = new Subject<{ kind: 'kept'; pgn: string }>();
+    const asked: string[] = [];
+    await consultKept({
+      variationsOf: () => of(D5), enter: enteringC4,
+      commentInVariation: () => (asked.push('comment'), first),
+      propose: () => (asked.push('propose'), keptAs('*')),
+    });
+    await press('d5');
+    await comment('Bien.');
+    board()!.moved.emit({ from: 'c2', to: 'c4' });
+    await fixture.whenStable();
+    expect(asked).toEqual(['comment']);
+
+    first.next({ kind: 'kept', pgn: '*' });
+    first.complete();
+    await fixture.whenStable();
+
+    expect(asked).toEqual(['comment', 'propose']);
+    expect(proposedLine()).toBe('(1...d52.c4)');
+    await press('d5');
+    expect(commentField()!.value).toBe('Bien.');
+  });
+
   it('asks for no comment on a game still being entered', async () => {
     await consultKept({}, 'UNKNOWN');
 
@@ -723,16 +1089,16 @@ describe('ReplayGame', () => {
   it('asks to finish entering a game before proposing a line on it', async () => {
     await consultKept({}, 'UNKNOWN');
 
-    await doubleClick('Cf6');
+    await press('Cf3');
 
-    expect(alerts()).toEqual(['Terminez la saisie de la partie avant d\'ajouter des variantes.']);
+    expect(page.textContent).toContain('Terminez la saisie de la partie pour pouvoir ajouter des variantes.');
     expect(board()!.movable()).toBe(false);
-    expect(page.textContent).not.toContain('Double-cliquez');
+    expect(page.textContent).not.toContain('introduire une variante');
   });
 
   it('goes back to the game from a proposed line', async () => {
-    await consultKept();
-    await doubleClick('Cf6');
+    await consultKept({ variationsOf: () => of(D5) });
+    await press('d5');
 
     await press('Revenir à la partie');
 

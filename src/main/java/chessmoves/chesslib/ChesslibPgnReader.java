@@ -4,6 +4,7 @@ import chessmoves.domain.GameResult;
 import chessmoves.domain.Move;
 import chessmoves.domain.MoveJudgement;
 import chessmoves.domain.Position;
+import chessmoves.domain.PositionEvaluation;
 import chessmoves.ports.PgnReader;
 import chessmoves.ports.RecordedGame;
 import chessmoves.ports.RecordedVariation;
@@ -43,6 +44,11 @@ public class ChesslibPgnReader implements PgnReader {
     @Override
     public Map<Integer, MoveJudgement> judgementsOf(String pgn) {
         return WrittenMovetext.of(pgn).judgements();
+    }
+
+    @Override
+    public Map<Integer, PositionEvaluation> evaluationsOf(String pgn) {
+        return WrittenMovetext.of(pgn).evaluations();
     }
 
     @Override

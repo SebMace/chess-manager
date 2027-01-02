@@ -10,6 +10,7 @@ import chessmoves.domain.GameStillInProgress;
 import chessmoves.domain.Move;
 import chessmoves.domain.MoveJudgement;
 import chessmoves.domain.Players;
+import chessmoves.domain.VariationStep;
 import chessmoves.keepgame.KeepGame;
 import chessmoves.ports.InMemoryKeptGames;
 import org.junit.jupiter.api.Test;
@@ -76,6 +77,22 @@ class JudgeMoveTests {
     void should_answer_nothing_when_no_game_has_this_identifier() {
         assertEquals(Optional.empty(), judgeMove.judge(PLAYER, GameId.random(), 1, MoveJudgement.GOOD));
         assertEquals(List.of(), keptGames.keptBy(PLAYER));
+    }
+
+    @Test
+    void should_judge_a_move_of_a_variation_without_touching_what_the_game_already_says() {
+        GameId id = kept("e4", "e5");
+        keptGames.rewrite(PLAYER, id, keptGames.keptBy(PLAYER).getFirst().pgn()
+                .replace("1. e4 e5", "1. e4 $5 (1. d4 d5 {Solide.}) 1... e5"));
+
+        judgeMove.judgeInVariation(PLAYER, id, new VariationStep(1, 2), MoveJudgement.GOOD);
+        assertEquals("1. e4 $5 (1. d4 d5 $1 {Solide.}) 1... e5 1-0", movetext());
+
+        judgeMove.judge(PLAYER, id, 2, MoveJudgement.BAD);
+        assertEquals("1. e4 $5 (1. d4 d5 $1 {Solide.}) 1... e5 $2 1-0", movetext());
+
+        judgeMove.withdrawInVariation(PLAYER, id, new VariationStep(1, 2));
+        assertEquals("1. e4 $5 (1. d4 d5 {Solide.}) 1... e5 $2 1-0", movetext());
     }
 
     private String movetext() {

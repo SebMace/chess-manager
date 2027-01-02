@@ -1,6 +1,7 @@
 package chessmoves.ports;
 
 import chessmoves.domain.MoveJudgement;
+import chessmoves.domain.PositionEvaluation;
 
 import java.util.List;
 import java.util.Map;
@@ -14,6 +15,9 @@ public interface PgnReader {
 
     /** The judgements that such a PGN gives on moves of its game, by half-move, the first being 1. */
     Map<Integer, MoveJudgement> judgementsOf(String pgn);
+
+    /** The evaluations that such a PGN gives of positions of its game, by the half-move that led to each. */
+    Map<Integer, PositionEvaluation> evaluationsOf(String pgn);
 
     /** The comments that such a PGN makes on moves of its game, by half-move. */
     Map<Integer, String> commentsOf(String pgn);

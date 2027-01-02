@@ -4,6 +4,7 @@ import java.util.UUID;
 import chessmoves.domain.OwnerId;
 import chessmoves.chesslib.ChesslibPgnReader;
 import chessmoves.chesslib.ChesslibRules;
+import chessmoves.domain.Annotations;
 import chessmoves.domain.GameId;
 import chessmoves.domain.GameResult;
 import chessmoves.domain.GameStillInProgress;
@@ -86,7 +87,20 @@ class AddVariationTests {
 
         assertEquals(keptGames.keptBy(PLAYER).getFirst().pgn(), proposed.pgn());
         Position afterD4 = new Position("rnbqkbnr/pppppppp/8/8/3P4/8/PPP1PPPP/RNBQKBNR b KQkq d3 0 1");
-        assertEquals(List.of(new Variation(1, List.of(new PlayedMove(new Move("d4"), afterD4)))), proposed.variations());
+        assertEquals(List.of(new Variation(1, List.of(new PlayedMove(new Move("d4"), afterD4)), Annotations.NONE)), proposed.variations());
+    }
+
+    @Test
+    void should_keep_what_was_said_about_a_variation_that_goes_on_and_about_the_others() {
+        GameId id = kept("e4", "e5");
+        keptGames.rewrite(PLAYER, id, keptGames.keptBy(PLAYER).getFirst().pgn()
+                .replace("1. e4 e5", "1. e4 (1. d4 $1 {Autre centre.}) 1... e5 (1... c5 $5)"));
+
+        addVariation.propose(PLAYER, id, 1, moves("d4", "d5"));
+
+        String pgn = keptGames.keptBy(PLAYER).getFirst().pgn();
+        assertEquals("1. e4 (1. d4 $1 {Autre centre.} 1... d5) 1... e5 (1... c5 $5) 1-0",
+                pgn.substring(pgn.indexOf("\n\n")).strip());
     }
 
     private GameId kept(String... sans) {

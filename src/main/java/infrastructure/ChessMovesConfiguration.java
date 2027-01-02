@@ -10,6 +10,8 @@ import chessmoves.commentmove.rest.CommentMoveController;
 import chessmoves.deletegame.DeleteGame;
 import chessmoves.deletegame.rest.DeleteGameController;
 import chessmoves.entergame.rest.EnterGameController;
+import chessmoves.evaluateposition.EvaluatePosition;
+import chessmoves.evaluateposition.rest.EvaluatePositionController;
 import chessmoves.judgemove.JudgeMove;
 import chessmoves.judgemove.rest.JudgeMoveController;
 import chessmoves.keepgame.KeepGame;
@@ -99,6 +101,16 @@ class ChessMovesConfiguration {
     @Bean
     CommentMoveController commentMoveController(CommentMove commentMove) {
         return new CommentMoveController(commentMove);
+    }
+
+    @Bean
+    EvaluatePosition evaluatePosition(KeptGames keptGames) {
+        return new EvaluatePosition(new ChesslibPgnReader(), new ChesslibRules(), keptGames);
+    }
+
+    @Bean
+    EvaluatePositionController evaluatePositionController(EvaluatePosition evaluatePosition) {
+        return new EvaluatePositionController(evaluatePosition);
     }
 
     @Bean

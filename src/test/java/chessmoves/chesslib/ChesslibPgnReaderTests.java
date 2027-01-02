@@ -1,5 +1,6 @@
 package chessmoves.chesslib;
 
+import chessmoves.domain.Annotations;
 import chessmoves.domain.GameResult;
 import chessmoves.domain.Move;
 import chessmoves.domain.Position;
@@ -94,36 +95,36 @@ class ChesslibPgnReaderTests {
     void should_not_take_the_parentheses_of_a_rest_of_line_comment_for_a_proposed_line() {
         String pgn = "1. e4 ; a remark (not a line\n1... e5 (1... c5) *";
 
-        assertEquals(List.of(new RecordedVariation(2, List.of(new Move("c5")))), reader.variationsOf(pgn));
+        assertEquals(List.of(new RecordedVariation(2, List.of(new Move("c5")), Annotations.NONE)), reader.variationsOf(pgn));
     }
 
     @Test
     void should_read_each_line_proposed_with_the_half_move_it_replaces() {
         String pgn = "1. e4 e5 2. Nf3 (2. Bc4) 2... Nc6 (2... d6 3. d4) 1-0";
 
-        assertEquals(List.of(new RecordedVariation(3, List.of(new Move("Bc4"))),
-                new RecordedVariation(4, List.of(new Move("d6"), new Move("d4")))), reader.variationsOf(pgn));
+        assertEquals(List.of(new RecordedVariation(3, List.of(new Move("Bc4")), Annotations.NONE),
+                new RecordedVariation(4, List.of(new Move("d6"), new Move("d4")), Annotations.NONE)), reader.variationsOf(pgn));
     }
 
     @Test
     void should_not_count_the_judgement_of_a_move_as_a_move() {
         String pgn = "1. e4 $1 e5 (1... c5) 2. Nf3 1-0";
 
-        assertEquals(List.of(new RecordedVariation(2, List.of(new Move("c5")))), reader.variationsOf(pgn));
+        assertEquals(List.of(new RecordedVariation(2, List.of(new Move("c5")), Annotations.NONE)), reader.variationsOf(pgn));
     }
 
     @Test
     void should_not_take_the_parentheses_of_a_player_name_for_a_proposed_line() {
         String pgn = "[White \"Bernard (Montargis)\"]\n[Black \"Hugo \\\"(\\\" Dubois\"]\n\n1. e4 (1. d4) *";
 
-        assertEquals(List.of(new RecordedVariation(1, List.of(new Move("d4")))), reader.variationsOf(pgn));
+        assertEquals(List.of(new RecordedVariation(1, List.of(new Move("d4")), Annotations.NONE)), reader.variationsOf(pgn));
     }
 
     @Test
     void should_read_the_proposed_lines_of_a_game_with_a_very_long_player_name() {
         String pgn = "[White \"" + "a".repeat(100_000) + "\"]\n\n1. e4 (1. d4) *";
 
-        assertEquals(List.of(new RecordedVariation(1, List.of(new Move("d4")))), reader.variationsOf(pgn));
+        assertEquals(List.of(new RecordedVariation(1, List.of(new Move("d4")), Annotations.NONE)), reader.variationsOf(pgn));
     }
 
     @Test
@@ -169,6 +170,6 @@ class ChesslibPgnReaderTests {
 
         assertEquals(List.of(new Move("e4"), new Move("e5"), new Move("Nf3")), reader.read(pgn).moves());
         assertEquals(Map.of(1, "Le centre (déjà).", 2, "Réponse."), reader.commentsOf(pgn));
-        assertEquals(List.of(new RecordedVariation(2, List.of(new Move("c5")))), reader.variationsOf(pgn));
+        assertEquals(List.of(new RecordedVariation(2, List.of(new Move("c5")), Annotations.NONE)), reader.variationsOf(pgn));
     }
 }

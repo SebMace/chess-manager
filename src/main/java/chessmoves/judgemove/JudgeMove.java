@@ -5,6 +5,7 @@ import chessmoves.domain.ChessRules;
 import chessmoves.domain.Game;
 import chessmoves.domain.GameId;
 import chessmoves.domain.MoveJudgement;
+import chessmoves.domain.VariationStep;
 import chessmoves.ports.AnnotatedGame;
 import chessmoves.ports.KeptGames;
 import chessmoves.ports.PgnReader;
@@ -36,6 +37,15 @@ public class JudgeMove {
 
     public Optional<String> withdraw(OwnerId owner, GameId id, int move) {
         return annotate(owner, id, game -> game.withdrawJudgement(move));
+    }
+
+    /** Judges a move of a variation of the kept game, which answers as for a move of the game. */
+    public Optional<String> judgeInVariation(OwnerId owner, GameId id, VariationStep move, MoveJudgement judgement) {
+        return annotate(owner, id, game -> game.judgeInVariation(move, judgement));
+    }
+
+    public Optional<String> withdrawInVariation(OwnerId owner, GameId id, VariationStep move) {
+        return annotate(owner, id, game -> game.withdrawJudgementInVariation(move));
     }
 
     private Optional<String> annotate(OwnerId owner, GameId id, Consumer<Game> annotation) {

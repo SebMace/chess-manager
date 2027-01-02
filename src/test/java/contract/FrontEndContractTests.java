@@ -20,6 +20,9 @@ import chessmoves.domain.GameResult;
 import chessmoves.domain.Move;
 import chessmoves.domain.MoveJudgement;
 import chessmoves.domain.Players;
+import chessmoves.domain.PositionEvaluation;
+import chessmoves.domain.VariationStep;
+import chessmoves.evaluateposition.EvaluatePosition;
 import chessmoves.judgemove.JudgeMove;
 import chessmoves.keepgame.KeepGame;
 import chessmoves.keepgame.KeptGame;
@@ -84,6 +87,9 @@ class FrontEndContractTests {
     private AddVariation addVariation;
     @Autowired
     private JudgeMove judgeMove;
+
+    @Autowired
+    private EvaluatePosition evaluatePosition;
 
     @Autowired
     private CommentMove commentMove;
@@ -196,10 +202,26 @@ class FrontEndContractTests {
         return kept;
     }
 
+    @State("the move proposed instead of the first move of a kept game is judged good and commented")
+    Map<String, Object> theMoveProposedInsteadOfTheFirstMoveOfAKeptGameIsJudgedGoodAndCommented() {
+        Map<String, Object> kept = aLineIsProposedInsteadOfTheFirstMoveOfAKeptGame();
+        GameId id = new GameId(UUID.fromString((String) kept.get("gameId")));
+        judgeMove.judgeInVariation(alice(), id, new VariationStep(1, 1), MoveJudgement.GOOD);
+        commentMove.commentInVariation(alice(), id, new VariationStep(1, 1), "Autre centre.");
+        return kept;
+    }
+
     @State("the first move of a kept game is judged good")
     Map<String, Object> theFirstMoveOfAKeptGameIsJudgedGood() {
         Map<String, Object> kept = aGameOfAliceBernardAgainstHugoDuboisIsKept();
         judgeMove.judge(alice(), new GameId(UUID.fromString((String) kept.get("gameId"))), 1, MoveJudgement.GOOD);
+        return kept;
+    }
+
+    @State("the position after the first move of a kept game is evaluated as unclear")
+    Map<String, Object> thePositionAfterTheFirstMoveOfAKeptGameIsEvaluatedAsUnclear() {
+        Map<String, Object> kept = aGameOfAliceBernardAgainstHugoDuboisIsKept();
+        evaluatePosition.evaluate(alice(), new GameId(UUID.fromString((String) kept.get("gameId"))), 1, PositionEvaluation.UNCLEAR);
         return kept;
     }
 

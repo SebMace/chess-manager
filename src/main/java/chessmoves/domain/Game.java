@@ -8,16 +8,17 @@ import java.util.OptionalInt;
 import java.util.SortedMap;
 import java.util.StringJoiner;
 import java.util.TreeMap;
+import java.util.function.UnaryOperator;
 
 /** A game: the position it starts from and the moves played since. */
 public final class Game {
     private final Position startingPosition;
     private final List<PlayedMove> playedMoves = new ArrayList<>();
     private final SortedMap<Integer, Variation> variations = new TreeMap<>();
+    private Annotations annotations = Annotations.NONE;
 
-    private final Map<Integer, MoveJudgement> judgements = new TreeMap<>();
-
-    private final Map<Integer, String> comments = new TreeMap<>();
+    /** Who stands better after a half-move of the game, from 1. */
+    private final Map<Integer, PositionEvaluation> evaluations = new TreeMap<>();
 
     private Game(Position startingPosition) {
         this.startingPosition = startingPosition;
@@ -41,7 +42,7 @@ public final class Game {
 
     /**
      * Proposes a line instead of a move of the game, in place of the one proposed before for that move. A line
-     * without a move withdraws the proposal.
+     * without a move withdraws the proposal. What was said about the moves that do not change is kept.
      */
     public void propose(List<Move> line, int insteadOfMove, ChessRules rules) {
         requirePlayed(insteadOfMove);
@@ -58,7 +59,9 @@ public final class Game {
             position = rules.positionAfter(position, move);
             proposed.add(new PlayedMove(move, position));
         }
-        variations.put(insteadOfMove, new Variation(insteadOfMove, List.copyOf(proposed)));
+        variations.put(insteadOfMove, variations
+                .getOrDefault(insteadOfMove, new Variation(insteadOfMove, List.of(), Annotations.NONE))
+                .goingOnWith(proposed));
     }
 
     public List<Variation> variations() {
@@ -68,37 +71,43 @@ public final class Game {
     /** Judges a move of the game, in place of the judgement given before on that move. */
     public void judge(int move, MoveJudgement judgement) {
         requirePlayed(move);
-        judgements.put(move, judgement);
+        annotations = annotations.judging(move, judgement);
     }
 
     public void withdrawJudgement(int move) {
         requirePlayed(move);
-        judgements.remove(move);
+        annotations = annotations.withoutJudgementOf(move);
     }
 
-    public Map<Integer, MoveJudgement> judgements() {
-        return Map.copyOf(judgements);
-    }
-
-    /**
-     * Comments a move of the game, in place of the comment made before on that move. A PGN tells it on one line. A
-     * blank comment withdraws the one made.
-     */
+    /** Comments a move of the game, in place of the comment made before. A blank comment withdraws the one made. */
     public void comment(int move, String comment) {
         requirePlayed(move);
-        String written = comment.strip().replaceAll("\\s+", " ");
-        if (written.contains("}")) {
-            throw new UnwritableComment();
-        }
-        if (written.isEmpty()) {
-            comments.remove(move);
-        } else {
-            comments.put(move, written);
-        }
+        annotations = annotations.commenting(move, comment);
     }
 
-    public Map<Integer, String> comments() {
-        return Map.copyOf(comments);
+    /** Says who stands better in the position that a move of the game led to, in place of what was said before. */
+    public void evaluate(int move, PositionEvaluation evaluation) {
+        requirePlayed(move);
+        evaluations.put(move, evaluation);
+    }
+
+    public void withdrawEvaluation(int move) {
+        requirePlayed(move);
+        evaluations.remove(move);
+    }
+
+    /** Judges a move of a variation, in place of the judgement given before on that move. */
+    public void judgeInVariation(VariationStep move, MoveJudgement judgement) {
+        annotateVariation(move, told -> told.judging(move.step(), judgement));
+    }
+
+    public void withdrawJudgementInVariation(VariationStep move) {
+        annotateVariation(move, told -> told.withoutJudgementOf(move.step()));
+    }
+
+    /** Comments a move of a variation, in place of the comment made before. A blank comment withdraws the one made. */
+    public void commentInVariation(VariationStep move, String comment) {
+        annotateVariation(move, told -> told.commenting(move.step(), comment));
     }
 
     public void playOnBoard(BoardMove move, ChessRules rules) {
@@ -112,7 +121,7 @@ public final class Game {
     }
 
     /**
-     * The game as a complete PGN: the seven mandatory tags, then the moves, with their judgements,
+     * The game as a complete PGN: the seven mandatory tags, then the moves, with their judgements, their evaluations,
      * their comments and the lines proposed, closed by the result. The tags the
      * player is not asked for are unknown. A checkmate decides the result, whatever is told.
      */
@@ -146,7 +155,7 @@ public final class Game {
     }
 
     private String movetext(GameResult result) {
-        String moves = line(startingPosition, playedMoves, variations, judgements, comments);
+        String moves = line(startingPosition, playedMoves, variations, annotations, evaluations);
         return moves.isEmpty() ? result.written() : moves + " " + result.written();
     }
 
@@ -155,29 +164,41 @@ public final class Game {
      * proposed line or a comment came between. Each proposed line stands in parentheses after the move it replaces.
      */
     private static String line(Position from, List<PlayedMove> moves, Map<Integer, Variation> proposals,
-            Map<Integer, MoveJudgement> judged, Map<Integer, String> commented) {
+            Annotations told, Map<Integer, PositionEvaluation> evaluated) {
         StringJoiner line = new StringJoiner(" ");
         Position before = from;
         boolean numberNext = true;
         for (int index = 0; index < moves.size(); index++) {
             PlayedMove played = moves.get(index);
             line.add(numberNext || before.whiteToMove() ? before.numbered(played.move()) : played.move().san());
-            MoveJudgement judgement = judged.get(index + 1);
+            MoveJudgement judgement = told.judgements().get(index + 1);
             if (judgement != null) {
                 line.add(judgement.written());
             }
-            String comment = commented.get(index + 1);
+            PositionEvaluation evaluation = evaluated.get(index + 1);
+            if (evaluation != null) {
+                line.add(evaluation.written());
+            }
+            String comment = told.comments().get(index + 1);
             if (comment != null) {
                 line.add("{" + comment + "}");
             }
             Variation proposal = proposals.get(index + 1);
             if (proposal != null) {
-                line.add("(" + line(before, proposal.moves(), Map.of(), Map.of(), Map.of()) + ")");
+                line.add("(" + line(before, proposal.moves(), Map.of(), proposal.annotations(), Map.of()) + ")");
             }
             numberNext = proposal != null || comment != null;
             before = played.position();
         }
         return line.toString();
+    }
+
+    private void annotateVariation(VariationStep move, UnaryOperator<Annotations> annotation) {
+        Variation variation = variations.get(move.insteadOfMove());
+        if (variation == null || move.step() < 1 || move.step() > variation.moves().size()) {
+            throw new IllegalArgumentException("No variation holds the move " + move);
+        }
+        variations.put(move.insteadOfMove(), variation.annotatedWith(annotation.apply(variation.annotations())));
     }
 
     private void requirePlayed(int move) {

@@ -102,6 +102,6 @@ La réponse traverse trois endroits (compte, joueur, affiliation de la saison) ;
 | `Person` | porte à la fois l'identité d'un joueur (FIDE, titre, Elo), qui ira à Player Directory, et des données de club (courriel, licence) | avec la première slice de Player Directory |
 | `Team.club` | rien ne garantit que le club existe | avec l'anticorruption |
 | `Season` | deux records identiques, un par contexte : duplication voulue, mais aucun des deux ne refuse des années incohérentes | au premier besoin |
-| Résultat `*` | signifie à la fois « inconnu » et « partie en cours » : une partie historique au résultat inconnu serait traitée comme inachevée | avant *Keep a game from its PGN* |
+| Résultat `*` | signifie à la fois « inconnu » et « partie en cours » : une partie historique au résultat inconnu serait traitée comme inachevée | avant *Import several games* |
 | `infrastructure.DevelopmentData` | seul endroit qui relie club et compétition | acceptable en développement |
 | `ClubCalendar` | les horaires sont gérés par Club Management en attendant Craft Calendar | à l'extraction |
