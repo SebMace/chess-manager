@@ -68,8 +68,9 @@ composant partagé s'adresse à l'architecte, qui dit quel agent fait quoi et da
 ne tranche aucune décision structurante (§3.2). Il ne bloque que pour un défaut de correction ou de
 sécurité, ou une frontière franchie.
 
-**À décider par le Product Owner avant d'accepter cet ADR :** qui fusionne les pull requests, puisqu'il
-ne les relit pas. En attendant, elles restent ouvertes.
+**Aucune fusion pendant la nuit.** Pour la première session, les pull requests restent ouvertes jusqu'à
+l'accord du Product Owner au réveil, donné d'après les bilans. La règle des sessions suivantes se
+décidera après cet essai.
 
 ## Conséquences
 
@@ -77,6 +78,7 @@ ne les relit pas. En attendant, elles restent ouvertes.
   exception permanente, limitée au cadrage et au verdict de l'architecte.
 - Les fiches des agents et le modèle de pull request sont à mettre à jour.
 - Chaque chantier coûte deux passages de plus, même petit.
+- Une slice qui dépend d'une pull request encore ouverte attend la session suivante.
 - Le contrat Pact et `docs/slices.md` sont communs à tous : ils seront les premières sources de conflit
   entre chantiers parallèles.
 - Rien ne force techniquement ces passages : le modèle de pull request les rend visibles, et
