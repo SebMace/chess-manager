@@ -73,4 +73,20 @@ class JdbcKeptGamesTests {
 
         assertEquals(List.of(new StoredGame(remaining, "remaining")), keptGames.keptBy(PLAYER));
     }
+
+    @Test
+    void a_game_is_reached_by_its_owner_only() {
+        JdbcKeptGames keptGames = new JdbcKeptGames(jdbc);
+        OwnerId other = new OwnerId(new UUID(0, 8));
+        GameId id = GameId.random();
+        keptGames.keep(PLAYER, id, "mine");
+
+        keptGames.rewrite(other, id, "not mine");
+        keptGames.delete(other, id);
+
+        assertEquals(Optional.empty(), keptGames.pgnOf(other, id));
+        assertEquals(List.of(), keptGames.keptBy(other));
+        assertEquals(Optional.of("mine"), keptGames.pgnOf(PLAYER, id));
+    }
+
 }

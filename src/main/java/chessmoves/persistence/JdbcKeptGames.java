@@ -19,39 +19,44 @@ public class JdbcKeptGames implements KeptGames {
 
     @Override
     public void keep(OwnerId owner, GameId id, String pgn) {
-        jdbc.sql("INSERT INTO game (id, pgn) VALUES (:id, :pgn)")
+        jdbc.sql("INSERT INTO game (id, owner_id, pgn) VALUES (:id, :owner, :pgn)")
                 .param("id", id.value())
+                .param("owner", owner.value())
                 .param("pgn", pgn)
                 .update();
     }
 
     @Override
     public List<StoredGame> keptBy(OwnerId owner) {
-        return jdbc.sql("SELECT id, pgn FROM game")
+        return jdbc.sql("SELECT id, pgn FROM game WHERE owner_id = :owner")
+                .param("owner", owner.value())
                 .query((row, index) -> new StoredGame(new GameId(row.getObject("id", UUID.class)), row.getString("pgn")))
                 .list();
     }
 
     @Override
     public Optional<String> pgnOf(OwnerId owner, GameId id) {
-        return jdbc.sql("SELECT pgn FROM game WHERE id = :id")
+        return jdbc.sql("SELECT pgn FROM game WHERE id = :id AND owner_id = :owner")
                 .param("id", id.value())
+                .param("owner", owner.value())
                 .query(String.class)
                 .optional();
     }
 
     @Override
     public void rewrite(OwnerId owner, GameId id, String pgn) {
-        jdbc.sql("UPDATE game SET pgn = :pgn WHERE id = :id")
+        jdbc.sql("UPDATE game SET pgn = :pgn WHERE id = :id AND owner_id = :owner")
                 .param("id", id.value())
+                .param("owner", owner.value())
                 .param("pgn", pgn)
                 .update();
     }
 
     @Override
     public void delete(OwnerId owner, GameId id) {
-        jdbc.sql("DELETE FROM game WHERE id = :id")
+        jdbc.sql("DELETE FROM game WHERE id = :id AND owner_id = :owner")
                 .param("id", id.value())
+                .param("owner", owner.value())
                 .update();
     }
 }
