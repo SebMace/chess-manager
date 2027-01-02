@@ -67,12 +67,12 @@ linked to users, clubs and matches progressively, each link with its own use cas
 
 ### Current limits
 
-- An account can be created (see [Accounts](#bounded-context-accounts)), but nobody can sign in with it yet.
+- Nothing is shown or answered without signing in (see [Accounts](#bounded-context-accounts)), but the
+  games, clubs and members are still shared by all accounts.
 - A kept game belongs to no user.
 - It is linked to no club, player record or match.
-- The application does not know who uses it: anyone who reaches it can see, add and change
-  everything, games, clubs and members alike, and delete any game. On a server, the proxy only
-  decides who comes in.
+- Anyone who has an account can see, add and change everything, games, clubs and members alike, and
+  delete any game.
 
 This is acceptable for a local MVP, and temporarily for a first private beta whose testers share one
 space holding only demonstration data and fictitious names (ADR
@@ -97,7 +97,7 @@ The architecture decisions, why they were taken and what was rejected, are recor
 | Club Management | `clubmanagement` | implemented; six use cases have neither REST nor wiring yet | ADR 0002, 0014 |
 | Competition | `competition` | partly implemented | ADR 0027 |
 | ChessMoves | `chessmoves` | implemented | ADR 0029, 0032 |
-| Accounts | `accounts` | started: an account can be created, nobody signs in yet | ADR 0047 |
+| Accounts | `accounts` | started: accounts are created, people sign in and out | ADR 0047 |
 | Craft Calendar | none | decided, not created | ADR 0016 |
 
 Chess Decision and authorization are ideas, not bounded contexts: no code and no accepted decision
@@ -201,8 +201,22 @@ cd ~/chess-manager && sudo docker compose -f deploy/compose.yaml run --rm --no-d
 ```
 
 The command starts no web server and leaves the demonstration data of the `dev` profile alone. It
-exits with status 1 if the username is taken or not valid. Nobody can sign in yet, and a lost
-password cannot be renewed yet (see `docs/slices.md`).
+exits with status 1 if the username is taken or not valid. A lost password cannot be renewed yet
+(see `docs/slices.md`).
+
+*Sign in and sign out* protects everything: every route of the API asks for a session, and the
+screens show only the sign-in form to a person who is not signed in.
+
+| Request | Answer |
+|---|---|
+| `GET /api/session` | `200 {"username": ...}`, or `401` when nobody is signed in |
+| `POST /api/login` with the form `username`, `password` | `204`, or `401` |
+| `POST /api/logout` | `204` |
+
+The session is held in the memory of the back-end, in an `HttpOnly`, `SameSite=Lax` cookie, `Secure`
+behind HTTPS. It ends after 12 hours without a request, and when the back-end restarts. Every request
+that changes something sends back, in the header `X-XSRF-TOKEN`, the token of the `XSRF-TOKEN` cookie
+(CSRF). Repeated sign-in attempts are not slowed down yet: this must be done before going online.
 
 ## Planned bounded context: Craft Calendar
 
@@ -454,9 +468,10 @@ mvn spring-boot:run
 ```
 
 Spring Boot starts the PostgreSQL 18 service described in `compose.yaml`, connects to it,
-and Flyway migrates the schema; the application listens on port 8080. Neither the application, which
-asks for no password, nor the database can be reached from another device: both listen to this
-computer only. The credentials in
+and Flyway migrates the schema; the application listens on port 8080. Neither the application nor the
+database can be reached from another device: both listen to this computer only. To use it, create an
+account once (see [Accounts](#bounded-context-accounts)): the `dev` profile keeps it from one start
+to the next. The credentials in
 `compose.yaml` only protect this local container. Docker Compose support is a
 development-only dependency and is skipped during tests, which use Testcontainers.
 
@@ -661,8 +676,9 @@ npm run build
 
 `deploy/` holds the deployed application ([ADR 0041](docs/adr/0041-heberger-chess-manager-sur-un-serveur-prive.md)):
 a Caddy proxy, the only service with published ports, which asks for a name and a password on all of
-`/chessmanager/`, serves the front-end and passes `/chessmanager/api/` to the back-end; the back-end;
-and PostgreSQL. It never activates the `dev` profile.
+`/chessmanager/`, serves the front-end and passes `/chessmanager/api/` to the back-end; the back-end,
+which asks each person to sign in with their account; and PostgreSQL. It never activates the `dev`
+profile.
 
 With a running Docker engine, this starts it from an empty database under its own Compose project,
 checks it, then removes it. With `--keep`, it waits so that you can try it at the address it prints:
@@ -735,15 +751,15 @@ The local check cannot see these. From a machine other than the server, with the
 |---|---|---|
 | Plain HTTP is redirected | `curl -sI http://DOMAIN/chessmanager/api/games` | `308`, to `https://` |
 | The certificate is valid and access is closed | `curl -sI https://DOMAIN/chessmanager/api/games` | `401`, no certificate error |
-| An access opens | `curl -s -u NAME https://DOMAIN/chessmanager/api/games` | the list of games |
+| The application asks to sign in | `curl -s -o /dev/null -w '%{http_code}' -u NAME https://DOMAIN/chessmanager/api/games` | `401` |
 | The database is closed | `nc -zv -w 3 DOMAIN 5432` | no connection |
 | The back-end is closed | `nc -zv -w 3 DOMAIN 8080` | no connection |
-| The browser asks for the password | open `https://DOMAIN/chessmanager/` | a prompt, then the application |
+| Both passwords are asked for | open `https://DOMAIN/chessmanager/` | a prompt, then the sign-in form, then the application |
 
 The proxy is limited to one core, so that a flood of password attempts leaves the rest of the server
 running. It does not block the attacker: during a flood, people already in wait longer.
 
-Not there yet: blocking repeated password attempts and HSTS.
+Not there yet: blocking repeated password or sign-in attempts, and HSTS.
 
 ### Backups
 
@@ -918,6 +934,7 @@ accounts/
   domain/                  shared model: Account, AccountId, Username
   ports/                   shared ports: Accounts, PasswordHasher, PasswordGenerator
   createaccount/           CreateAccount, its refusal, cli/CreateAccountCommand
+  signin/                  security/ (AccountSignIns, SignedInAccount), rest/SessionController
   persistence/             JdbcAccounts
   security/                DelegatingPasswordHasher, RandomPasswords
 chessmoves/
@@ -1166,7 +1183,8 @@ The job runs these steps in order:
    requests from forks, which receive no secret.
 
 A `Deployed application` job runs `deploy/guards-test.sh` then `deploy/check.sh`: it builds the
-images, starts them from an empty database and checks that nothing opens without a password. It then
+images, starts them from an empty database and checks that nothing opens without a password and a
+sign-in. It then
 runs `deploy/backup-test.sh` and `deploy/install-test.sh`.
 
 A separate `Front-end tests and build` job uses Node.js 26 with a cache of npm

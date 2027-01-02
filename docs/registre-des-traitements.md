@@ -85,12 +85,13 @@ l'API.
 
 | Rubrique | Contenu |
 |---|---|
-| Finalité | Permettre à une personne invitée de se connecter (à venir : la connexion n'existe pas encore). |
-| Slices | *Create an account* |
+| Finalité | Permettre à une personne invitée de se connecter. |
+| Slices | *Create an account*, *Sign in and sign out* |
 | Personnes concernées | Les personnes invitées par l'administrateur. |
 | Données | Identifiant interne, nom d'utilisateur (un pseudonyme demandé, sans courriel), mot de passe haché. Le mot de passe n'est jamais conservé ni journalisé. |
 | Stockage | PostgreSQL : table `account`. Le profil `dev` ne la vide pas. La sauvegarde de la base la contient. |
-| Destinataires | Aucun écran ni API ne les expose. Qui administre le serveur peut lire toute la base. |
+| Cookies | `JSESSIONID` (session, 12 heures sans requête au plus, en mémoire du serveur) et `XSRF-TOKEN` (protection CSRF). Tous deux nécessaires, sans suivi. |
+| Destinataires | Chacun ne voit que son nom d'utilisateur. Qui administre le serveur peut lire toute la base. |
 | Base légale | À décider. |
 | Durée de conservation | À décider. Rien ne supprime un compte : à la demande, l'administrateur le supprime dans la base. |
 | Transferts hors UE | Aucun. |
@@ -103,6 +104,9 @@ l'API.
 ## Mesures de sécurité en place
 
 - Accès SQL par JDBC, sans ORM.
+- Connexion obligatoire pour toute l'API (ADR 0047) : mot de passe haché, session côté serveur,
+  cookie `HttpOnly` et `SameSite`, `Secure` derrière HTTPS, jeton CSRF. Les essais répétés ne sont
+  pas encore freinés.
 - Intégration continue avec des actions épinglées par empreinte, des permissions en lecture seule
   et sans conservation des identifiants Git.
 - Identifiants de la base réservés au conteneur de développement local (`compose.yaml`).

@@ -20,8 +20,8 @@ Seule la prochaine slice est détaillée ; les autres le seront quand on les dé
 
 Depuis le 1er janvier 2027, la mise en ligne est reportée (ADR 0046) et la priorité est que chaque
 utilisateur retrouve ses parties, et elles seules (ADR 0047), avec un bounded context
-`accounts` pour les utilisateurs et l'authentification. Un compte peut être créé ; personne ne se
-connecte encore, et les parties restent communes.
+`accounts` pour les utilisateurs et l'authentification. Un compte peut être créé et il faut se
+connecter pour accéder à l'application ; les parties restent communes.
 
 Une pull request à la fois (`AGENTS.md` §18.1). L'agent est celui de l'ADR 0039.
 
@@ -29,7 +29,7 @@ Une pull request à la fois (`AGENTS.md` §18.1). L'agent est celui de l'ADR 003
 |---|---|---|---|
 | 0 | Terminer le travail en cours (reprendre un coup à la saisie, guide de mise en ligne) et publier les ADR 0046 et 0047 | une base propre | livrée |
 | 1 | *Create an account* (`accounts.createaccount`) | un compte est créé à la main, sans mot de passe conservé | livrée |
-| 2 | *Sign in and sign out* (`accounts.signin`) | rien n'est accessible sans se connecter ; l'utilisateur est affiché | prochaine |
+| 2 | *Sign in and sign out* (`accounts.signin`) | rien n'est accessible sans se connecter ; l'utilisateur est affiché | livrée |
 | 3 | Évolution de *Keep a game*, *Replay a kept game*, *Delete a kept game*, *Add a variation to a game*, *Comment a move*, *Judge a move* : chacun ses parties | personne ne voit ni ne change les parties d'un autre | à venir |
 | 4 | Évolution de *Sign in and sign out* : session expirée pendant une saisie | on se reconnecte sans perdre ses coups | à venir |
 | 5 | *Keep a game from its PGN* | ses parties existantes entrent dans son espace | à venir |
@@ -49,6 +49,16 @@ Ni REST, ni contrat, ni écran : la slice n'en a pas besoin.
 
 Pas livré, prévu par l'ADR 0047 : le **renouvellement du mot de passe** par la même commande. D'ici
 là, un mot de passe perdu ne se remplace pas. Il est à livrer avant d'inviter un testeur.
+
+**Slice 2, *Sign in and sign out* (livrée).** Toute route de l'API demande une session, et les écrans
+ne montrent que la connexion à qui n'est pas connecté ; l'adresse demandée s'affiche après la
+connexion. La session vit en mémoire du serveur : elle finit après 12 heures sans requête (valeur
+provisoire) et à chaque redémarrage. Couches : adaptateurs de Spring Security et REST, contrat,
+écran, déploiement. Ni domaine, ni cas d'usage nouveau, ni migration, ni scénario Cucumber : le
+comportement est vérifié au niveau HTTP (`infrastructure.SignInTests`) et à l'écran.
+
+Restent : les essais répétés ne sont pas freinés ; une session perdue pendant une saisie ramène à la
+connexion et **les coups non conservés sont perdus** (slice 4).
 
 **Exemples de la slice 3.**
 
@@ -73,7 +83,7 @@ Questions ouvertes :
 - quelles fonctionnalités sont à consolider avant les bêta-testeurs ?
 - décidé pour l'instant : le nom d'utilisateur est un pseudonyme, qui refuse « @ » ; passer au
   courriel changerait la règle, pas la base ;
-- le renouvellement du mot de passe : avec la slice 2 ou à part ?
+- le renouvellement du mot de passe n'est pas dans la slice 2 : à livrer à part, proposé avant la slice 3 ;
 - décidé pour l'instant : deux comptes, celui du porteur du projet et celui d'un utilisateur, bêta-testeur.
   Celui du porteur du projet est dit « admin », sans aucun droit de plus que l'autre. Le code
   ne connaît aucun rôle (ADR 0047) : la mention n'est écrite que dans ce backlog ;

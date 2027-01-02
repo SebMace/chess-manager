@@ -13,6 +13,7 @@ Lis d'abord `AGENTS.md`, l'index des ADR (`docs/adr/README.md`), les ADR 0047 et
 ## Périmètre
 
 - `src/main/java/accounts`, `src/test/java/accounts`
+- `front-end/src/app/accounts`
 
 ## Langage
 
