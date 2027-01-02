@@ -32,6 +32,7 @@ status() { curl --silent --output /dev/null --write-out '%{http_code}' "$@"; }
 asked_by() { curl --silent --output /dev/null --write-out '%header{www-authenticate}' "$@"; }
 jar="$work/cookies"
 # Behind both: the password of the proxy, then the session of the application.
+# Read an answer in full before searching it: "grep -q" leaves a pipe early, which can make curl fail.
 signed_in() {
     curl --silent --fail --user "$user:$password" --cookie "$jar" --cookie-jar "$jar" \
         --header "X-XSRF-TOKEN: $(token_of "$jar")" "$@"
@@ -72,7 +73,7 @@ export COMPOSE_PROJECT_NAME=chess-manager-check
 grep -q "There is no account nobody" "$work/attach" || fail "the unknown account is not named"
 BEFORE_ATTACHING="$work" ./attach-games.sh Visitor >"$work/attach" 2>&1 || { cat "$work/attach" >&2; fail "games cannot be attached"; }
 grep -q '^Games: 1, without an owner before: 1, now: 0$' "$work/attach" || fail "the games are not counted"
-signed_in "$site/api/games" | grep -q 'Orpheline' || fail "the attached game is not shown to its owner"
+grep -q 'Orpheline' <<<"$(signed_in "$site/api/games")" || fail "the attached game is not shown to its owner"
 [ -n "$(find "$work" -name '*-before-attaching-*.dump' -perm 600)" ] || fail "the database is not exported first"
 in_database "DELETE FROM game" >/dev/null
 
@@ -93,13 +94,13 @@ for route in "clubs?committee=45" competitions; do
     [ "$(status --user "$user:$password" --cookie "$jar" "$site/api/$route")" = 403 ] ||
         fail "clubs or competitions are open"
 done
-signed_in --header 'Content-Type: application/json' \
-    --data '{"moves":[],"from":"e2","to":"e4","promotion":"NONE"}' "$site/api/games/moves" |
-    grep -q '"san":"e4"' || fail "a move cannot be entered"
+entered=$(signed_in --header 'Content-Type: application/json' \
+    --data '{"moves":[],"from":"e2","to":"e4","promotion":"NONE"}' "$site/api/games/moves")
+grep -q '"san":"e4"' <<<"$entered" || fail "a move cannot be entered"
 
-signed_in "$site/" | grep -q "<base href=\"$BASE_PATH/\">" || fail "the screens are not built for the path"
-signed_in "$site/games" | grep -q '<app-root>' || fail "reloading a screen loses the application"
-signed_in "$site/chessboard/pieces/standard.svg" | grep -q '<svg' || fail "the pieces are missing"
+grep -q "<base href=\"$BASE_PATH/\">" <<<"$(signed_in "$site/")" || fail "the screens are not built for the path"
+grep -q '<app-root>' <<<"$(signed_in "$site/games")" || fail "reloading a screen loses the application"
+grep -q '<svg' <<<"$(signed_in "$site/chessboard/pieces/standard.svg")" || fail "the pieces are missing"
 
 # Each new password costs close to a second of one core: a flood must not take the whole server.
 [ "$(docker inspect --format '{{.HostConfig.NanoCpus}}' "$(compose ps -q proxy)")" = 1000000000 ] ||
