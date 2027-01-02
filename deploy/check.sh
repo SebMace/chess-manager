@@ -57,6 +57,9 @@ done
 created=$(compose run --rm --no-deps -T backend --create-account=visitor) || fail "an account cannot be created"
 account=$(sed -n 's/^Password of visitor: //p' <<<"$created")
 [ -n "$account" ] || fail "the password of the new account is not shown"
+renewed=$(compose run --rm --no-deps -T backend --renew-password=visitor) || fail "a password cannot be renewed"
+account=$(sed -n 's/^Password of visitor: //p' <<<"$renewed")
+[ -n "$account" ] || fail "the new password is not shown"
 [ "$(sign_in "$site" "$jar" visitor "$account" --user "$user:$password")" = 204 ] || fail "the account cannot sign in"
 
 root=http://127.0.0.1:18080

@@ -33,4 +33,12 @@ public class JdbcAccounts implements Accounts {
                 .param("passwordHash", account.passwordHash())
                 .update();
     }
+
+    @Override
+    public void replacePassword(Account account) {
+        jdbc.sql("UPDATE account SET password_hash = :passwordHash WHERE id = :id")
+                .param("id", account.id().value())
+                .param("passwordHash", account.passwordHash())
+                .update();
+    }
 }

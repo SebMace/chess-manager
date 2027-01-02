@@ -44,6 +44,19 @@ class JdbcAccountsTests {
     }
 
     @Test
+    void replaces_the_password_of_one_account_only() {
+        Account renewed = new Account(AccountId.random(), new Username("renee"), "{noop}lost");
+        Account other = new Account(AccountId.random(), new Username("other"), "{noop}kept");
+        accounts.add(renewed);
+        accounts.add(other);
+
+        accounts.replacePassword(renewed.withPasswordHash("{noop}new"));
+
+        assertEquals("{noop}new", accounts.withUsername(new Username("renee")).orElseThrow().passwordHash());
+        assertEquals(Optional.of(other), accounts.withUsername(new Username("other")));
+    }
+
+    @Test
     void the_database_refuses_a_second_account_under_the_same_username() {
         accounts.add(new Account(AccountId.random(), new Username("alice"), "{noop}first"));
 

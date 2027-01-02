@@ -9,4 +9,7 @@ public interface Accounts {
     Optional<Account> withUsername(Username username);
 
     void add(Account account);
+
+    /** Keeps the password hash of an account that exists. */
+    void replacePassword(Account account);
 }

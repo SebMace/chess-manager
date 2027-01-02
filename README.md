@@ -97,7 +97,7 @@ The architecture decisions, why they were taken and what was rejected, are recor
 | Club Management | `clubmanagement` | implemented; six use cases have neither REST nor wiring yet | ADR 0002, 0014 |
 | Competition | `competition` | partly implemented | ADR 0027 |
 | ChessMoves | `chessmoves` | implemented | ADR 0029, 0032 |
-| Accounts | `accounts` | started: accounts are created, people sign in and out | ADR 0047 |
+| Accounts | `accounts` | started: accounts are created, passwords renewed, people sign in and out | ADR 0047 |
 | Craft Calendar | none | decided, not created | ADR 0016 |
 
 Chess Decision and authorization are ideas, not bounded contexts: no code and no accepted decision
@@ -201,8 +201,20 @@ cd ~/chess-manager && sudo docker compose -f deploy/compose.yaml run --rm --no-d
 ```
 
 The command starts no web server and leaves the demonstration data of the `dev` profile alone. It
-exits with status 1 if the username is taken or not valid. A lost password cannot be renewed yet
-(see `docs/slices.md`).
+exits with status 1 if the username is taken or not valid.
+
+*Renew a password* is the same kind of command, for a lost password: it draws a new one, shows it
+once and replaces the hash. The account stays the same. It exits with status 1 if there is no such
+account.
+
+```sh
+mvn spring-boot:run -Dspring-boot.run.arguments=--renew-password=alice
+cd ~/chess-manager && sudo docker compose -f deploy/compose.yaml run --rm --no-deps backend --renew-password=alice
+```
+
+A session already open stays open: to close it at once, for instance when someone else knows the old
+password, restart the back-end (`sudo docker compose -f deploy/compose.yaml restart backend`), which
+signs everyone out.
 
 *Sign in and sign out* protects everything: every route of the API asks for a session, and the
 screens show only the sign-in form to a person who is not signed in.
@@ -934,6 +946,7 @@ accounts/
   domain/                  shared model: Account, AccountId, Username
   ports/                   shared ports: Accounts, PasswordHasher, PasswordGenerator
   createaccount/           CreateAccount, its refusal, cli/CreateAccountCommand
+  renewpassword/           RenewPassword, its refusal, cli/RenewPasswordCommand
   signin/                  security/ (AccountSignIns, SignedInAccount), rest/SessionController
   persistence/             JdbcAccounts
   security/                DelegatingPasswordHasher, RandomPasswords
