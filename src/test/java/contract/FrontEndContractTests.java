@@ -20,6 +20,7 @@ import chessmoves.domain.GameResult;
 import chessmoves.domain.Move;
 import chessmoves.domain.MoveJudgement;
 import chessmoves.domain.Players;
+import chessmoves.domain.VariationStep;
 import chessmoves.judgemove.JudgeMove;
 import chessmoves.keepgame.KeepGame;
 import chessmoves.keepgame.KeptGame;
@@ -193,6 +194,15 @@ class FrontEndContractTests {
     Map<String, Object> aLineIsProposedInsteadOfTheFirstMoveOfAKeptGame() {
         Map<String, Object> kept = aGameOfAliceBernardAgainstHugoDuboisIsKept();
         addVariation.propose(alice(), new GameId(UUID.fromString((String) kept.get("gameId"))), 1, List.of(new Move("d4")));
+        return kept;
+    }
+
+    @State("the move proposed instead of the first move of a kept game is judged good and commented")
+    Map<String, Object> theMoveProposedInsteadOfTheFirstMoveOfAKeptGameIsJudgedGoodAndCommented() {
+        Map<String, Object> kept = aLineIsProposedInsteadOfTheFirstMoveOfAKeptGame();
+        GameId id = new GameId(UUID.fromString((String) kept.get("gameId")));
+        judgeMove.judgeInVariation(alice(), id, new VariationStep(1, 1), MoveJudgement.GOOD);
+        commentMove.commentInVariation(alice(), id, new VariationStep(1, 1), "Autre centre.");
         return kept;
     }
 

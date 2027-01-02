@@ -14,10 +14,10 @@ import { playersAround } from '../notation/players';
 import { pgnFile, pgnFileNameOf, tagOf } from '../notation/pgn-file';
 import { DownloadHelp } from '../download-help/download-help';
 import { GameNavigation } from '../navigation/game-navigation';
-import { MoveList, VariationStep } from '../move-list/move-list';
+import { MoveList } from '../move-list/move-list';
 import { CommentNotice, MoveAnnotation } from '../move-annotation/move-annotation';
 import { JUDGEMENTS } from '../notation/judgements';
-import { GameResult, Games, MoveJudgement, PlayedMove, Replay, Variation } from '../ports/games';
+import { GameResult, Games, MoveJudgement, PlayedMove, Replay, Variation, VariationMove, VariationStep } from '../ports/games';
 
 const FINAL_SCORES: Record<GameResult, string | undefined> = {
   WHITE_WINS: '1-0 · Victoire des blancs',
@@ -31,16 +31,27 @@ type Outcome = Replay | { kind: 'none' } | { kind: 'empty' } | { kind: 'failed' 
 /** Why the move proposed on the board is not kept. */
 type Refusal = 'none' | 'still-entered' | 'same-as-played' | 'not-kept';
 
+/** A move the player can annotate: one of the game, by its half-move, or one of a proposed line. */
+type AnnotatedMove = number | VariationStep;
+
+const keyOf = (move: AnnotatedMove) => (typeof move === 'number' ? `${move}` : `${move.insteadOf}.${move.step}`);
+
+/** How the list of moves shows a judgement. */
+const markOf = (given: MoveJudgement | undefined) => {
+  const judged = JUDGEMENTS.find(({ judgement }) => judgement === given);
+  return { mark: judged?.sign, meaning: judged?.name.toLowerCase() };
+};
+
 /** A proposed line as a score sheet writes it: black's answer follows without repeating the number. */
-const writtenLine = (from: string, line: PlayedMove[]) =>
+const writtenLine = (from: string, line: VariationMove[]) =>
   line.map((move, index) => {
     const written = numbered(index ? line[index - 1].position : from, inFrench(move.san));
     const [number, san] = written.split(' ');
-    return { number: index && number.endsWith('...') ? '' : number, san, written };
+    return { number: index && number.endsWith('...') ? '' : number, san, written, ...markOf(move.judgement) };
   });
 
 /** The map with this value for the key, or without the key when there is no value. */
-function withEntry<V>(map: ReadonlyMap<number, V>, key: number, value: V | undefined): ReadonlyMap<number, V> {
+function withEntry<K, V>(map: ReadonlyMap<K, V>, key: K, value: V | undefined): ReadonlyMap<K, V> {
   const updated = new Map(map);
   if (value === undefined) updated.delete(key);
   else updated.set(key, value);
@@ -90,7 +101,7 @@ function withEntry<V>(map: ReadonlyMap<number, V>, key: number, value: V | undef
             <p aria-live="polite">{{ caption() }}</p>
             @if (keptId) {
               <app-move-annotation [move]="annotatable()" [judgeable]="judgementsRead()" [commentable]="commentsRead()"
-                [judgement]="judgements().get(played())" [comment]="shownComment()"
+                [judgement]="shownJudgement()" [comment]="shownComment()"
                 [judgementNotice]="judgementNotice()" [commentNotice]="commentNotice()"
                 (judged)="judge($event)" (commented)="comment($event)" />
             }
@@ -220,13 +231,25 @@ export class ReplayGame {
   /** The comments kept, by half-move. */
   private readonly comments = signal<ReadonlyMap<number, string>>(new Map());
   /** The comments typed and not kept yet: they stay on screen. */
-  private readonly unsaved = signal<ReadonlyMap<number, string>>(new Map());
+  private readonly unsaved = signal<ReadonlyMap<string, string>>(new Map());
   protected readonly commentsRead = signal(false);
   protected readonly unreadComments = signal(false);
   protected readonly commentNotice = signal<CommentNotice | undefined>(undefined);
-  protected readonly shownComment = computed(
-    () => this.unsaved().get(this.played()) ?? this.comments().get(this.played()) ?? '');
-  /** Each annotation rewrites the kept game: they are kept one after the other, in the order given. */
+  /** The move on the board, whether the game or a proposed line holds it. */
+  private readonly shownMove = computed<AnnotatedMove>(() => {
+    const branch = this.branch();
+    return branch?.step ? branch : this.played();
+  });
+  protected readonly shownJudgement = computed(() => {
+    const move = this.shownMove();
+    return typeof move === 'number' ? this.judgements().get(move) : this.moveAt(move)?.judgement;
+  });
+  protected readonly shownComment = computed(() => {
+    const move = this.shownMove();
+    return this.unsaved().get(keyOf(move))
+      ?? (typeof move === 'number' ? this.comments().get(move) : this.moveAt(move)?.comment) ?? '';
+  });
+  /** Each annotation or line rewrites the kept game: they are kept one after the other, in the order given. */
   private readonly annotations = new Subject<Observable<() => void>>();
   protected readonly entry = new BoardEntry(
     this.games,
@@ -283,25 +306,23 @@ export class ReplayGame {
     this.branch() ? this.played() + this.line().length : this.moves().length,
   );
 
-  /** The move of the game on the board that can be annotated: one of a finished game that is kept. */
-  protected readonly annotatable = computed(() =>
-    this.over() && !this.branch() && this.played() > 0
-      ? this.moves()[this.played() - 1].written
-      : undefined,
-  );
+  /** The move on the board when it can be annotated: one of a finished game that is kept, or of a line proposed on it. */
+  protected readonly annotatable = computed(() => {
+    const move = this.shownMove();
+    const beforeItsLine = typeof move === 'number' && this.branch();
+    return this.over() && move !== 0 && !beforeItsLine ? this.writtenOf(move) : undefined;
+  });
 
   protected readonly moves = computed(() =>
     (this.game()?.moves ?? []).map((move, index) => {
       const before = this.positions()[index];
       const written = numbered(before, inFrench(move.san));
       const line = this.lineAt(index + 1);
-      const judged = JUDGEMENTS.find(({ judgement }) => judgement === this.judgements().get(index + 1));
       return {
         number: written.split(' ')[0],
         san: inFrench(move.san),
         written,
-        mark: judged?.sign,
-        meaning: judged?.name.toLowerCase(),
+        ...markOf(this.judgements().get(index + 1)),
         variation: line.length ? writtenLine(before, line) : undefined,
       };
     }),
@@ -412,31 +433,39 @@ export class ReplayGame {
   }
 
   protected judge(judgement: MoveJudgement | undefined): void {
-    const move = this.played();
+    const move = this.shownMove();
     this.judgementNotice.set('none');
-    this.annotations.next(defer(() => this.games.judge(this.keptId!, move, judgement)).pipe(
+    this.annotations.next(defer(() => typeof move === 'number'
+      ? this.games.judge(this.keptId!, move, judgement)
+      : this.games.judgeInVariation(this.keptId!, move, judgement)).pipe(
       map(({ pgn }) => () => {
         this.judgementNotice.set('saved');
         this.keptPgn.set(pgn);
-        this.judgements.update((judgements) => withEntry(judgements, move, judgement));
+        if (typeof move === 'number') this.judgements.update((judgements) => withEntry(judgements, move, judgement));
+        else this.annotateLine(move, { judgement });
       }),
       catchError(() => of(() => this.judgementNotice.set('failed'))),
     ));
   }
 
   protected comment(written: string): void {
-    const move = this.played();
-    const named = this.moves()[move - 1].written;
+    const move = this.shownMove();
+    const key = keyOf(move);
+    const named = this.writtenOf(move);
     const notice = (kind: CommentNotice['kind']) => this.commentNotice.set({ kind, move: named });
     this.commentNotice.set(undefined);
-    this.unsaved.update((unsaved) => withEntry(unsaved, move, written));
-    this.annotations.next(defer(() => this.games.comment(this.keptId!, move, written)).pipe(
+    this.unsaved.update((unsaved) => withEntry(unsaved, key, written));
+    this.annotations.next(defer(() => typeof move === 'number'
+      ? this.games.comment(this.keptId!, move, written)
+      : this.games.commentInVariation(this.keptId!, move, written)).pipe(
       map((commenting) => () => {
         if (commenting.kind !== 'kept') return notice(commenting.kind);
         notice('saved');
         this.keptPgn.set(commenting.pgn);
-        this.comments.update((comments) => withEntry(comments, move, written.trim() || undefined));
-        this.unsaved.update((unsaved) => (unsaved.get(move) === written ? withEntry(unsaved, move, undefined) : unsaved));
+        const comment = written.trim() || undefined;
+        if (typeof move === 'number') this.comments.update((comments) => withEntry(comments, move, comment));
+        else this.annotateLine(move, { comment });
+        this.unsaved.update((unsaved) => (unsaved.get(key) === written ? withEntry(unsaved, key, undefined) : unsaved));
       }),
       catchError(() => of(() => notice('failed'))),
     ));
@@ -468,8 +497,41 @@ export class ReplayGame {
     destroyed.onDestroy(() => this.annotations.complete());
   }
 
-  private lineAt(insteadOf: number | undefined): PlayedMove[] {
+  private lineAt(insteadOf: number | undefined): VariationMove[] {
     return this.variations().find((variation) => variation.insteadOf === insteadOf)?.moves ?? [];
+  }
+
+  private moveAt({ insteadOf, step }: VariationStep): VariationMove | undefined {
+    return this.lineAt(insteadOf)[step - 1];
+  }
+
+  private writtenOf(move: AnnotatedMove): string {
+    if (typeof move === 'number') return this.moves()[move - 1].written;
+    const line = writtenLine(this.positions()[move.insteadOf - 1], this.lineAt(move.insteadOf));
+    return `${line[move.step - 1].written} (variante)`;
+  }
+
+  private annotateLine({ insteadOf, step }: VariationStep, said: Partial<VariationMove>): void {
+    this.setLine(insteadOf, this.lineAt(insteadOf).map((move, index) => (index === step - 1 ? { ...move, ...said } : move)));
+  }
+
+  private setLine(insteadOf: number, moves: VariationMove[]): void {
+    this.variations.update((variations) => [
+      ...variations.filter((variation) => variation.insteadOf !== insteadOf),
+      ...(moves.length ? [{ insteadOf, moves }] : []),
+    ]);
+  }
+
+  /** The line as the game now holds it: the moves that did not change keep what is said about them. */
+  private changeLine(insteadOf: number, line: PlayedMove[]): void {
+    const before = this.lineAt(insteadOf);
+    const changed = line.findIndex((move, index) => move.position !== before[index]?.position);
+    const unchanged = changed < 0 ? line.length : changed;
+    this.setLine(insteadOf, [...before.slice(0, unchanged), ...line.slice(unchanged)]);
+    this.unsaved.update((unsaved) => new Map([...unsaved].filter(([key]) => {
+      const [replaced, step] = key.split('.').map(Number);
+      return step === undefined || replaced !== insteadOf || step <= unchanged;
+    })));
   }
 
   private lineSoFar(): string[] {
@@ -482,26 +544,23 @@ export class ReplayGame {
     const insteadOf = this.branch()!.insteadOf;
     this.saving.set(true);
     this.refusal.set('none');
-    this.games.propose(this.keptId!, insteadOf, line.map((move) => move.san)).subscribe({
-      next: (proposal) => {
+    this.annotations.next(defer(() => this.games.propose(this.keptId!, insteadOf, line.map((move) => move.san))).pipe(
+      map((proposal) => () => {
         this.saving.set(false);
         if (proposal.kind !== 'kept') return this.refuse(proposal.kind);
         this.keptPgn.set(proposal.pgn);
-        this.variations.update((variations) => [
-          ...variations.filter((variation) => variation.insteadOf !== insteadOf),
-          ...(line.length ? [{ insteadOf, moves: line }] : []),
-        ]);
+        this.changeLine(insteadOf, line);
         // The player may have left the line while it was being saved.
         const branch = this.branch();
         if (branch?.insteadOf === insteadOf) {
           this.branch.set({ insteadOf, step: this.proposing() ? line.length : Math.min(branch.step, line.length) });
         }
-      },
-      error: () => {
+      }),
+      catchError(() => of(() => {
         this.saving.set(false);
         this.refuse('not-kept');
-      },
-    });
+      })),
+    ));
   }
 
   /** The piece goes back where the game holds it. */

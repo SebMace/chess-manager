@@ -590,12 +590,30 @@ describe('ReplayGame', () => {
     expect(current()).toBe('Cf6?');
   });
 
-  it('asks for a judgement on a move of the game only', async () => {
-    await consultKept({ variationsOf: () => of(D5) });
+  it('asks for no judgement on the starting position', async () => {
+    await consultKept();
 
     expect(judgementField()).toBeNull();
+  });
+
+  it('lets the player judge a move of a variation', async () => {
+    const judged: unknown[] = [];
+    await consultKept({
+      variationsOf: () => of(D5),
+      judgeInVariation: (id, move, judgement) => (judged.push([id, move, judgement]), of({ pgn: '1. Nf3 Nf6 (1... d5 $5) *' })),
+    });
+
     await press('d5');
-    expect(judgementField()).toBeNull();
+    expect(page.textContent).toContain('Votre avis sur 1... d5 (variante)');
+    await judge('INTERESTING');
+
+    expect(judged).toEqual([['GAME-1', { insteadOf: 2, step: 1 }, 'INTERESTING']]);
+    expect(current()).toBe('d5!?');
+    expect(button('d5!?, coup intéressant')).toBeDefined();
+    expect(button('Cf6')).toBeDefined();
+    expect(judgementField()!.value).toBe('INTERESTING');
+    expect(status()).toBe('Jugement enregistré.');
+    expect(page.querySelector<HTMLTextAreaElement>('#pgn')!.value).toBe('1. Nf3 Nf6 (1... d5 $5) *');
   });
 
   it.each<[string, Partial<Games>, 'WHITE_WINS' | 'UNKNOWN']>([
@@ -704,6 +722,126 @@ describe('ReplayGame', () => {
     first.complete();
 
     expect(asked).toEqual(['comment', 'judge']);
+  });
+
+  const ANNOTATED: ProposedVariations = {
+    pgn: '1. Nf3 Nf6 (1... d5 $1 {Le centre.}) *',
+    variations: [{ insteadOf: 2, moves: [{ san: 'd5', position: AFTER_D5, judgement: 'GOOD', comment: 'Le centre.' }] }],
+  };
+
+  it('shows what was said before about a move of a variation, and not on the move of the game', async () => {
+    await consultKept({ variationsOf: () => of(ANNOTATED) });
+
+    await press('d5!, bon coup');
+    expect(judgementField()!.value).toBe('GOOD');
+    expect(commentField()!.value).toBe('Le centre.');
+    await press('Cf6');
+
+    expect(judgementField()!.value).toBe('');
+    expect(commentField()!.value).toBe('');
+  });
+
+  it('keeps the comment of a move of a variation', async () => {
+    const commented: unknown[] = [];
+    await consultKept({
+      variationsOf: () => of(D5),
+      commentInVariation: (id, move, written) => (commented.push([id, move, written]), keptAs('1. Nf3 Nf6 (1... d5 {Bien.}) *')),
+    });
+    await press('d5');
+
+    await comment(' Bien. ');
+
+    expect(commented).toEqual([['GAME-1', { insteadOf: 2, step: 1 }, ' Bien. ']]);
+    expect(commentField()!.value).toBe('Bien.');
+    expect(commentStatus()).toBe('Commentaire enregistré.');
+    await press('Cf3');
+    expect(commentField()!.value).toBe('');
+  });
+
+  it('keeps on screen a comment that is not kept on a move of a variation, and names its move', async () => {
+    await consultKept({ variationsOf: () => of(D5), commentInVariation: () => throwError(() => new Error('down')) });
+    await press('d5');
+
+    await comment('Bien.');
+
+    expect(alerts()).toEqual(['Le commentaire de 1... d5 (variante) n\'a pas été enregistré. Réessayez.']);
+    await press('Cf3');
+    expect(commentField()!.value).toBe('');
+    await press('d5');
+    expect(commentField()!.value).toBe('Bien.');
+  });
+
+  const enteringC4 = () => of({
+    kind: 'entered' as const,
+    game: {
+      startingPosition: START,
+      moves: [{ san: 'Nf3', position: AFTER_NF3 }, { san: 'd5', position: AFTER_D5 }, { san: 'c4', position: AFTER_C4 }],
+    },
+  });
+
+  it('keeps what was said about a variation that goes on', async () => {
+    await consultKept({ variationsOf: () => of(ANNOTATED), enter: enteringC4, propose: () => keptAs('*') });
+    await doubleClick('d5!, bon coup');
+
+    board()!.moved.emit({ from: 'c2', to: 'c4' });
+    await fixture.whenStable();
+
+    expect(proposedLine()).toBe('(1...d5!2.c4)');
+    expect(judgementField()!.value).toBe('');
+    await press('d5!, bon coup');
+    expect(commentField()!.value).toBe('Le centre.');
+  });
+
+  it('forgets what was said about a move taken back from a variation', async () => {
+    await consultKept({ variationsOf: () => of(ANNOTATED), enter: enteringD5, propose: () => keptAs('*') });
+    await doubleClick('d5!, bon coup');
+    await press('Annuler le dernier coup');
+
+    board()!.moved.emit({ from: 'd7', to: 'd5' });
+    await fixture.whenStable();
+
+    expect(proposedLine()).toBe('(1...d5)');
+    expect(commentField()!.value).toBe('');
+  });
+
+  it('forgets a comment that was not kept once its move is taken back from a variation', async () => {
+    await consultKept({
+      variationsOf: () => of(D5), enter: enteringD5, propose: () => keptAs('*'),
+      commentInVariation: () => throwError(() => new Error('down')),
+    });
+    await doubleClick('d5');
+    await comment('Bien.');
+    await press('Annuler le dernier coup');
+
+    board()!.moved.emit({ from: 'd7', to: 'd5' });
+    await fixture.whenStable();
+
+    expect(commentField()!.value).toBe('');
+  });
+
+  // Each one writes the whole game over: sent together, one of them would be lost.
+  it('keeps a comment before the next move of the variation', async () => {
+    const first = new Subject<{ kind: 'kept'; pgn: string }>();
+    const asked: string[] = [];
+    await consultKept({
+      variationsOf: () => of(D5), enter: enteringC4,
+      commentInVariation: () => (asked.push('comment'), first),
+      propose: () => (asked.push('propose'), keptAs('*')),
+    });
+    await doubleClick('d5');
+    await comment('Bien.');
+    board()!.moved.emit({ from: 'c2', to: 'c4' });
+    await fixture.whenStable();
+    expect(asked).toEqual(['comment']);
+
+    first.next({ kind: 'kept', pgn: '*' });
+    first.complete();
+    await fixture.whenStable();
+
+    expect(asked).toEqual(['comment', 'propose']);
+    expect(proposedLine()).toBe('(1...d52.c4)');
+    await press('d5');
+    expect(commentField()!.value).toBe('Bien.');
   });
 
   it('asks for no comment on a game still being entered', async () => {

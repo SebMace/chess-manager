@@ -11,6 +11,7 @@ import chessmoves.domain.Move;
 import chessmoves.domain.MoveJudgement;
 import chessmoves.domain.Players;
 import chessmoves.domain.UnwritableComment;
+import chessmoves.domain.VariationStep;
 import chessmoves.judgemove.JudgeMove;
 import chessmoves.keepgame.KeepGame;
 import chessmoves.ports.InMemoryKeptGames;
@@ -125,6 +126,30 @@ class CommentMoveTests {
     void should_answer_nothing_when_no_game_has_this_identifier() {
         assertEquals(Optional.empty(), commentMove.comment(PLAYER, GameId.random(), 1, "Bien."));
         assertEquals(List.of(), keptGames.keptBy(PLAYER));
+    }
+
+    @Test
+    void should_comment_a_move_of_a_variation_and_withdraw_the_comment() {
+        GameId id = kept("e4", "e5");
+        keptGames.rewrite(PLAYER, id, keptGames.keptBy(PLAYER).getFirst().pgn().replace("1. e4 e5", "1. e4 (1. d4 $1 d5) 1... e5"));
+
+        commentMove.commentInVariation(PLAYER, id, new VariationStep(1, 1), "Autre centre (fermé) : $4.");
+        assertEquals("1. e4 (1. d4 $1 {Autre centre (fermé) : $4.} 1... d5) 1... e5 1-0", movetext());
+        assertEquals(Map.of(), commentMove.commentsOf(PLAYER, id).orElseThrow());
+
+        commentMove.withdrawInVariation(PLAYER, id, new VariationStep(1, 1));
+        assertEquals("1. e4 (1. d4 $1 d5) 1... e5 1-0", movetext());
+    }
+
+    @Test
+    void should_refuse_a_comment_on_a_variation_holding_the_brace_that_closes_it() {
+        GameId id = kept("e4");
+        keptGames.rewrite(PLAYER, id, keptGames.keptBy(PLAYER).getFirst().pgn().replace("1. e4", "1. e4 (1. d4)"));
+        String before = keptGames.keptBy(PLAYER).getFirst().pgn();
+
+        assertThrows(UnwritableComment.class,
+                () -> commentMove.commentInVariation(PLAYER, id, new VariationStep(1, 1), "Bien } 2. d4"));
+        assertEquals(before, keptGames.keptBy(PLAYER).getFirst().pgn());
     }
 
     private String movetext() {

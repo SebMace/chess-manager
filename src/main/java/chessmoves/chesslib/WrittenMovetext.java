@@ -1,5 +1,6 @@
 package chessmoves.chesslib;
 
+import chessmoves.domain.Annotations;
 import chessmoves.domain.Move;
 import chessmoves.domain.MoveJudgement;
 import chessmoves.ports.RecordedVariation;
@@ -30,6 +31,8 @@ record WrittenMovetext(List<RecordedVariation> variations, Map<Integer, MoveJudg
         Map<Integer, MoveJudgement> judgements = new HashMap<>();
         Map<Integer, String> comments = new HashMap<>();
         List<Move> line = new ArrayList<>();
+        Map<Integer, MoveJudgement> lineJudgements = new HashMap<>();
+        Map<Integer, String> lineComments = new HashMap<>();
         int halfMoves = 0;
         int depth = 0;
         Matcher token = TOKEN.matcher(RestOfLineComments.removedFrom(pgn));
@@ -37,18 +40,23 @@ record WrittenMovetext(List<RecordedVariation> variations, Map<Integer, MoveJudg
             String word = token.group();
             if (token.group("comment") != null) {
                 if (depth == 0) comments.put(halfMoves, token.group("comment"));
+                else if (depth == 1 && !line.isEmpty()) lineComments.put(line.size(), token.group("comment"));
             } else if (token.group("tag") != null) {
                 continue;
             } else if (word.equals("(")) {
                 depth++;
             } else if (word.equals(")")) {
                 if (--depth == 0) {
-                    variations.add(new RecordedVariation(halfMoves, List.copyOf(line)));
+                    variations.add(new RecordedVariation(halfMoves, List.copyOf(line),
+                            new Annotations(lineJudgements, lineComments)));
                     line.clear();
+                    lineJudgements.clear();
+                    lineComments.clear();
                 }
             } else if (SIGN.matcher(word).matches()) {
-                int judged = halfMoves;
-                if (depth == 0) MoveJudgement.writtenAs(word).ifPresent(judgement -> judgements.put(judged, judgement));
+                int judged = depth == 0 ? halfMoves : line.size();
+                Map<Integer, MoveJudgement> told = depth == 0 ? judgements : lineJudgements;
+                if (depth <= 1) MoveJudgement.writtenAs(word).ifPresent(judgement -> told.put(judged, judgement));
             } else if (!MOVE_NUMBER.matcher(word).matches()) {
                 // The result closes the game after its last line: counting it changes no place.
                 if (depth == 0) halfMoves++;

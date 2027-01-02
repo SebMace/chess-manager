@@ -253,6 +253,53 @@ describe('HttpGames', () => {
           .rejects.toMatchObject({ status: 404 });
       }));
 
+  it('gives what is said about the moves of the lines proposed', () => {
+    const move = { san: 'd4', position: AFTER_D4, judgement: 'GOOD', comment: 'Autre centre.' } as const;
+    return frontEndContract
+      .addInteraction()
+      .given('the move proposed instead of the first move of a kept game is judged good and commented')
+      .uponReceiving('a request for the annotated lines proposed on a kept game')
+      .withRequest('GET', MatchersV3.fromProviderState('/api/games/${gameId}/variations', `/api/games/${GAME_ID}/variations`))
+      .willRespondWith(200, (response) =>
+        response.jsonBody({ pgn: MatchersV3.string('1. e4 (1. d4 $1 {Autre centre.}) 1-0'), variations: [{ insteadOf: 1, moves: [move] }] }))
+      .executeTest(async (mockServer) => {
+        const { variations } = await firstValueFrom(adapterAgainst(HttpGames, mockServer.url).variationsOf(GAME_ID));
+        expect(variations).toEqual([{ insteadOf: 1, moves: [move] }]);
+      });
+  });
+
+  /** Annotates the first move of the line proposed instead of the first move of a kept game. */
+  const annotatingAVariation = (description: string, annotation: 'judgement' | 'comment', method: 'PUT' | 'DELETE', body?: object) => {
+    const route = `/variations/1/moves/1/${annotation}`;
+    return frontEndContract
+      .addInteraction()
+      .given('a line is proposed instead of the first move of a kept game')
+      .uponReceiving(description)
+      .withRequest(method, MatchersV3.fromProviderState('/api/games/${gameId}' + route, `/api/games/${GAME_ID}${route}`),
+        (request) => (body ? request.jsonBody(body) : request))
+      .willRespondWith(200, (response) => response.jsonBody({ pgn: MatchersV3.string('1. e4 (1. d4) 1-0') }));
+  };
+
+  it.each<[string, 'PUT' | 'DELETE', 'GOOD' | undefined]>([
+    ['the judgement of a move of a variation', 'PUT', 'GOOD'],
+    ['the withdrawal of the judgement of a move of a variation', 'DELETE', undefined],
+  ])('sends %s', (description, method, judgement) =>
+    annotatingAVariation(description, 'judgement', method, judgement && { judgement })
+      .executeTest(async (mockServer) => {
+        await expect(firstValueFrom(adapterAgainst(HttpGames, mockServer.url)
+          .judgeInVariation(GAME_ID, { insteadOf: 1, step: 1 }, judgement))).resolves.toEqual({ pgn: '1. e4 (1. d4) 1-0' });
+      }));
+
+  it.each<[string, 'PUT' | 'DELETE', string]>([
+    ['the comment of a move of a variation', 'PUT', 'Autre centre.'],
+    ['the withdrawal of the comment of a move of a variation', 'DELETE', ' '],
+  ])('sends %s', (description, method, comment) =>
+    annotatingAVariation(description, 'comment', method, comment.trim() ? { comment } : undefined)
+      .executeTest(async (mockServer) => {
+        await expect(firstValueFrom(adapterAgainst(HttpGames, mockServer.url)
+          .commentInVariation(GAME_ID, { insteadOf: 1, step: 1 }, comment))).resolves.toEqual({ kind: 'kept', pgn: '1. e4 (1. d4) 1-0' });
+      }));
+
   const proposing = (description: string, moves: string[]) =>
     frontEndContract
       .addInteraction()

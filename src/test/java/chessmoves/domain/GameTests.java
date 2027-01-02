@@ -137,6 +137,86 @@ class GameTests {
         assertEquals("1. Nf3 Nf6 *", movetextOf(game));
     }
 
+    @Test
+    void should_write_the_judgement_of_a_move_of_a_variation_inside_its_parentheses() {
+        Game game = gameOf("Nf3", "Nf6");
+        game.propose(moves("e4", "e5"), 1, PASSING_THE_TURN);
+
+        game.judgeInVariation(new VariationStep(1, 2), MoveJudgement.GOOD);
+
+        assertEquals("1. Nf3 (1. e4 e5 $1) 1... Nf6 *", movetextOf(game));
+    }
+
+    @Test
+    void should_number_the_answer_to_a_commented_move_of_a_variation() {
+        Game game = gameOf("Nf3", "Nf6");
+        game.propose(moves("e4", "e5"), 1, PASSING_THE_TURN);
+
+        game.commentInVariation(new VariationStep(1, 1), "Prend le centre.");
+
+        assertEquals("1. Nf3 (1. e4 {Prend le centre.} 1... e5) 1... Nf6 *", movetextOf(game));
+    }
+
+    @Test
+    void should_withdraw_the_annotations_of_a_move_of_a_variation() {
+        Game game = annotatedVariation();
+
+        game.withdrawJudgementInVariation(new VariationStep(1, 1));
+        game.commentInVariation(new VariationStep(1, 2), " ");
+
+        assertEquals("1. Nf3 (1. e4 {Centre.} 1... e5 $2) 1... Nf6 *", movetextOf(game));
+    }
+
+    @Test
+    void should_refuse_to_annotate_a_move_that_no_variation_holds() {
+        Game game = gameOf("Nf3", "Nf6");
+        game.propose(moves("e4"), 1, PASSING_THE_TURN);
+
+        for (VariationStep absent : List.of(new VariationStep(1, 0), new VariationStep(1, 2), new VariationStep(2, 1))) {
+            assertThrows(IllegalArgumentException.class, () -> game.judgeInVariation(absent, MoveJudgement.GOOD));
+            assertThrows(IllegalArgumentException.class, () -> game.withdrawJudgementInVariation(absent));
+            assertThrows(IllegalArgumentException.class, () -> game.commentInVariation(absent, "Bien."));
+        }
+    }
+
+    @Test
+    void should_keep_the_annotations_of_a_variation_that_goes_on() {
+        Game game = annotatedVariation();
+
+        game.propose(moves("e4", "e5", "d4"), 1, PASSING_THE_TURN);
+
+        assertEquals("1. Nf3 (1. e4 $1 {Centre.} 1... e5 $2 {Copie.} 2. d4) 1... Nf6 *", movetextOf(game));
+    }
+
+    @Test
+    void should_drop_only_the_annotations_of_the_move_taken_back_from_a_variation() {
+        Game game = annotatedVariation();
+
+        game.propose(moves("e4"), 1, PASSING_THE_TURN);
+        game.propose(moves("e4", "e5"), 1, PASSING_THE_TURN);
+
+        assertEquals("1. Nf3 (1. e4 $1 {Centre.} 1... e5) 1... Nf6 *", movetextOf(game));
+    }
+
+    @Test
+    void should_drop_the_annotations_of_a_variation_from_the_first_move_that_changes() {
+        Game game = annotatedVariation();
+
+        game.propose(moves("d4", "e5"), 1, PASSING_THE_TURN);
+
+        assertEquals("1. Nf3 (1. d4 e5) 1... Nf6 *", movetextOf(game));
+    }
+
+    private static Game annotatedVariation() {
+        Game game = gameOf("Nf3", "Nf6");
+        game.propose(moves("e4", "e5"), 1, PASSING_THE_TURN);
+        game.judgeInVariation(new VariationStep(1, 1), MoveJudgement.GOOD);
+        game.commentInVariation(new VariationStep(1, 1), "Centre.");
+        game.judgeInVariation(new VariationStep(1, 2), MoveJudgement.BAD);
+        game.commentInVariation(new VariationStep(1, 2), "Copie.");
+        return game;
+    }
+
     /** Rules that only pass the turn: enough to see how a line is numbered. */
     private static final ChessRules PASSING_THE_TURN = leadingTo((position, move) -> {
         String[] fields = position.fen().split(" ");

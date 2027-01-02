@@ -5,6 +5,7 @@ import java.security.Principal;
 import chessmoves.commentmove.CommentMove;
 import chessmoves.domain.GameId;
 import chessmoves.domain.GameStillInProgress;
+import chessmoves.domain.VariationStep;
 import chessmoves.domain.UnwritableComment;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -43,6 +44,20 @@ public class CommentMoveController {
     @DeleteMapping("/games/{id}/moves/{move}/comment")
     public ResponseEntity<KeptCommentResponse> withdraw(@PathVariable UUID id, @PathVariable int move, Principal player) {
         return ResponseEntity.of(commentMove.withdraw(OwnerId.of(player.getName()), new GameId(id), move).map(KeptCommentResponse::new));
+    }
+
+    @PutMapping("/games/{id}/variations/{insteadOf}/moves/{step}/comment")
+    public ResponseEntity<KeptCommentResponse> commentInVariation(@PathVariable UUID id, @PathVariable int insteadOf,
+            @PathVariable int step, @RequestBody CommentRequest request, Principal player) {
+        return ResponseEntity.of(commentMove.commentInVariation(OwnerId.of(player.getName()), new GameId(id),
+                new VariationStep(insteadOf, step), request.comment()).map(KeptCommentResponse::new));
+    }
+
+    @DeleteMapping("/games/{id}/variations/{insteadOf}/moves/{step}/comment")
+    public ResponseEntity<KeptCommentResponse> withdrawInVariation(@PathVariable UUID id, @PathVariable int insteadOf,
+            @PathVariable int step, Principal player) {
+        return ResponseEntity.of(commentMove.withdrawInVariation(OwnerId.of(player.getName()), new GameId(id),
+                new VariationStep(insteadOf, step)).map(KeptCommentResponse::new));
     }
 
     @ExceptionHandler(GameStillInProgress.class)

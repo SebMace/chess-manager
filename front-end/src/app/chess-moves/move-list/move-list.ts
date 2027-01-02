@@ -1,5 +1,6 @@
 import { afterRenderEffect, Component, ElementRef, input, output, viewChild } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
+import { VariationStep } from '../ports/games';
 
 /** A move as the list writes it: its number, then the move itself, and the line proposed instead of it, if any. */
 export interface WrittenMove {
@@ -9,12 +10,6 @@ export interface WrittenMove {
   mark?: string;
   meaning?: string;
   variation?: WrittenMove[];
-}
-
-/** A move of a proposed line: the line stands in for the half-move `insteadOf`, and `step` moves of it are played. */
-export interface VariationStep {
-  insteadOf: number;
-  step: number;
 }
 
 /** The moves of a game, each one a button that shows the position it leads to. */
@@ -42,7 +37,8 @@ export interface VariationStep {
                 <span class="number">{{ proposed.number }}</span>
               }
               <button [matButton]="shown ? 'filled' : 'text'" type="button" [attr.aria-current]="shown ? 'step' : null"
-                (click)="choose($event); goToVariation.emit({ insteadOf: ply, step })" (dblclick)="vary.emit(ply)">{{ proposed.san }}</button>
+                [attr.aria-label]="proposed.mark ? proposed.san + proposed.mark + ', ' + proposed.meaning : null"
+                (click)="choose($event); goToVariation.emit({ insteadOf: ply, step })" (dblclick)="vary.emit(ply)">{{ proposed.san }}{{ proposed.mark }}</button>
             }
             <span>)</span>
           </li>

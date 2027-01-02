@@ -7,6 +7,7 @@ import chessmoves.domain.GameId;
 import chessmoves.domain.GameResult;
 import chessmoves.domain.GameStillInProgress;
 import chessmoves.domain.Pgn;
+import chessmoves.domain.VariationStep;
 
 import java.util.Optional;
 import java.util.function.Consumer;
@@ -39,9 +40,18 @@ public final class AnnotatedGame {
         RecordedGame recorded = reader.read(pgn);
         Game game = Game.startingFrom(recorded.startingPosition());
         recorded.moves().forEach(move -> game.play(move, rules));
-        reader.variationsOf(pgn).forEach(proposed -> game.propose(proposed.moves(), proposed.insteadOfMove(), rules));
+        reader.variationsOf(pgn).forEach(proposed -> proposeTo(game, proposed, rules));
         reader.judgementsOf(pgn).forEach(game::judge);
         reader.commentsOf(pgn).forEach(game::comment);
         return game;
+    }
+
+    private static void proposeTo(Game game, RecordedVariation proposed, ChessRules rules) {
+        int insteadOf = proposed.insteadOfMove();
+        game.propose(proposed.moves(), insteadOf, rules);
+        proposed.annotations().judgements().forEach((step, judgement) ->
+                game.judgeInVariation(new VariationStep(insteadOf, step), judgement));
+        proposed.annotations().comments().forEach((step, comment) ->
+                game.commentInVariation(new VariationStep(insteadOf, step), comment));
     }
 }

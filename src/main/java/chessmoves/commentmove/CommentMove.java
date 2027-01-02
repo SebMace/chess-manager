@@ -4,6 +4,7 @@ import chessmoves.domain.OwnerId;
 import chessmoves.domain.ChessRules;
 import chessmoves.domain.Game;
 import chessmoves.domain.GameId;
+import chessmoves.domain.VariationStep;
 import chessmoves.ports.AnnotatedGame;
 import chessmoves.ports.KeptGames;
 import chessmoves.ports.PgnReader;
@@ -35,6 +36,15 @@ public class CommentMove {
 
     public Optional<String> withdraw(OwnerId owner, GameId id, int move) {
         return comment(owner, id, move, "");
+    }
+
+    /** Comments a move of a variation of the kept game, which answers as for a move of the game. */
+    public Optional<String> commentInVariation(OwnerId owner, GameId id, VariationStep move, String comment) {
+        return annotate(owner, id, game -> game.commentInVariation(move, comment));
+    }
+
+    public Optional<String> withdrawInVariation(OwnerId owner, GameId id, VariationStep move) {
+        return commentInVariation(owner, id, move, "");
     }
 
     private Optional<String> annotate(OwnerId owner, GameId id, Consumer<Game> annotation) {

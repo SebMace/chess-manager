@@ -60,7 +60,7 @@ Le numéro 0026 manque : il est porté par un travail non fusionné. Les numéro
 | [0042](0042-partager-temporairement-un-espace-entre-beta-testeurs.md) | Partager temporairement un même espace entre les bêta-testeurs | Terminée par 0047 |
 | [0043](0043-sauvegarder-la-base-chiffree-chez-scaleway.md) | Sauvegarder la base, chiffrée, chez Scaleway | Acceptée |
 | [0044](0044-servir-chess-manager-sur-son-sous-domaine.md) | Servir Chess Manager sur son propre sous-domaine | Acceptée |
-| [0045](0045-annotations-ecrites-dans-le-pgn.md) | Les annotations d'une partie saisie sont écrites dans son PGN | Proposée |
+| [0045](0045-annotations-ecrites-dans-le-pgn.md) | Les annotations d'une partie saisie sont écrites dans son PGN | Acceptée |
 | [0046](0046-priorite-aux-utilisateurs-et-report-de-la-mise-en-ligne.md) | Reporter la mise en ligne et donner la priorité aux utilisateurs | Acceptée, précisée par 0050 |
 | [0047](0047-identifier-les-utilisateurs-et-donner-un-proprietaire-aux-parties.md) | Identifier les utilisateurs et donner un propriétaire à chaque partie | Acceptée |
 | [0048](0048-joueur-compte-et-visibilite-des-parties.md) | Distinguer joueur et utilisateur, et donner une visibilité aux parties | Proposée |

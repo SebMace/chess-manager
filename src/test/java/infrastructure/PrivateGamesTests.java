@@ -51,6 +51,7 @@ class PrivateGamesTests {
         Matcher id = Pattern.compile("\"id\":\"([^\"]+)\"").matcher(kept.body());
         assertTrue(id.find(), kept.body());
         String game = "/api/games/" + id.group(1);
+        assertEquals(200, send(alice, "PUT", game + "/variations/1", "{\"moves\":[\"d4\"]}"));
         String asLeft = alice.get("/api/games").body();
 
         assertEquals("[]", bruno.get("/api/games").body());
@@ -59,10 +60,12 @@ class PrivateGamesTests {
         }
         assertEquals(404, send(bruno, "PUT", game, GAME));
         assertEquals(404, send(bruno, "PUT", game + "/variations/1", "{\"moves\":[\"d4\"]}"));
-        assertEquals(404, send(bruno, "PUT", game + "/moves/1/judgement", "{\"judgement\":\"BAD\"}"));
-        assertEquals(404, send(bruno, "DELETE", game + "/moves/1/judgement", ""));
-        assertEquals(404, send(bruno, "PUT", game + "/moves/1/comment", "{\"comment\":\"Non.\"}"));
-        assertEquals(404, send(bruno, "DELETE", game + "/moves/1/comment", ""));
+        for (String move : new String[]{"/moves/1", "/variations/1/moves/1"}) {
+            assertEquals(404, send(bruno, "PUT", game + move + "/judgement", "{\"judgement\":\"BAD\"}"), move);
+            assertEquals(404, send(bruno, "DELETE", game + move + "/judgement", ""), move);
+            assertEquals(404, send(bruno, "PUT", game + move + "/comment", "{\"comment\":\"Non.\"}"), move);
+            assertEquals(404, send(bruno, "DELETE", game + move + "/comment", ""), move);
+        }
         assertEquals(204, send(bruno, "DELETE", game, ""), "as for a game that no longer exists");
 
         assertEquals(asLeft, alice.get("/api/games").body());

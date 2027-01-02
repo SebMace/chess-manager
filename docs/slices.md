@@ -34,7 +34,7 @@ celui de l'ADR 0039, coordonné par l'architecte (ADR 0052).
 | 2b | *Renew a password* (`accounts.renewpassword`) | un mot de passe perdu se remplace, sans changer de compte | livrée |
 | 3 | Évolution de *Keep a game*, *Replay a kept game*, *Delete a kept game*, *Add a variation to a game*, *Comment a move*, *Judge a move* : chacun ses parties | personne ne voit ni ne change les parties d'un autre | livrée |
 | 4 | Évolution de *Sign in and sign out* : session expirée pendant une saisie | on se reconnecte sans perdre ses coups | à venir |
-| 5 | *Keep a game from its PGN* | ses parties existantes entrent dans son espace | à venir |
+| 5 | *Import several games* | ses parties existantes entrent dans son espace | à venir, non découpée |
 | 6 | *Find the kept games reaching a position* | la recherche ne porte que sur ses parties | à venir |
 
 La slice 2 a livré l'API protégée et l'écran ensemble, les parties restant communes. La slice 3 a livré
@@ -819,8 +819,8 @@ Demandé le 23 octobre 2026, devenu la priorité le 26 décembre 2026 (ADR 0032)
 | Judge a move | `chessmoves.judgemove` | livrée | Replay a kept game |
 | Comment a move | `chessmoves.commentmove` | livrée | Judge a move |
 | Save a game provisionally and take it up again | `chessmoves.keepgame` | livrée | Keep a game |
-| Keep a game from its PGN | `chessmoves.keeppgn` | à venir, après les parties privées | Keep a game |
-| Find the kept games reaching a position | `chessmoves.gamesofposition` | à venir | Keep a game from its PGN |
+| Import several games | à nommer | à venir, non découpée | Keep a game |
+| Find the kept games reaching a position | `chessmoves.gamesofposition` | à venir | Import several games |
 
 Plus tard, sans rien construire aujourd'hui : dicter une partie, puis photographier sa feuille.
 
@@ -931,7 +931,8 @@ avec son cas d'usage.
 - **Décisions** (1er janvier 2027) : six jugements, de « Très bon coup (!!) » à « Très mauvais coup
   (??) » ; un seul par coup, qu'on peut changer ou retirer. Écrits dans le PGN (ADR 0045). À l'écran,
   sous le coup affiché, une liste « Jugement du coup », utilisable au clavier ; la liste des coups
-  montre le signe, et son nom est lu. Les coups d'une variante ne se jugent pas encore.
+  montre le signe, et son nom est lu. Depuis le 2 janvier 2027, les coups d'une variante se
+  jugent de la même façon.
 - **Limite connue** : deux écritures simultanées sur la même partie ; la dernière gagne.
 - **État** : livrée. REST (`GET /api/games/{id}/judgements`, `PUT` et `DELETE
   /api/games/{id}/moves/{move}/judgement`), contrat et écran de consultation.
@@ -942,7 +943,8 @@ avec son cas d'usage.
 - **Exemple** : sur « 1. e4 e5 2. Cf3 », commenter 2. Cf3 donne « 1. e4 e5 2. Cf3 {Attaque e5.} ».
 - **Décisions** (1er janvier 2027) : un commentaire par coup, qu'on remplace, ou qu'on retire en vidant
   le champ. Texte libre sur une ligne, sans « } » (ADR 0045). À l'écran, sous le jugement, un champ
-  « Commentaire », enregistré quand on le quitte. Les coups d'une variante ne se commentent pas encore.
+  « Commentaire », enregistré quand on le quitte. Depuis le 2 janvier 2027, les coups d'une variante se
+  commentent de la même façon.
 - **Limites connues** : deux écritures simultanées, la dernière gagne ; la liste des coups ne montre
   pas quels coups sont commentés ; aucune longueur maximale.
 - **État** : livrée. REST (`GET /api/games/{id}/comments`, `PUT` et `DELETE
@@ -1023,7 +1025,12 @@ avec son cas d'usage.
     nomme pas, alors qu'un pion illégal l'est par nos règles (« 2. e5 »). Écrire notre propre
     lecture du texte des coups, pour que les règles disent toujours laquelle est illégale ?
 
-### Keep a game from its PGN
+### Import several games
+
+Le 2 janvier 2027, *Keep a game from its PGN* est écartée : coller un PGN sert à **voir** la partie, sans
+l'archiver, et « Rejouer une partie » le fait déjà. Ses parties existantes entreront par un import de
+plusieurs parties, **non découpé** : sa source (fichier, Lichess), sa limite, les doublons et une partie
+illisible parmi d'autres restent à décider. Ce qui suit, établi pour une seule partie, lui servira.
 
 - **Intention** : le joueur conserve une partie écrite ailleurs, sans rien en perdre.
 - **Exemple proposé** :
@@ -1032,7 +1039,6 @@ avec son cas d'usage.
   > **Quand** le joueur la conserve
   > **Alors** il la retrouve dans ses parties, avec son commentaire
 
-- **Périmètre proposé** : une seule partie, collée depuis « Rejouer une partie ». Ni fichier, ni lot.
 - **Règles décidées le 31 décembre 2026**, à consigner dans un ADR avec la slice :
   - le PGN importé est la référence : son texte est conservé intégralement et se récupère tel quel ;
   - aucune opération ne le réécrit : ni variante ajoutée, ni reprise ;
@@ -1084,7 +1090,7 @@ avec son cas d'usage.
   le pion qui pourrait prendre est cloué.
 - **Variantes** : l'index commencerait par la ligne principale ; les positions analysées dans les
   variantes en resteraient distinctes.
-- **État** : à venir, après *Keep a game from its PGN*.
+- **État** : à venir, après *Import several games*.
 
 ### Hypothèse future : des analyses personnelles d'une partie
 
@@ -1107,7 +1113,7 @@ Notée le 31 décembre 2026. **Non découpée : ni agrégat, ni table, ni bounde
 ## Les parties : demandes à ranger
 
 Demandées les 26 et 27 décembre 2026. On en prend **une seule** à la fois, avec son premier
-exemple ; la première choisie était *Annotate a move*, qui passe après *Keep a game from its PGN*
+exemple ; la première choisie était *Annotate a move*, qui passait après *Keep a game from its PGN*
 (31 décembre 2026). Elles forment trois chaînes, chacune rangée
 selon ce dont elle a besoin.
 
@@ -1145,7 +1151,7 @@ a board of a match* ?
 |---|---|---|---|
 | Judge a move | `chessmoves` | livrée | Keep a game |
 | Comment a move | `chessmoves` | livrée | Judge a move |
-| Annotate a move of a variation | `chessmoves` | à venir | Comment a move, Add a variation to a game |
+| Annotate a move of a variation (évolution de *Judge a move* et *Comment a move*) | `chessmoves` | livrée | Comment a move, Add a variation to a game |
 | Evaluate a position | `chessmoves` | à venir | Judge a move |
 | Propose a variation with the keyboard | écran | à venir | Add a variation to a game |
 | Add a variation to a game | `chessmoves` | livrée | Keep a game |
@@ -1164,7 +1170,10 @@ a board of a match* ?
   faut-il vraiment une limite, qui serait une règle de plus ?
 - **Juger un coup** : livrée, voir *Judge a move*.
 - **Commenter un coup** : livrée, voir *Comment a move*.
-- **Évaluer, annoter une variante** : à venir. Évaluations proposées : égalité, peu
+- **Annoter une variante** : livrée le 2 janvier 2027, comme évolution de *Judge a move* et *Comment a
+  move*. Continuer une variante garde ce qui est dit de ses coups ; annuler un coup n'efface que ses
+  propres annotations. Exemple : « 2. Cf3 (2. Fc4! {Le fou vise f7.}) ».
+- **Évaluer** : à venir. Évaluations proposées : égalité, peu
   claire, avantage léger, net ou décisif, pour les Blancs ou les Noirs.
 - **Nom du commentateur** : la première slice livrée ne le demande pas (1er janvier 2027,
   proposition à confirmer). Il viendrait avec la connexion ; tant qu'il manque, la règle du seul

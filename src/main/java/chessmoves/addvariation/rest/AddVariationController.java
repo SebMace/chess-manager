@@ -4,10 +4,15 @@ import chessmoves.domain.OwnerId;
 import java.security.Principal;
 import chessmoves.addvariation.AddVariation;
 import chessmoves.addvariation.ProposedVariations;
+import chessmoves.domain.Annotations;
 import chessmoves.domain.GameId;
 import chessmoves.domain.GameStillInProgress;
 import chessmoves.domain.Move;
+import chessmoves.domain.MoveJudgement;
+import chessmoves.domain.PlayedMove;
 import chessmoves.domain.SameAsPlayedMove;
+import chessmoves.domain.Variation;
+import com.fasterxml.jackson.annotation.JsonInclude;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -19,6 +24,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.IntStream;
 
 @RestController
 public class AddVariationController {
@@ -53,10 +59,19 @@ public class AddVariationController {
 
     private static ProposedVariationsResponse response(ProposedVariations proposed) {
         return new ProposedVariationsResponse(proposed.pgn(), proposed.variations().stream()
-                .map(variation -> new VariationResponse(variation.insteadOfMove(), variation.moves().stream()
-                        .map(played -> new MoveResponse(played.move().san(), played.position().fen()))
-                        .toList()))
+                .map(variation -> new VariationResponse(variation.insteadOfMove(), movesOf(variation)))
                 .toList());
+    }
+
+    private static List<MoveResponse> movesOf(Variation variation) {
+        Annotations told = variation.annotations();
+        return IntStream.rangeClosed(1, variation.moves().size())
+                .mapToObj(step -> {
+                    PlayedMove played = variation.moves().get(step - 1);
+                    return new MoveResponse(played.move().san(), played.position().fen(),
+                            told.judgements().get(step), told.comments().get(step));
+                })
+                .toList();
     }
 
     public record LineRequest(List<String> moves) {
@@ -68,7 +83,9 @@ public class AddVariationController {
     public record VariationResponse(int insteadOf, List<MoveResponse> moves) {
     }
 
-    public record MoveResponse(String san, String position) {
+    /** A move without a judgement or a comment leaves them out. */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public record MoveResponse(String san, String position, MoveJudgement judgement, String comment) {
     }
 
     public record KeptLineResponse(String pgn) {
