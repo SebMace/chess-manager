@@ -20,7 +20,9 @@ import chessmoves.domain.GameResult;
 import chessmoves.domain.Move;
 import chessmoves.domain.MoveJudgement;
 import chessmoves.domain.Players;
+import chessmoves.domain.PositionEvaluation;
 import chessmoves.domain.VariationStep;
+import chessmoves.evaluateposition.EvaluatePosition;
 import chessmoves.judgemove.JudgeMove;
 import chessmoves.keepgame.KeepGame;
 import chessmoves.keepgame.KeptGame;
@@ -85,6 +87,9 @@ class FrontEndContractTests {
     private AddVariation addVariation;
     @Autowired
     private JudgeMove judgeMove;
+
+    @Autowired
+    private EvaluatePosition evaluatePosition;
 
     @Autowired
     private CommentMove commentMove;
@@ -210,6 +215,13 @@ class FrontEndContractTests {
     Map<String, Object> theFirstMoveOfAKeptGameIsJudgedGood() {
         Map<String, Object> kept = aGameOfAliceBernardAgainstHugoDuboisIsKept();
         judgeMove.judge(alice(), new GameId(UUID.fromString((String) kept.get("gameId"))), 1, MoveJudgement.GOOD);
+        return kept;
+    }
+
+    @State("the position after the first move of a kept game is evaluated as unclear")
+    Map<String, Object> thePositionAfterTheFirstMoveOfAKeptGameIsEvaluatedAsUnclear() {
+        Map<String, Object> kept = aGameOfAliceBernardAgainstHugoDuboisIsKept();
+        evaluatePosition.evaluate(alice(), new GameId(UUID.fromString((String) kept.get("gameId"))), 1, PositionEvaluation.UNCLEAR);
         return kept;
     }
 

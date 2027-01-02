@@ -95,6 +95,18 @@ export interface JudgedMove {
   judgement: MoveJudgement;
 }
 
+/** Who stands better in a position. */
+export type PositionEvaluation =
+  | 'EQUAL' | 'UNCLEAR'
+  | 'WHITE_SLIGHTLY_BETTER' | 'WHITE_CLEARLY_BETTER' | 'WHITE_WINNING'
+  | 'BLACK_SLIGHTLY_BETTER' | 'BLACK_CLEARLY_BETTER' | 'BLACK_WINNING';
+
+/** The evaluation of a position of a game, named by the half-move that led to it, from 1. */
+export interface EvaluatedPosition {
+  move: number;
+  evaluation: PositionEvaluation;
+}
+
 /** The comment made on a move of a game, that move named by its place among the half-moves, from 1. */
 export interface CommentedMove {
   move: number;
@@ -126,6 +138,9 @@ export abstract class Games {
   abstract judge(id: string, move: number, judgement: MoveJudgement | undefined): Observable<{ pgn: string }>;
   /** The same, for a move of a line proposed on the game. */
   abstract judgeInVariation(id: string, move: VariationStep, judgement: MoveJudgement | undefined): Observable<{ pgn: string }>;
+  abstract evaluationsOf(id: string): Observable<EvaluatedPosition[]>;
+  /** Keeps the evaluation of the position a move led to, or withdraws it, and gives the PGN that now keeps the game. */
+  abstract evaluate(id: string, move: number, evaluation: PositionEvaluation | undefined): Observable<{ pgn: string }>;
   abstract commentsOf(id: string): Observable<CommentedMove[]>;
   /** Keeps the comment of a move of a kept game; a blank one withdraws it. */
   abstract comment(id: string, move: number, comment: string): Observable<Commenting>;

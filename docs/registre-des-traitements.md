@@ -68,7 +68,7 @@ des questions 1, 3, 4 et 5 ci-dessous.
 | Slices | *Keep a game*, *Replay a kept game*, *Delete a kept game*, *Judge a move* |
 | Rattachement | Chaque partie appartient au compte qui l'a conservée (ADR 0047) ; elle n'est liée ni à un club ni à une rencontre. |
 | Personnes concernées | Les joueurs nommés dans une partie, qui ne sont pas forcément des utilisateurs de l'application ; probablement des mineurs. |
-| Données | Nom des joueurs, tel que saisi (facultatif), coups de la partie, jugement et commentaire libre portés sur des coups de la partie ou de ses variantes, résultat, au format PGN. |
+| Données | Nom des joueurs, tel que saisi (facultatif), coups de la partie, jugement et commentaire libre portés sur des coups de la partie ou de ses variantes, évaluation de positions, résultat, au format PGN. |
 | Stockage | PostgreSQL : table `game` (identifiant, identifiant du compte propriétaire, texte PGN). Le profil `dev` ne la vide pas. |
 | Destinataires | Toute personne qui peut joindre l'API : la liste des parties, avec leurs PGN, n'est protégée par aucune authentification propre à l'application. Sur un serveur, le proxy n'admet que les personnes qui ont un accès, et toutes voient les mêmes parties (ADR 0042). Le joueur qui conserve une partie peut télécharger son PGN sur son ordinateur. |
 | Base légale | À décider. |

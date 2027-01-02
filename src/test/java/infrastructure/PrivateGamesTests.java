@@ -55,7 +55,7 @@ class PrivateGamesTests {
         String asLeft = alice.get("/api/games").body();
 
         assertEquals("[]", bruno.get("/api/games").body());
-        for (String read : new String[]{"/variations", "/judgements", "/comments"}) {
+        for (String read : new String[]{"/variations", "/judgements", "/evaluations", "/comments"}) {
             assertEquals(404, bruno.get(game + read).statusCode(), read);
         }
         assertEquals(404, send(bruno, "PUT", game, GAME));
@@ -66,6 +66,8 @@ class PrivateGamesTests {
             assertEquals(404, send(bruno, "PUT", game + move + "/comment", "{\"comment\":\"Non.\"}"), move);
             assertEquals(404, send(bruno, "DELETE", game + move + "/comment", ""), move);
         }
+        assertEquals(404, send(bruno, "PUT", game + "/moves/1/evaluation", "{\"evaluation\":\"EQUAL\"}"));
+        assertEquals(404, send(bruno, "DELETE", game + "/moves/1/evaluation", ""));
         assertEquals(204, send(bruno, "DELETE", game, ""), "as for a game that no longer exists");
 
         assertEquals(asLeft, alice.get("/api/games").body());

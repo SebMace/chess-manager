@@ -42,6 +42,7 @@ public final class AnnotatedGame {
         recorded.moves().forEach(move -> game.play(move, rules));
         reader.variationsOf(pgn).forEach(proposed -> proposeTo(game, proposed, rules));
         reader.judgementsOf(pgn).forEach(game::judge);
+        reader.evaluationsOf(pgn).forEach(game::evaluate);
         reader.commentsOf(pgn).forEach(game::comment);
         return game;
     }

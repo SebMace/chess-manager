@@ -2,7 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Observable, catchError, map, of, throwError } from 'rxjs';
 import {
-  BoardMove, CommentedMove, Commenting, Entry, Game, GameAlreadyOver, PlayersAlreadySet, GameResult, GameToKeep, Games, JudgedMove, Kept, KeptGame, MoveJudgement, Promotion, Proposal, ProposedVariations, Replay, VariationStep,
+  BoardMove, CommentedMove, Commenting, Entry, EvaluatedPosition, Game, GameAlreadyOver, PlayersAlreadySet, GameResult, GameToKeep, Games, JudgedMove, Kept, KeptGame, MoveJudgement, PositionEvaluation, Promotion, Proposal, ProposedVariations, Replay, VariationStep,
 } from '../ports/games';
 
 @Injectable()
@@ -68,6 +68,15 @@ export class HttpGames implements Games {
   private judgeAt(move: string, judgement: MoveJudgement | undefined): Observable<{ pgn: string }> {
     const url = `${move}/judgement`;
     return judgement ? this.http.put<{ pgn: string }>(url, { judgement }) : this.http.delete<{ pgn: string }>(url);
+  }
+
+  evaluationsOf(id: string): Observable<EvaluatedPosition[]> {
+    return this.http.get<EvaluatedPosition[]>(`api/games/${id}/evaluations`);
+  }
+
+  evaluate(id: string, move: number, evaluation: PositionEvaluation | undefined): Observable<{ pgn: string }> {
+    const url = `api/games/${id}/moves/${move}/evaluation`;
+    return evaluation ? this.http.put<{ pgn: string }>(url, { evaluation }) : this.http.delete<{ pgn: string }>(url);
   }
 
   commentsOf(id: string): Observable<CommentedMove[]> {

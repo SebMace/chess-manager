@@ -818,6 +818,7 @@ Demandé le 23 octobre 2026, devenu la priorité le 26 décembre 2026 (ADR 0032)
 | Add a variation to a game | `chessmoves.addvariation` | livrée | Replay a kept game |
 | Judge a move | `chessmoves.judgemove` | livrée | Replay a kept game |
 | Comment a move | `chessmoves.commentmove` | livrée | Judge a move |
+| Evaluate a position | `chessmoves.evaluateposition` | livrée | Judge a move |
 | Save a game provisionally and take it up again | `chessmoves.keepgame` | livrée | Keep a game |
 | Import several games | à nommer | à venir, non découpée | Keep a game |
 | Find the kept games reaching a position | `chessmoves.gamesofposition` | à venir | Import several games |
@@ -949,6 +950,20 @@ avec son cas d'usage.
   pas quels coups sont commentés ; aucune longueur maximale.
 - **État** : livrée. REST (`GET /api/games/{id}/comments`, `PUT` et `DELETE
   /api/games/{id}/moves/{move}/comment`), contrat et écran de consultation.
+
+### Evaluate a position
+
+- **Intention** : sur une partie terminée et conservée, le joueur dit qui est mieux dans une position.
+- **Exemple** : sur « 1. e4 e5 2. Cf3 », donner un avantage léger aux Blancs après 2. Cf3 donne
+  « 1. e4 e5 2. Cf3 ⩲ ».
+- **Décisions** (2 janvier 2027) : huit évaluations, égalité, position peu claire, puis avantage léger,
+  net ou décisif, des Blancs ou des Noirs ; une seule par position, qu'on peut changer ou retirer. Elle
+  est distincte du jugement du coup, et les deux peuvent coexister. Écrite dans le PGN (ADR 0045) avec
+  les codes `$10`, `$13` et `$14` à `$19`. À l'écran, sous le jugement, une liste « Évaluation de la
+  position » ; la liste des coups montre le signe, et son nom est lu.
+- **Pas encore** : ni la position de départ, ni les positions d'une variante.
+- **État** : livrée. REST (`GET /api/games/{id}/evaluations`, `PUT` et `DELETE
+  /api/games/{id}/moves/{move}/evaluation`), contrat et écran de consultation.
 
 ### Add a variation to a game
 
@@ -1160,7 +1175,7 @@ a board of a match* ?
 | Judge a move | `chessmoves` | livrée | Keep a game |
 | Comment a move | `chessmoves` | livrée | Judge a move |
 | Annotate a move of a variation (évolution de *Judge a move* et *Comment a move*) | `chessmoves` | livrée | Comment a move, Add a variation to a game |
-| Evaluate a position | `chessmoves` | à venir | Judge a move |
+| Evaluate a position | `chessmoves` | livrée | Judge a move |
 | Propose a variation with the keyboard | écran | à venir | Add a variation to a game |
 | Add a variation to a game | `chessmoves` | livrée | Keep a game |
 | Confront the analysis with an engine | à décider | à venir | Add a variation to a game, Comment a move, Evaluate a position |
@@ -1181,8 +1196,7 @@ a board of a match* ?
 - **Annoter une variante** : livrée le 2 janvier 2027, comme évolution de *Judge a move* et *Comment a
   move*. Continuer une variante garde ce qui est dit de ses coups ; annuler un coup n'efface que ses
   propres annotations. Exemple : « 2. Cf3 (2. Fc4! {Le fou vise f7.}) ».
-- **Évaluer** : à venir. Évaluations proposées : égalité, peu
-  claire, avantage léger, net ou décisif, pour les Blancs ou les Noirs.
+- **Évaluer** : livrée le 2 janvier 2027, voir *Evaluate a position*.
 - **Nom du commentateur** : la première slice livrée ne le demande pas (1er janvier 2027,
   proposition à confirmer). Il viendrait avec la connexion ; tant qu'il manque, la règle du seul
   commentateur n'est pas vérifiée.

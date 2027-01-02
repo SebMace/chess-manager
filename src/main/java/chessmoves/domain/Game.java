@@ -17,6 +17,9 @@ public final class Game {
     private final SortedMap<Integer, Variation> variations = new TreeMap<>();
     private Annotations annotations = Annotations.NONE;
 
+    /** Who stands better after a half-move of the game, from 1. */
+    private final Map<Integer, PositionEvaluation> evaluations = new TreeMap<>();
+
     private Game(Position startingPosition) {
         this.startingPosition = startingPosition;
     }
@@ -82,6 +85,17 @@ public final class Game {
         annotations = annotations.commenting(move, comment);
     }
 
+    /** Says who stands better in the position that a move of the game led to, in place of what was said before. */
+    public void evaluate(int move, PositionEvaluation evaluation) {
+        requirePlayed(move);
+        evaluations.put(move, evaluation);
+    }
+
+    public void withdrawEvaluation(int move) {
+        requirePlayed(move);
+        evaluations.remove(move);
+    }
+
     /** Judges a move of a variation, in place of the judgement given before on that move. */
     public void judgeInVariation(VariationStep move, MoveJudgement judgement) {
         annotateVariation(move, told -> told.judging(move.step(), judgement));
@@ -107,7 +121,7 @@ public final class Game {
     }
 
     /**
-     * The game as a complete PGN: the seven mandatory tags, then the moves, with their judgements,
+     * The game as a complete PGN: the seven mandatory tags, then the moves, with their judgements, their evaluations,
      * their comments and the lines proposed, closed by the result. The tags the
      * player is not asked for are unknown. A checkmate decides the result, whatever is told.
      */
@@ -141,7 +155,7 @@ public final class Game {
     }
 
     private String movetext(GameResult result) {
-        String moves = line(startingPosition, playedMoves, variations, annotations);
+        String moves = line(startingPosition, playedMoves, variations, annotations, evaluations);
         return moves.isEmpty() ? result.written() : moves + " " + result.written();
     }
 
@@ -150,7 +164,7 @@ public final class Game {
      * proposed line or a comment came between. Each proposed line stands in parentheses after the move it replaces.
      */
     private static String line(Position from, List<PlayedMove> moves, Map<Integer, Variation> proposals,
-            Annotations told) {
+            Annotations told, Map<Integer, PositionEvaluation> evaluated) {
         StringJoiner line = new StringJoiner(" ");
         Position before = from;
         boolean numberNext = true;
@@ -161,13 +175,17 @@ public final class Game {
             if (judgement != null) {
                 line.add(judgement.written());
             }
+            PositionEvaluation evaluation = evaluated.get(index + 1);
+            if (evaluation != null) {
+                line.add(evaluation.written());
+            }
             String comment = told.comments().get(index + 1);
             if (comment != null) {
                 line.add("{" + comment + "}");
             }
             Variation proposal = proposals.get(index + 1);
             if (proposal != null) {
-                line.add("(" + line(before, proposal.moves(), Map.of(), proposal.annotations()) + ")");
+                line.add("(" + line(before, proposal.moves(), Map.of(), proposal.annotations(), Map.of()) + ")");
             }
             numberNext = proposal != null || comment != null;
             before = played.position();

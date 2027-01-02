@@ -82,7 +82,7 @@ propriétaire**. La ligne principale ne change pas.
 | Annotations | annotations | les jugements et commentaires des coups d'une même suite, la partie ou une variante ; quand une variante change, ceux des coups qui restent sont gardés | `Annotations` | code |
 | Comment | commentaire | un texte libre sur un demi-coup de la partie ou d'une variante | `CommentMove` | code |
 | Judgement | jugement d'un coup | très bon `!!`, bon `!`, intéressant `!?`, douteux `?!`, mauvais `?`, très mauvais `??` | `MoveJudgement` | code |
-| Evaluation | évaluation de la position | qui est mieux (`+=`, `±`…) ; distincte du jugement d'un coup | aucun | décidé, non découpé |
+| Evaluation | évaluation de la position | qui est mieux après un coup de la partie : égalité, position peu claire, avantage léger, net ou décisif des Blancs ou des Noirs ; une seule par position ; distincte du jugement du coup, qui peut l'accompagner | `PositionEvaluation`, `EvaluatePosition` | code |
 
 ### Rejouer et chercher
 

@@ -16,8 +16,9 @@ import { DownloadHelp } from '../download-help/download-help';
 import { GameNavigation } from '../navigation/game-navigation';
 import { MoveList } from '../move-list/move-list';
 import { CommentNotice, MoveAnnotation } from '../move-annotation/move-annotation';
+import { EVALUATIONS } from '../notation/evaluations';
 import { JUDGEMENTS } from '../notation/judgements';
-import { GameResult, Games, MoveJudgement, PlayedMove, Replay, Variation, VariationMove, VariationStep } from '../ports/games';
+import { GameResult, Games, MoveJudgement, PlayedMove, PositionEvaluation, Replay, Variation, VariationMove, VariationStep } from '../ports/games';
 
 const FINAL_SCORES: Record<GameResult, string | undefined> = {
   WHITE_WINS: '1-0 · Victoire des blancs',
@@ -44,6 +45,12 @@ const keyOf = (move: AnnotatedMove) => (typeof move === 'number' ? `${move}` : `
 const markOf = (given: MoveJudgement | undefined) => {
   const judged = JUDGEMENTS.find(({ judgement }) => judgement === given);
   return { mark: judged?.sign, meaning: judged?.name.toLowerCase() };
+};
+
+/** How the list of moves shows an evaluation. */
+const evaluationOf = (given: PositionEvaluation | undefined) => {
+  const evaluated = EVALUATIONS.find(({ evaluation }) => evaluation === given);
+  return evaluated && { sign: evaluated.sign, meaning: evaluated.name.toLowerCase() };
 };
 
 /** A proposed line as a score sheet writes it: black's answer follows without repeating the number. */
@@ -125,12 +132,17 @@ function withEntry<K, V>(map: ReadonlyMap<K, V>, key: K, value: V | undefined): 
             <p #shown class="caption" tabindex="-1" aria-live="polite">{{ caption() }}</p>
             @if (keptId) {
               <app-move-annotation [move]="annotatable()" [judgeable]="judgementsRead()" [commentable]="commentsRead()"
+                [evaluable]="evaluationsRead() && !branch()" [evaluation]="evaluations().get(played())"
+                [evaluationNotice]="evaluationNotice()" (evaluated)="evaluate($event)"
                 [judgement]="shownJudgement()" [comment]="shownComment()"
                 [judgementNotice]="judgementNotice()" [commentNotice]="commentNotice()"
                 (judged)="judge($event)" (commented)="comment($event)" />
             }
             @if (unreadJudgements()) {
               <p role="alert" class="notice">Les jugements n'ont pas pu être lus. Réessayez.</p>
+            }
+            @if (unreadEvaluations()) {
+              <p role="alert" class="notice">Les évaluations n'ont pas pu être lues. Réessayez.</p>
             }
             @if (unreadComments()) {
               <p role="alert" class="notice">Les commentaires n'ont pas pu être lus. Réessayez.</p>
@@ -256,6 +268,11 @@ export class ReplayGame {
   protected readonly judgementsRead = signal(false);
   protected readonly unreadJudgements = signal(false);
   protected readonly judgementNotice = signal<'none' | 'saved' | 'failed'>('none');
+  /** The evaluations kept, by the half-move that led to each position. */
+  protected readonly evaluations = signal<ReadonlyMap<number, PositionEvaluation>>(new Map());
+  protected readonly evaluationsRead = signal(false);
+  protected readonly unreadEvaluations = signal(false);
+  protected readonly evaluationNotice = signal<'none' | 'saved' | 'failed'>('none');
   /** The comments kept, by half-move. */
   private readonly comments = signal<ReadonlyMap<number, string>>(new Map());
   /** The comments typed and not kept yet: they stay on screen. */
@@ -296,6 +313,7 @@ export class ReplayGame {
     if (this.keptId) {
       this.readVariations(this.keptId);
       this.readJudgements(this.keptId);
+      this.readEvaluations(this.keptId);
       this.readComments(this.keptId);
       this.keepAnnotations(inject(DestroyRef));
     }
@@ -357,6 +375,7 @@ export class ReplayGame {
         san: inFrench(move.san),
         written,
         ...markOf(this.judgements().get(index + 1)),
+        evaluation: evaluationOf(this.evaluations().get(index + 1)),
         variation: line.length ? writtenLine(before, line) : undefined,
       };
     }),
@@ -417,7 +436,7 @@ export class ReplayGame {
   /** Shows a position of the game. */
   protected goTo(played: number): void {
     this.forgetMove();
-    this.judgementNotice.set('none');
+    this.forgetNotices();
     this.commentNotice.set(undefined);
     this.branch.set(undefined);
     this.played.set(Math.max(0, Math.min(this.moves().length, played)));
@@ -493,7 +512,7 @@ export class ReplayGame {
 
   protected judge(judgement: MoveJudgement | undefined): void {
     const move = this.shownMove();
-    this.judgementNotice.set('none');
+    this.forgetNotices();
     this.annotations.next(defer(() => typeof move === 'number'
       ? this.games.judge(this.keptId!, move, judgement)
       : this.games.judgeInVariation(this.keptId!, move, judgement)).pipe(
@@ -505,6 +524,25 @@ export class ReplayGame {
       }),
       catchError(() => of(() => this.judgementNotice.set('failed'))),
     ));
+  }
+
+  protected evaluate(evaluation: PositionEvaluation | undefined): void {
+    const move = this.played();
+    this.forgetNotices();
+    this.annotations.next(defer(() => this.games.evaluate(this.keptId!, move, evaluation)).pipe(
+      map(({ pgn }) => () => {
+        this.evaluationNotice.set('saved');
+        this.keptPgn.set(pgn);
+        this.evaluations.update((evaluations) => withEntry(evaluations, move, evaluation));
+      }),
+      catchError(() => of(() => this.evaluationNotice.set('failed'))),
+    ));
+  }
+
+  /** What was told of the last judgement and of the last evaluation. */
+  private forgetNotices(): void {
+    this.judgementNotice.set('none');
+    this.evaluationNotice.set('none');
   }
 
   protected comment(written: string): void {
@@ -537,6 +575,16 @@ export class ReplayGame {
         this.judgementsRead.set(true);
       },
       error: () => this.unreadJudgements.set(true),
+    });
+  }
+
+  private readEvaluations(id: string): void {
+    this.games.evaluationsOf(id).subscribe({
+      next: (evaluated) => {
+        this.evaluations.set(new Map(evaluated.map(({ move, evaluation }) => [move, evaluation])));
+        this.evaluationsRead.set(true);
+      },
+      error: () => this.unreadEvaluations.set(true),
     });
   }
 
@@ -604,7 +652,7 @@ export class ReplayGame {
     const departure = this.departure();
     this.saving.set(true);
     this.notKept.set(false);
-    this.judgementNotice.set('none');
+    this.forgetNotices();
     this.annotations.next(defer(() => this.games.propose(this.keptId!, insteadOf, line.map((move) => move.san))).pipe(
       map((proposal) => () => {
         this.saving.set(false);

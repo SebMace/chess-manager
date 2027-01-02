@@ -255,7 +255,7 @@ describe('ReplayGame', () => {
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
       providers: [
-        { provide: Games, useValue: { replay: () => answer, variationsOf: () => of(NONE), judgementsOf: () => of([]), commentsOf: () => of([]), ...games } },
+        { provide: Games, useValue: { replay: () => answer, variationsOf: () => of(NONE), judgementsOf: () => of([]), evaluationsOf: () => of([]), commentsOf: () => of([]), ...games } },
         { provide: Location, useValue: { getState: () => ({ pgn: '1. Nf3 Nf6 *', id: 'GAME-1' }) } },
         { provide: Router, useValue: router },
       ],
@@ -611,7 +611,9 @@ describe('ReplayGame', () => {
     expect(proposedLine()).toBe('(1...d5)');
   });
 
-  const judgementField = () => page.querySelector('select');
+  const judgementField = () => page.querySelector<HTMLSelectElement>('select.judgement');
+
+  const evaluationField = () => page.querySelector<HTMLSelectElement>('select.evaluation');
 
   const judge = async (judgement: string) => {
     judgementField()!.value = judgement;
@@ -745,6 +747,96 @@ describe('ReplayGame', () => {
     await consultKept({ judgementsOf: () => throwError(() => new Error('down')) });
 
     expect(alerts()).toContain('Les jugements n\'ont pas pu être lus. Réessayez.');
+  });
+
+  const evaluate = async (evaluation: string) => {
+    evaluationField()!.value = evaluation;
+    evaluationField()!.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+  };
+
+  it('lets the player evaluate the position on the board', async () => {
+    const evaluated: unknown[] = [];
+    await consultKept({
+      evaluate: (id, move, evaluation) => (evaluated.push([id, move, evaluation]), of({ pgn: '1. Nf3 Nf6 $14 *' })),
+    });
+
+    await press('Cf6');
+    expect(evaluationField()!.closest('mat-form-field')!.textContent).toContain('Évaluation de la position');
+    await evaluate('WHITE_SLIGHTLY_BETTER');
+
+    expect(evaluated).toEqual([['GAME-1', 2, 'WHITE_SLIGHTLY_BETTER']]);
+    expect(current()).toBe('Cf6 ⩲');
+    expect(button('Cf6, avantage léger des blancs')).toBeDefined();
+    expect(evaluationField()!.value).toBe('WHITE_SLIGHTLY_BETTER');
+    expect(status()).toBe('Évaluation enregistrée.');
+    expect(page.querySelector<HTMLTextAreaElement>('#pgn')!.value).toBe('1. Nf3 Nf6 $14 *');
+  });
+
+  it('offers the eight evaluations by their name before their sign', async () => {
+    await consultKept();
+
+    await press('Cf6');
+
+    expect(Array.from(evaluationField()!.options, (option) => option.textContent!.trim())).toEqual([
+      'Aucune', 'Égalité (=)', 'Position peu claire (∞)',
+      'Avantage léger des blancs (⩲)', 'Avantage net des blancs (±)', 'Avantage décisif des blancs (+−)',
+      'Avantage léger des noirs (⩱)', 'Avantage net des noirs (∓)', 'Avantage décisif des noirs (−+)',
+    ]);
+  });
+
+  it('shows the evaluation of a position beside the judgement of its move', async () => {
+    await consultKept({
+      judgementsOf: () => of([{ move: 1, judgement: 'GOOD' as const }]),
+      evaluationsOf: () => of([{ move: 1, evaluation: 'EQUAL' as const }]),
+    });
+
+    await press('Cf3!, bon coup, égalité');
+
+    expect(current()).toBe('Cf3! =');
+    expect(judgementField()!.value).toBe('GOOD');
+    expect(evaluationField()!.value).toBe('EQUAL');
+  });
+
+  it('withdraws the evaluation of a position', async () => {
+    const evaluated: unknown[] = [];
+    await consultKept({
+      evaluationsOf: () => of([{ move: 2, evaluation: 'UNCLEAR' as const }]),
+      evaluate: (_, move, evaluation) => (evaluated.push([move, evaluation]), of({ pgn: '1. Nf3 Nf6 *' })),
+    });
+    await press('Cf6, position peu claire');
+
+    await evaluate('');
+
+    expect(evaluated).toEqual([[2, undefined]]);
+    expect(current()).toBe('Cf6');
+  });
+
+  it('tells that an evaluation is not kept, and shows the one that is', async () => {
+    await consultKept({ evaluate: () => throwError(() => new Error('down')) });
+    await press('Cf6');
+
+    await evaluate('EQUAL');
+
+    expect(alerts()).toEqual(['L\'évaluation n\'a pas été enregistrée. Réessayez.']);
+    expect(evaluationField()!.value).toBe('');
+  });
+
+  it('asks for no evaluation in a variation', async () => {
+    await consultKept({ variationsOf: () => of(D5) });
+
+    await press('d5');
+
+    expect(judgementField()).not.toBeNull();
+    expect(evaluationField()).toBeNull();
+  });
+
+  it('tells that the evaluations cannot be read, and asks for none', async () => {
+    await consultKept({ evaluationsOf: () => throwError(() => new Error('down')) });
+    await press('Cf6');
+
+    expect(alerts()).toContain('Les évaluations n\'ont pas pu être lues. Réessayez.');
+    expect(evaluationField()).toBeNull();
   });
 
   const commentField = () => page.querySelector<HTMLTextAreaElement>('app-move-annotation textarea');

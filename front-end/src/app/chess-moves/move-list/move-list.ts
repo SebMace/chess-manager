@@ -9,6 +9,8 @@ export interface WrittenMove {
   /** The sign judging the move, and what it means. */
   mark?: string;
   meaning?: string;
+  /** The sign evaluating the position the move leads to, and what it means. */
+  evaluation?: { sign: string; meaning: string };
   variation?: WrittenMove[];
 }
 
@@ -24,8 +26,8 @@ export interface WrittenMove {
           <span class="number">{{ move.number }}</span>
           <button [matButton]="current() === ply ? 'filled' : 'text'" type="button"
             [attr.aria-current]="current() === ply ? 'step' : null"
-            [attr.aria-label]="move.mark ? move.san + move.mark + ', ' + move.meaning : null"
-            (click)="choose($event); goTo.emit(ply)" (dblclick)="vary.emit(ply)">{{ move.san }}{{ move.mark }}</button>
+            [attr.aria-label]="spoken(move)"
+            (click)="choose($event); goTo.emit(ply)" (dblclick)="vary.emit(ply)">{{ move.san }}{{ move.mark }}{{ move.evaluation ? ' ' + move.evaluation.sign : '' }}</button>
         </li>
         @if (move.variation; as line) {
           <li class="variation">
@@ -37,7 +39,7 @@ export interface WrittenMove {
                 <span class="number">{{ proposed.number }}</span>
               }
               <button [matButton]="shown ? 'filled' : 'text'" type="button" [attr.aria-current]="shown ? 'step' : null"
-                [attr.aria-label]="proposed.mark ? proposed.san + proposed.mark + ', ' + proposed.meaning : null"
+                [attr.aria-label]="spoken(proposed)"
                 (click)="choose($event); goToVariation.emit({ insteadOf: ply, step })" (dblclick)="vary.emit(ply)">{{ proposed.san }}{{ proposed.mark }}</button>
             }
             <span>)</span>
@@ -83,6 +85,13 @@ export class MoveList {
         ? list.scrollTop + move.top - list.getBoundingClientRect().top - (list.clientHeight - move.height) / 2
         : 0;
     });
+  }
+
+  /** What the signs of a move mean, for who hears the list; nothing to add to a move without a sign. */
+  protected spoken({ san, mark, meaning, evaluation }: WrittenMove): string | null {
+    return mark || evaluation
+      ? [san + (mark ?? ''), meaning, evaluation?.meaning].filter((said) => said).join(', ')
+      : null;
   }
 
   protected choose(event: Event): void {

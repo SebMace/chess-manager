@@ -207,6 +207,46 @@ class GameTests {
         assertEquals("1. Nf3 (1. d4 e5) 1... Nf6 *", movetextOf(game));
     }
 
+    @Test
+    void should_write_the_evaluation_of_a_position_between_the_judgement_and_the_comment_of_its_move() {
+        Game game = gameOf("Nf3", "Nf6");
+        game.comment(1, "Souple.");
+        game.judge(1, MoveJudgement.GOOD);
+
+        game.evaluate(1, PositionEvaluation.WHITE_SLIGHTLY_BETTER);
+
+        assertEquals("1. Nf3 $1 $14 {Souple.} 1... Nf6 *", movetextOf(game));
+    }
+
+    @Test
+    void should_keep_only_the_last_evaluation_of_a_position() {
+        Game game = gameOf("Nf3", "Nf6");
+
+        game.evaluate(2, PositionEvaluation.UNCLEAR);
+        game.evaluate(2, PositionEvaluation.EQUAL);
+
+        assertEquals("1. Nf3 Nf6 $10 *", movetextOf(game));
+    }
+
+    @Test
+    void should_withdraw_the_evaluation_of_a_position_and_leave_the_judgement_of_its_move() {
+        Game game = gameOf("Nf3", "Nf6");
+        game.judge(1, MoveJudgement.GOOD);
+        game.evaluate(1, PositionEvaluation.UNCLEAR);
+
+        game.withdrawEvaluation(1);
+
+        assertEquals("1. Nf3 $1 Nf6 *", movetextOf(game));
+    }
+
+    @Test
+    void should_refuse_to_evaluate_a_position_that_no_move_led_to() {
+        Game game = gameOf("Nf3");
+
+        assertThrows(IllegalArgumentException.class, () -> game.evaluate(0, PositionEvaluation.EQUAL));
+        assertThrows(IllegalArgumentException.class, () -> game.withdrawEvaluation(2));
+    }
+
     private static Game annotatedVariation() {
         Game game = gameOf("Nf3", "Nf6");
         game.propose(moves("e4", "e5"), 1, PASSING_THE_TURN);

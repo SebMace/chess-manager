@@ -14,6 +14,8 @@ import chessmoves.domain.Move;
 import chessmoves.domain.MoveJudgement;
 import chessmoves.domain.Players;
 import chessmoves.domain.VariationStep;
+import chessmoves.domain.PositionEvaluation;
+import chessmoves.evaluateposition.EvaluatePosition;
 import chessmoves.judgemove.JudgeMove;
 import chessmoves.keepgame.KeepGame;
 import chessmoves.ports.InMemoryKeptGames;
@@ -36,6 +38,7 @@ public class AnnotationSteps {
     private final AddVariation addVariation = new AddVariation(new ChesslibPgnReader(), new ChesslibRules(), keptGames);
     private final JudgeMove judgeMove = new JudgeMove(new ChesslibPgnReader(), new ChesslibRules(), keptGames);
     private final CommentMove commentMove = new CommentMove(new ChesslibPgnReader(), new ChesslibRules(), keptGames);
+    private final EvaluatePosition evaluatePosition = new EvaluatePosition(new ChesslibPgnReader(), new ChesslibRules(), keptGames);
     private GameId kept;
     private int replacedMove;
     private GameStillInProgress refusal;
@@ -101,6 +104,21 @@ public class AnnotationSteps {
         assertEquals(comment, annotations().comments().get(stepOf(proposedMove).step()));
     }
 
+    @When("the player evaluates the position after {string} as {string}")
+    public void playerEvaluates(String playedMove, String evaluation) {
+        try {
+            evaluatePosition.evaluate(PLAYER, kept, halfMoveOf(playedMove), evaluationNamed(evaluation));
+        } catch (GameStillInProgress refusal) {
+            this.refusal = refusal;
+        }
+    }
+
+    @Then("the position after {string} is evaluated {string}")
+    public void positionIsEvaluated(String playedMove, String evaluation) {
+        assertEquals(evaluationNamed(evaluation),
+                evaluatePosition.evaluationsOf(PLAYER, kept).orElseThrow().get(halfMoveOf(playedMove)));
+    }
+
     @Then("the player is told to finish entering the game first")
     public void playerIsToldToFinishFirst() {
         assertNotNull(refusal);
@@ -123,6 +141,10 @@ public class AnnotationSteps {
 
     private static MoveJudgement judgementNamed(String judgement) {
         return MoveJudgement.valueOf(judgement.toUpperCase().replace(' ', '_'));
+    }
+
+    private static PositionEvaluation evaluationNamed(String evaluation) {
+        return PositionEvaluation.valueOf(evaluation.toUpperCase().replace(' ', '_'));
     }
 
     private static List<Move> movesOf(String moves) {
