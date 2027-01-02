@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.SortedMap;
 import java.util.StringJoiner;
 import java.util.TreeMap;
@@ -125,10 +126,15 @@ public final class Game {
                 [White "%s"]
                 [Black "%s"]
                 [Result "%s"]
-
+                %s
                 %s
                 """.formatted(Pgn.tagValue(players.white()), Pgn.tagValue(players.black()), result.written(),
+                ratingTag("WhiteElo", players.whiteElo()) + ratingTag("BlackElo", players.blackElo()),
                 movetext(result));
+    }
+
+    private static String ratingTag(String name, OptionalInt rating) {
+        return rating.isPresent() ? "[%s \"%d\"]\n".formatted(name, rating.getAsInt()) : "";
     }
 
     /** The notation of a move that checkmates ends with #; the side then to move is the one mated. */

@@ -10,6 +10,7 @@ import chessmoves.domain.GameId;
 import chessmoves.domain.Players;
 import chessmoves.keepgame.GameAlreadyOver;
 import chessmoves.keepgame.KeepGame;
+import chessmoves.keepgame.PlayersAlreadySet;
 import chessmoves.ports.InMemoryKeptGames;
 import io.cucumber.java.en.Given;
 import io.cucumber.java.en.Then;
@@ -17,6 +18,7 @@ import io.cucumber.java.en.When;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.OptionalInt;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -30,6 +32,7 @@ public class KeepGameSteps {
     private List<Move> entered = List.of();
     private GameId kept;
     private GameAlreadyOver refusal;
+    private PlayersAlreadySet playersRefusal;
     private final Players players = new Players("Alice Bernard", "Hugo Dubois");
 
     @Given("the player has entered the moves {string}")
@@ -61,6 +64,25 @@ public class KeepGameSteps {
         }
     }
 
+    @Given("a game still going on is saved with the players {string} and {string}")
+    public void gameSavedWithPlayers(String white, String black) {
+        kept = keepGame.keep(PLAYER, movesOf("e4"), new Players(white, black), GameResult.UNKNOWN).id();
+    }
+
+    @When("the player finishes it naming {string} instead of {string}")
+    public void playerFinishesItWithOtherPlayers(String instead, String saved) {
+        try {
+            keepGame.keepAgain(PLAYER, kept, movesOf("e4"), new Players(instead, "NN"), GameResult.DRAW);
+        } catch (PlayersAlreadySet refusal) {
+            this.playersRefusal = refusal;
+        }
+    }
+
+    @Then("the player is told that the players of the game are already set")
+    public void playerIsToldThePlayersAreSet() {
+        assertNotNull(playersRefusal);
+    }
+
     @Then("the player is told that the game is already over")
     public void playerIsToldTheGameIsOver() {
         assertNotNull(refusal);
@@ -85,6 +107,19 @@ public class KeepGameSteps {
     @When("the player keeps the game without naming the players, its result unknown")
     public void playerKeepsAnonymousGame() {
         keepGame.keep(PLAYER, entered, new Players("", ""), GameResult.UNKNOWN);
+    }
+
+    @When("the player keeps the game of {string} rated {int} against a player left unnamed, won by white")
+    public void playerKeepsRatedGame(String white, int rating) {
+        Players players = new Players(white, "NN", OptionalInt.of(rating), OptionalInt.empty());
+        keepGame.keep(PLAYER, entered, players, GameResult.WHITE_WINS);
+    }
+
+    @Then("the kept game tells that white is rated {int} and tells no rating for black")
+    public void keptGameTellsTheRatingOfWhite(int rating) {
+        String pgn = keptGames.keptBy(PLAYER).getFirst().pgn();
+        assertTrue(pgn.contains("[WhiteElo \"" + rating + "\"]"), pgn);
+        assertTrue(!pgn.contains("BlackElo"), pgn);
     }
 
     @Then("the kept game of {string} against {string} reads {string}")

@@ -4,11 +4,13 @@ import chessmoves.domain.OwnerId;
 import java.security.Principal;
 import chessmoves.domain.GameId;
 import chessmoves.domain.GameResult;
+import chessmoves.domain.ImpossibleRating;
 import chessmoves.domain.Move;
 import chessmoves.domain.Players;
 import chessmoves.keepgame.GameAlreadyOver;
 import chessmoves.keepgame.KeepGame;
 import chessmoves.keepgame.KeptGame;
+import chessmoves.keepgame.PlayersAlreadySet;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -20,6 +22,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
+import java.util.OptionalInt;
 import java.util.UUID;
 
 @RestController
@@ -34,7 +37,7 @@ public class KeepGameController {
     @ResponseStatus(HttpStatus.CREATED)
     public KeptGameResponse keep(@RequestBody GameToKeepRequest request, Principal player) {
         List<Move> moves = request.moves().stream().map(Move::new).toList();
-        Players players = new Players(request.white(), request.black());
+        Players players = request.players();
         KeptGame kept = keepGame.keep(OwnerId.of(player.getName()), moves, players, request.result());
         return new KeptGameResponse(kept.id().value(), kept.pgn());
     }
@@ -42,7 +45,7 @@ public class KeepGameController {
     @PutMapping("/games/{id}")
     public ResponseEntity<KeptGameResponse> keepAgain(@PathVariable UUID id, @RequestBody GameToKeepRequest request, Principal player) {
         List<Move> moves = request.moves().stream().map(Move::new).toList();
-        Players players = new Players(request.white(), request.black());
+        Players players = request.players();
         return ResponseEntity.of(keepGame.keepAgain(OwnerId.of(player.getName()), new GameId(id), moves, players, request.result())
                 .map(kept -> new KeptGameResponse(kept.id().value(), kept.pgn())));
     }
@@ -52,7 +55,26 @@ public class KeepGameController {
         return ResponseEntity.status(HttpStatus.CONFLICT).body(new RefusalResponse("game-over"));
     }
 
-    public record GameToKeepRequest(List<String> moves, String white, String black, GameResult result) {
+    @ExceptionHandler(PlayersAlreadySet.class)
+    public ResponseEntity<RefusalResponse> refuseToChangeThePlayers() {
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(new RefusalResponse("players-set"));
+    }
+
+    @ExceptionHandler(ImpossibleRating.class)
+    public ResponseEntity<RefusalResponse> refuseAnImpossibleRating() {
+        return ResponseEntity.badRequest().body(new RefusalResponse("impossible-rating"));
+    }
+
+    /** The ratings are left out when they are not told. */
+    public record GameToKeepRequest(List<String> moves, String white, String black, GameResult result,
+            Integer whiteElo, Integer blackElo) {
+        Players players() {
+            return new Players(white, black, ratingOf(whiteElo), ratingOf(blackElo));
+        }
+
+        private static OptionalInt ratingOf(Integer rating) {
+            return rating == null ? OptionalInt.empty() : OptionalInt.of(rating);
+        }
     }
 
     public record KeptGameResponse(UUID id, String pgn) {

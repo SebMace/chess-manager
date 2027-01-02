@@ -42,6 +42,9 @@ export interface GameToKeep {
   white: string;
   black: string;
   result: GameResult;
+  /** Left out when not told. */
+  whiteElo?: number;
+  blackElo?: number;
 }
 
 /** A game once kept: its identity and the PGN that was kept. */
@@ -116,3 +119,6 @@ export abstract class Games {
 
 /** The game to write over has a result: it is finished, and stays as it was kept. */
 export class GameAlreadyOver extends Error {}
+
+/** The players saved with a game are set for good. */
+export class PlayersAlreadySet extends Error {}

@@ -5,7 +5,7 @@ import { MatchersV3 } from '@pact-foundation/pact';
 import { firstValueFrom } from 'rxjs';
 import { adapterAgainst, frontEndContract } from '../../../testing/front-end-contract';
 import { HttpGames } from './http-games';
-import { GameAlreadyOver } from '../ports/games';
+import { GameAlreadyOver, PlayersAlreadySet } from '../ports/games';
 
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 const AFTER_NF3 = 'rnbqkbnr/pppppppp/8/8/8/5N2/PPPPPPPP/RNBQKB1R b KQkq - 1 1';
@@ -135,7 +135,9 @@ describe('HttpGames', () => {
       }));
 
   it('keeps a game', () => {
-    const game = { moves: ['e4'], white: 'Alice Bernard', black: 'Hugo Dubois', result: 'WHITE_WINS' } as const;
+    const game = {
+      moves: ['e4'], white: 'Bernard, Alice', black: 'Dubois, Hugo', result: 'WHITE_WINS', whiteElo: 1850, blackElo: 2100,
+    } as const;
     const id = '5d3c5b0e-6a52-4f3f-9c57-2a1d8c1b7f10';
     return frontEndContract
       .addInteraction()
@@ -163,6 +165,22 @@ describe('HttpGames', () => {
       .executeTest(async (mockServer) => {
         await expect(firstValueFrom(adapterAgainst(HttpGames, mockServer.url).keepAgain(id, game)))
           .resolves.toEqual({ id, pgn: '1. e4 e5 *' });
+      });
+  });
+
+  it('tells that the players saved with a game are not changed', () => {
+    const id = '5d3c5b0e-6a52-4f3f-9c57-2a1d8c1b7f10';
+    const game = { moves: ['e4'], white: 'Durand, Alice', black: 'NN', result: 'UNKNOWN' } as const;
+    return frontEndContract
+      .addInteraction()
+      .given('a game still going on is kept with its players')
+      .uponReceiving('a request to change the players of a game')
+      .withRequest('PUT', MatchersV3.fromProviderState('/api/games/${gameId}', `/api/games/${id}`), (request) =>
+        request.jsonBody(game))
+      .willRespondWith(409, (response) => response.jsonBody({ refusal: 'players-set' }))
+      .executeTest(async (mockServer) => {
+        await expect(firstValueFrom(adapterAgainst(HttpGames, mockServer.url).keepAgain(id, game)))
+          .rejects.toBeInstanceOf(PlayersAlreadySet);
       });
   });
 

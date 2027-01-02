@@ -217,6 +217,13 @@ class FrontEndContractTests {
         return Map.of("gameId", id.value().toString());
     }
 
+    @State("a game still going on is kept with its players")
+    Map<String, Object> aGameStillGoingOnIsKeptWithItsPlayers() {
+        GameId id = keepGame.keep(alice(), List.of(new Move("e4")), new Players("Bernard, Alice", "NN"),
+                GameResult.UNKNOWN).id();
+        return Map.of("gameId", id.value().toString());
+    }
+
     @State("a game is kept by another player")
     Map<String, Object> aGameIsKeptByAnotherPlayer() {
         KeptGame game = keepGame.keep(new OwnerId(UUID.randomUUID()), List.of(new Move("e4")),
