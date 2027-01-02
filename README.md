@@ -221,14 +221,15 @@ screens show only the sign-in form to a person who is not signed in.
 |---|---|
 | `GET /api/features` | `200 {"clubsAndCompetitions": ...}`, without signing in |
 | `GET /api/session` | `200 {"username": ...}`, or `401` when nobody is signed in |
-| `POST /api/login` with the form `username`, `password` | `204`, or `401` |
+| `POST /api/login` with the form `username`, `password` | `204`, `401`, or `429` after too many failures |
 | `POST /api/logout` | `204` |
 
 The session is held in the memory of the back-end, in an `HttpOnly`, `SameSite=Lax` cookie, `Secure`
 behind HTTPS. It ends after 12 hours without a request, and when the back-end restarts. If it ends
 while a game is being entered, the same person finds their moves again after signing in; a reload loses them. Every request
 that changes something sends back, in the header `X-XSRF-TOKEN`, the token of the `XSRF-TOKEN` cookie
-(CSRF). Repeated sign-in attempts are not slowed down yet: this must be done before going online.
+(CSRF). After five failed sign-ins on one name from one address, attempts are refused for fifteen minutes
+([ADR 0051](docs/adr/0051-freiner-les-essais-de-connexion.md)).
 
 *Private games* (ADR 0047): a kept game belongs to the person who kept it, as their session says,
 never as the request says. The game of another person does not exist for them. Games kept before
@@ -776,7 +777,8 @@ The local check cannot see these. From a machine other than the server, with the
 The proxy is limited to one core, so that a flood of password attempts leaves the rest of the server
 running. It does not block the attacker: during a flood, people already in wait longer.
 
-Not there yet: blocking repeated password or sign-in attempts, and HSTS.
+Not there yet: blocking repeated attempts on the password of the proxy, and HSTS. Repeated sign-in
+attempts on an account are slowed down (ADR 0051).
 
 ### Backups
 
@@ -952,7 +954,7 @@ accounts/
   ports/                   shared ports: Accounts, PasswordHasher, PasswordGenerator
   createaccount/           CreateAccount, its refusal, cli/CreateAccountCommand
   renewpassword/           RenewPassword, its refusal, cli/RenewPasswordCommand
-  signin/                  security/ (AccountSignIns, SignedInAccount), rest/SessionController
+  signin/                  SignInAttempts, security/ (AccountSignIns, SignedInAccount, SlowedSignIns), rest/SessionController
   persistence/             JdbcAccounts
   security/                DelegatingPasswordHasher, RandomPasswords
 chessmoves/

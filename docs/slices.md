@@ -62,8 +62,7 @@ provisoire) et à chaque redémarrage. Couches : adaptateurs de Spring Security 
 écran, déploiement. Ni domaine, ni cas d'usage nouveau, ni migration, ni scénario Cucumber : le
 comportement est vérifié au niveau HTTP (`infrastructure.SignInTests`) et à l'écran.
 
-Restent : les essais répétés ne sont pas freinés ; une session perdue pendant une saisie ramène à la
-connexion et **les coups non conservés sont perdus** (slice 4).
+Depuis, les essais répétés sont freinés (ADR 0051) et la slice 4 garde les coups d'une saisie interrompue.
 
 **Slice 4, session expirée pendant une saisie (livrée).** Quand la session finit pendant qu'on saisit une
 partie, l'écran de connexion le dit et l'écran de saisie attend, caché. La même personne se reconnecte et
@@ -92,8 +91,9 @@ Couches de la slice 3 : scénarios, cas d'usage, `OwnerId`, port, persistance (m
 écran « partie consultée » et script de rattachement. Reste : rendre `owner_id` obligatoire par une
 migration ultérieure (ADR 0047).
 
-**Avant toute mise en ligne**, quand elle reprendra : freiner les essais de connexion répétés, fermer
-les clubs et les compétitions dans l'application déployée, puis retirer le mot de passe du proxy.
+**Avant toute mise en ligne** : les essais de connexion répétés sont freinés (ADR 0051) et les clubs et
+compétitions sont fermés dans l'application déployée. Avant de retirer le mot de passe du proxy, réexaminer
+le frein (ADR 0051).
 
 Questions ouvertes :
 

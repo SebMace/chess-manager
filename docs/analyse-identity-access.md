@@ -43,11 +43,11 @@ désignation non validée.
 | Sujet | Disposition |
 |---|---|
 | Mots de passe | `DelegatingPasswordEncoder` de Spring Security |
-| Session | côté serveur ; cookie `HttpOnly`, `SameSite`, `Secure` en déploiement ; identifiant renouvelé à la connexion ; expiration à fixer |
+| Session | côté serveur ; cookie `HttpOnly`, `SameSite`, `Secure` en déploiement ; identifiant renouvelé à la connexion ; 12 heures sans requête (valeur provisoire) |
 | CSRF | protection de Spring Security, jeton lu par Angular, y compris à la connexion et à la déconnexion |
 | CORS | aucun à ouvrir : front et API ont la même origine, par le proxy de développement comme par Caddy |
 | XSS | Angular échappe par défaut ; interdire `innerHTML` sur noms et commentaires ; envisager une Content-Security-Policy avant mise en ligne |
-| Essais répétés | absents de Spring Security : à construire ou confier au proxy, avant mise en ligne |
+| Essais répétés | freinés par l'application (ADR 0051) |
 | Énumération | même réponse pour un compte inconnu et un mauvais mot de passe ; la partie d'un autre est « introuvable » |
 | Secrets | aucun mot de passe dans Git ; la commande de création l'affiche une fois |
 | HTTPS | assuré par Caddy |
