@@ -1176,6 +1176,7 @@ a board of a match* ?
 | Comment a move | `chessmoves` | livrée | Judge a move |
 | Annotate a move of a variation (évolution de *Judge a move* et *Comment a move*) | `chessmoves` | livrée | Comment a move, Add a variation to a game |
 | Evaluate a position | `chessmoves` | livrée | Judge a move |
+| Add a variation to a variation (sous-variantes, demandées le 2 janvier 2027) | `chessmoves` | à venir, voir `docs/questions/chessmoves.md` | Annotate a move of a variation |
 | Propose a variation with the keyboard | écran | à venir | Add a variation to a game |
 | Add a variation to a game | `chessmoves` | livrée | Keep a game |
 | Confront the analysis with an engine | à décider | à venir | Add a variation to a game, Comment a move, Evaluate a position |
