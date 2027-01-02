@@ -83,6 +83,10 @@ agreed. Work autonomously inside the approved small scope, then report evidence.
 Do not delegate to subagents or parallel agents unless the user explicitly requests it. The user
 must be able to follow the reasoning and the sequence of changes.
 
+Permanent exception (ADR 0052): the `architecte` agent, which may consult `vsa-slicer`, is always
+called twice for the work of a bounded-context agent, to frame it before the first RED and to give a
+verdict before the merge.
+
 ### 3.3 Interpret the user's intent correctly
 
 - **Explain, review, assess, or plan:** remain read-only. Do not edit files.
@@ -694,6 +698,19 @@ Keep a single work in progress so that the Git history stays linear and easy to 
 - Do not block: the user may decide to proceed, typically when the other pull request is under
   control (small, independent, touching other files). Then name the overlapping files, if any,
   and the order in which the two should be merged.
+
+### 18.2 Parallel sessions of the agents
+
+During a session launched by the user (ADR 0052), this section replaces §18.1:
+
+- one work in progress per bounded context, each in its own worktree and branch;
+- the `architecte` agent frames each work, sets the merge order, and reserves the Flyway migration and
+  ADR numbers;
+- each agent may create its branch, commit, push that branch, and open its pull request. It never
+  merges: for the first session, pull requests stay open until the user agrees;
+- a question goes to `docs/questions/<context>.md`, then to `architecte`, who judges its relevance. One
+  that belongs to the user waits for them, and the agent moves to work that does not depend on it;
+- at the end, each agent reports on its own context: delivered, in progress, open questions.
 
 ## 19. Verification
 

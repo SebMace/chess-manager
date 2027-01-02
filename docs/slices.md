@@ -23,7 +23,8 @@ utilisateur retrouve ses parties, et elles seules (ADR 0047), avec un bounded co
 `accounts` pour les utilisateurs et l'authentification. Un compte peut être créé et il faut se
 connecter pour accéder à l'application ; chacun ne voit et ne change que ses parties.
 
-Une pull request à la fois (`AGENTS.md` §18.1). L'agent est celui de l'ADR 0039.
+Une pull request à la fois, sauf pendant une session parallèle des agents (`AGENTS.md` §18). L'agent est
+celui de l'ADR 0039, coordonné par l'architecte (ADR 0052).
 
 | # | Slice | Démontre | État |
 |---|---|---|---|
@@ -406,8 +407,8 @@ Depuis le 23 octobre 2026, le thème *Compétitions* est découpé pour un premi
 bounded context `competition` à part (ADR 0027), des slices nommées d'après leur cas
 d'usage, chacune passée au crible YAGNI.
 
-Depuis l'ADR 0032, aucune nouvelle slice de compétition n'est planifiée : les slices « à venir » de
-cette section attendent.
+L'ADR 0053 lève la pause posée par l'ADR 0032 : les slices « à venir » de cette section peuvent être
+planifiées.
 
 **Le besoin.** Les clubs créés dans l'application engagent chacun une équipe dans le championnat
 interclubs de Nationale 4 de la Ligue du Centre-Val de Loire, dont le Loiret est l'un des six
@@ -1065,9 +1066,8 @@ selon ce dont elle a besoin.
 Une règle les traverse : `chessmoves` garde des parties indépendantes de toute équipe et de toute
 compétition.
 
-L'ADR 0032 ne planifie aucune nouvelle slice dans la gestion de club ni dans les compétitions : les
-chaînes *Désigner les joueurs* et *Rattacher à une compétition* demandent un nouvel ADR avant d'être
-commencées.
+L'ADR 0053 lève la pause de l'ADR 0032 : les chaînes *Désigner les joueurs* et *Rattacher à une
+compétition* peuvent être planifiées.
 
 ### Annoter sa partie
 

@@ -4,7 +4,7 @@ Date : 2027-01-02
 
 ## Statut
 
-Proposée. Précise [0039](0039-un-agent-par-bounded-context.md), sans la remplacer.
+Acceptée. Précise [0039](0039-un-agent-par-bounded-context.md), sans la remplacer.
 
 ## Contexte
 
@@ -44,7 +44,7 @@ composant partagé s'adresse à l'architecte, qui dit quel agent fait quoi et da
    une session, cette règle remplace « une pull request à la fois » (§18.1) ; l'architecte
    fixe l'ordre de fusion et réserve les numéros de migration et d'ADR.
 3. Un agent note ses questions dans son bounded context et les soumet à l'architecte, qui juge leur
-   pertinence. Celles qui reviennent au Product Owner l'attendent : l'agent passe à un travail qui
+   pertinence (`docs/questions/<contexte>.md`). Celles qui reviennent au Product Owner l'attendent : l'agent passe à un travail qui
    n'en dépend pas.
 4. À la fin, chaque agent remet au Product Owner le bilan de son contexte : livré, en cours,
    questions.
@@ -76,7 +76,7 @@ décidera après cet essai.
 
 - `AGENTS.md` (§3.2) interdit de déléguer à un autre agent sans demande explicite. Il recevra une
   exception permanente, limitée au cadrage et au verdict de l'architecte.
-- Les fiches des agents et le modèle de pull request sont à mettre à jour.
+- Les fiches des agents et le modèle de pull request rappellent ces deux passages.
 - Chaque chantier coûte deux passages de plus, même petit.
 - Une slice qui dépend d'une pull request encore ouverte attend la session suivante.
 - Le contrat Pact et `docs/slices.md` sont communs à tous : ils seront les premières sources de conflit

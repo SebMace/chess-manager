@@ -11,7 +11,7 @@ pause sur la gestion de club et les compétitions.
 
 L'ADR 0032 ne planifie aucune nouvelle slice dans la gestion de club ni dans les compétitions. Le
 Product Owner veut que les agents des quatre bounded contexts travaillent en parallèle
-([0052](0052-l-architecte-coordonne-les-agents.md), proposée). Sans levée de la pause, deux d'entre
+([0052](0052-l-architecte-coordonne-les-agents.md)). Sans levée de la pause, deux d'entre
 eux n'auraient rien à faire.
 
 ## Décision
