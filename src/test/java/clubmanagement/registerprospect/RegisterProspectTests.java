@@ -29,7 +29,7 @@ class RegisterProspectTests {
     void should_save_the_person_and_the_prospect_relationship() {
         RegisterProspect register = new RegisterProspect(people, relationships, season, () -> personId);
 
-        PersonId registeredId = register.execute(clubId, "Camille", "Martin", "camille@example.org");
+        PersonId registeredId = register.registerNewProspect(clubId, "Camille", "Martin", "camille@example.org");
 
         assertEquals(personId, registeredId);
         Person person = people.find(registeredId).orElseThrow();
@@ -41,10 +41,10 @@ class RegisterProspectTests {
     @Test
     void should_register_the_same_person_as_a_prospect_of_another_club() {
         RegisterProspect register = new RegisterProspect(people, relationships, season, () -> personId);
-        register.execute(clubId, "Camille", "Martin", "camille@example.org");
+        register.registerNewProspect(clubId, "Camille", "Martin", "camille@example.org");
         ClubId anotherClub = new ClubId(UUID.fromString("00000000-0000-0000-0000-000000000003"));
 
-        register.execute(personId, anotherClub);
+        register.registerKnownPersonAsProspect(personId, anotherClub);
 
         assertEquals(PROSPECT, relationships.find(personId, clubId).orElseThrow().status());
         assertEquals(PROSPECT, relationships.find(personId, anotherClub).orElseThrow().status());
@@ -54,12 +54,12 @@ class RegisterProspectTests {
     @EnumSource(FfeLicenseType.class)
     void should_reject_a_licensed_person_as_a_prospect_in_any_club(FfeLicenseType type) {
         RegisterProspect register = new RegisterProspect(people, relationships, season, () -> personId);
-        register.execute(clubId, "Camille", "Martin", "camille@example.org");
+        register.registerNewProspect(clubId, "Camille", "Martin", "camille@example.org");
         new RegisterLicense(people, relationships, season).registerFirstLicenseOf(personId, clubId, new FfeId("A12345"), type);
         ClubId anotherClub = new ClubId(UUID.fromString("00000000-0000-0000-0000-000000000003"));
 
-        assertThrows(IllegalStateException.class, () -> register.execute(personId, clubId));
-        assertThrows(IllegalStateException.class, () -> register.execute(personId, anotherClub));
+        assertThrows(IllegalStateException.class, () -> register.registerKnownPersonAsProspect(personId, clubId));
+        assertThrows(IllegalStateException.class, () -> register.registerKnownPersonAsProspect(personId, anotherClub));
 
         assertEquals(MEMBER, relationships.find(personId, clubId).orElseThrow().status());
         assertEquals(type, relationships.find(personId, clubId).orElseThrow().license(season).orElseThrow());

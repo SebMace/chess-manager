@@ -28,7 +28,7 @@ public class RegisterProspect {
         this.identities = identities;
     }
 
-    public PersonId execute(ClubId clubId, String firstName, String lastName, String email) {
+    public PersonId registerNewProspect(ClubId clubId, String firstName, String lastName, String email) {
         PersonId id = identities.get();
         ClubRelationship relationship = new ClubRelationship(id, clubId);
         people.save(new Person(id, firstName, lastName, email));
@@ -36,7 +36,7 @@ public class RegisterProspect {
         return id;
     }
 
-    public void execute(PersonId personId, ClubId clubId) {
+    public void registerKnownPersonAsProspect(PersonId personId, ClubId clubId) {
         people.find(personId).orElseThrow();
         new ClubAffiliations(relationships.findByPerson(personId)).requireUnlicensed(currentSeason);
         relationships.save(new ClubRelationship(personId, clubId));
