@@ -66,3 +66,4 @@ Le numéro 0026 manque : il est porté par un travail non fusionné. Les numéro
 | [0048](0048-joueur-compte-et-visibilite-des-parties.md) | Distinguer joueur et utilisateur, et donner une visibilité aux parties | Proposée |
 | [0049](0049-louer-le-serveur-chez-pulseheberg.md) | Louer le serveur chez PulseHeberg | Proposée |
 | [0050](0050-reprendre-la-mise-en-ligne.md) | Reprendre la mise en ligne | Acceptée |
+| [0051](0051-freiner-les-essais-de-connexion.md) | Freiner les essais de connexion répétés | Acceptée |

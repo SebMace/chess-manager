@@ -9,6 +9,7 @@ import { Session } from '../session';
 const PROBLEMS = {
   incomplete: "Saisissez votre nom d'utilisateur et votre mot de passe.",
   refused: "Le nom d'utilisateur ou le mot de passe est incorrect.",
+  'too-many': "Trop d'essais ratés. La connexion est refusée pendant 15 minutes.",
   failed: "La connexion n'a pas abouti. Réessayez.",
 };
 
@@ -52,7 +53,7 @@ export class SignIn {
     this.problem.set(username && password ? '' : PROBLEMS.incomplete);
     if (this.problem()) return;
     this.sessions.signIn(username, password).subscribe({
-      next: (accepted) => (accepted ? this.session.load() : this.problem.set(PROBLEMS.refused)),
+      next: (answer) => (answer === 'accepted' ? this.session.load() : this.problem.set(PROBLEMS[answer])),
       error: () => this.problem.set(PROBLEMS.failed),
     });
   }

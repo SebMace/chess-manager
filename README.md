@@ -74,8 +74,9 @@ linked to users, clubs and matches progressively, each link with its own use cas
 
 This is acceptable for a first private beta holding only demonstration data and fictitious names.
 The deployed application closes clubs and competitions (`chess-manager.clubs-and-competitions=false`).
-Before going online, repeated sign-in attempts must still be slowed down (ADR
-[0047](docs/adr/0047-identifier-les-utilisateurs-et-donner-un-proprietaire-aux-parties.md)).
+After five failed sign-ins on one name from one address, attempts are refused for fifteen minutes (`429`).
+The password of the proxy stays in place for now (ADR
+[0051](docs/adr/0051-freiner-les-essais-de-connexion.md)).
 
 Chess Decision, a personal chess-improvement tool that confronts the reasoning a player submits
 about a position with the concrete resources of that position, was the product direction from

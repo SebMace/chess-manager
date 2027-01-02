@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
 import { Observable, catchError, map, of, throwError } from 'rxjs';
-import { Sessions } from '../ports/sessions';
+import { Sessions, SignInAnswer } from '../ports/sessions';
 
 @Injectable()
 export class HttpSessions implements Sessions {
@@ -10,14 +10,14 @@ export class HttpSessions implements Sessions {
   current(): Observable<string | null> {
     return this.http.get<{ username: string }>('api/session').pipe(
       map((session) => session.username),
-      whenRefused(null),
+      answeredBy<string | null>({ 401: null }),
     );
   }
 
-  signIn(username: string, password: string): Observable<boolean> {
+  signIn(username: string, password: string): Observable<SignInAnswer> {
     return this.http.post('api/login', new HttpParams({ fromObject: { username, password } })).pipe(
-      map(() => true),
-      whenRefused(false),
+      map((): SignInAnswer => 'accepted'),
+      answeredBy<SignInAnswer>({ 401: 'refused', 429: 'too-many' }),
     );
   }
 
@@ -26,8 +26,8 @@ export class HttpSessions implements Sessions {
   }
 }
 
-/** A 401 is an answer of the back-end, not a failure. */
-function whenRefused<T, R>(answer: R) {
-  return catchError<T, Observable<R>>((response: HttpErrorResponse) =>
-    response.status === 401 ? of(answer) : throwError(() => response));
+/** Some refusals are answers of the back-end, not failures. */
+function answeredBy<T>(answers: Record<number, T>) {
+  return catchError<T, Observable<T>>((response: HttpErrorResponse) =>
+    response.status in answers ? of(answers[response.status]) : throwError(() => response));
 }

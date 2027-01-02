@@ -6,6 +6,7 @@ import accounts.domain.AccountId;
 import accounts.domain.Username;
 import accounts.ports.Accounts;
 import accounts.security.DelegatingPasswordHasher;
+import accounts.signin.SignInAttempts;
 import au.com.dius.pact.provider.junit5.HttpTestTarget;
 import au.com.dius.pact.provider.junit5.PactVerificationContext;
 import au.com.dius.pact.provider.junit5.PactVerificationInvocationContextProvider;
@@ -72,6 +73,8 @@ class FrontEndContractTests {
 
     @Autowired
     private Accounts accounts;
+    @Autowired
+    private SignInAttempts signInAttempts;
     private final CreateClub createClub;
     private final RegisterNewMember registerNewMember;
     private final CreateCompetition createCompetition;
@@ -134,6 +137,13 @@ class FrontEndContractTests {
         if (accounts.withUsername(new Username("alice")).isEmpty()) {
             new CreateAccount(accounts, new DelegatingPasswordHasher(), () -> PASSWORD_OF_ALICE, AccountId::random)
                     .create(new Username("alice"));
+        }
+    }
+
+    @State("too many wrong passwords have just been typed for the account bruno")
+    void tooManyWrongPasswordsForBruno() {
+        for (int attempt = 0; attempt < 5; attempt++) {
+            signInAttempts.admit("bruno", "127.0.0.1");
         }
     }
 

@@ -46,6 +46,16 @@ describe('SignIn', () => {
       .toBe("Le nom d'utilisateur ou le mot de passe est incorrect.");
   });
 
+  it('says that too many attempts have been made, and for how long', async () => {
+    await signInWith('alice', 'wrong');
+
+    server.expectOne('api/login').flush(null, { status: 429, statusText: 'Too Many Requests' });
+    await fixture.whenStable();
+
+    expect(page.querySelector('[role="alert"]')?.textContent?.trim())
+      .toBe('Trop d\'essais ratés. La connexion est refusée pendant 15 minutes.');
+  });
+
   it('says that signing in failed when the application does not answer', async () => {
     await signInWith('alice', 'secret');
 

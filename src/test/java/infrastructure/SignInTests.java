@@ -36,6 +36,18 @@ class SignInTests {
     private CreateAccount createAccount;
 
     @Test
+    void after_five_wrong_passwords_even_the_right_one_is_refused_for_a_while() {
+        String password = createAccount.create(new Username("camille"));
+        ApiClient intruder = new ApiClient(port);
+        for (int attempt = 0; attempt < 5; attempt++) {
+            assertEquals(401, intruder.signIn("camille", "wrong").statusCode());
+        }
+
+        assertEquals(429, intruder.signIn("camille", password).statusCode());
+        assertEquals(401, intruder.get("/api/session").statusCode());
+    }
+
+    @Test
     void clubs_and_competitions_are_open_unless_the_installation_closes_them() {
         assertEquals("{\"clubsAndCompetitions\":true}", new ApiClient(port).get("/api/features").body());
     }
