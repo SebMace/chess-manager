@@ -24,6 +24,7 @@ class ArchitectureTests {
 
     private static final String ACCOUNTS_PERSISTENCE_ADAPTER = "accounts.persistence..";
     private static final String ACCOUNTS_SECURITY_ADAPTER = "accounts.security..";
+    private static final String ACCOUNTS_SIGN_IN_ADAPTER = "accounts.signin.security..";
     private static final String SPRING_SECURITY = "org.springframework.security..";
 
     private static final JavaClasses ACCOUNTS = new ClassFileImporter()
@@ -194,10 +195,11 @@ class ArchitectureTests {
     @Test
     void accounts_core_should_not_depend_on_frameworks_or_adapters() {
         noClasses().that().resideInAPackage("accounts..")
-                .and().resideOutsideOfPackages(ACCOUNTS_PERSISTENCE_ADAPTER, ACCOUNTS_SECURITY_ADAPTER)
+                .and().resideOutsideOfPackages(REST_ADAPTERS, ACCOUNTS_PERSISTENCE_ADAPTER, ACCOUNTS_SECURITY_ADAPTER,
+                        ACCOUNTS_SIGN_IN_ADAPTER)
                 .should().dependOnClassesThat()
-                .resideInAnyPackage("org.springframework..", "infrastructure..",
-                        ACCOUNTS_PERSISTENCE_ADAPTER, ACCOUNTS_SECURITY_ADAPTER)
+                .resideInAnyPackage("org.springframework..", "infrastructure..", REST_ADAPTERS,
+                        ACCOUNTS_PERSISTENCE_ADAPTER, ACCOUNTS_SECURITY_ADAPTER, ACCOUNTS_SIGN_IN_ADAPTER)
                 .because("the hexagon's core must not know about Spring or about the adapters around it")
                 .check(ACCOUNTS);
     }

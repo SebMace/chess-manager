@@ -1,12 +1,23 @@
+@let username = session.username();
 <mat-toolbar class="masthead">
   <h1><span aria-hidden="true">♞</span> Chess Manager</h1>
-  <nav aria-label="Navigation principale">
-    @for (link of links; track link.path) {
-      <a matButton [routerLink]="link.path" routerLinkActive="current" [routerLinkActiveOptions]="{ exact: true }"
-        ariaCurrentWhenActive="page">{{ link.name }}</a>
-    }
-  </nav>
+  @if (username) {
+    <nav aria-label="Navigation principale">
+      @for (link of links; track link.path) {
+        <a matButton [routerLink]="link.path" routerLinkActive="current" [routerLinkActiveOptions]="{ exact: true }"
+          ariaCurrentWhenActive="page">{{ link.name }}</a>
+      }
+    </nav>
+    <p class="signed-in">
+      Connecté : {{ username }}
+      <button matButton type="button" (click)="session.signOut()">Se déconnecter</button>
+    </p>
+  }
 </mat-toolbar>
 <main class="page">
-  <router-outlet />
+  @if (username) {
+    <router-outlet />
+  } @else if (username === null) {
+    <app-sign-in />
+  }
 </main>

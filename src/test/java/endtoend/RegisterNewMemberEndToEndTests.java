@@ -1,7 +1,10 @@
 package endtoend;
 
 import clubmanagement.domain.club.vo.ClubId;
+import accounts.createaccount.CreateAccount;
 import infrastructure.ChessManagerApplication;
+import org.junit.jupiter.api.BeforeEach;
+import support.ApiClient;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -13,7 +16,6 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
 import java.net.URI;
-import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.util.List;
@@ -35,6 +37,12 @@ class RegisterNewMemberEndToEndTests {
     private final int port;
     private final JdbcClient jdbc;
     private static int createdClubs;
+    private ApiClient api;
+
+    @BeforeEach
+    void signIn(@Autowired CreateAccount createAccount) {
+        api = ApiClient.signedIn(port, createAccount);
+    }
 
     RegisterNewMemberEndToEndTests(@LocalServerPort int port, @Autowired JdbcClient jdbc) {
         this.port = port;
@@ -110,6 +118,6 @@ class RegisterNewMemberEndToEndTests {
                 .header("Content-Type", "application/json")
                 .method(method, HttpRequest.BodyPublishers.ofString(json))
                 .build();
-        return HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString());
+        return api.send(request, HttpResponse.BodyHandlers.ofString());
     }
 }
