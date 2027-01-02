@@ -20,15 +20,16 @@ Seule la prochaine slice est détaillée ; les autres le seront quand on les dé
 
 Depuis le 1er janvier 2027, la mise en ligne est reportée (ADR 0046) et la priorité est que chaque
 utilisateur retrouve ses parties, et elles seules (ADR 0047), avec un bounded context
-`accounts` pour les utilisateurs et l'authentification. Aucun code n'est commencé.
+`accounts` pour les utilisateurs et l'authentification. Un compte peut être créé ; personne ne se
+connecte encore, et les parties restent communes.
 
 Une pull request à la fois (`AGENTS.md` §18.1). L'agent est celui de l'ADR 0039.
 
 | # | Slice | Démontre | État |
 |---|---|---|---|
-| 0 | Terminer le travail en cours (reprendre un coup à la saisie, guide de mise en ligne) et publier les ADR 0046 et 0047 | une base propre | prochaine |
-| 1 | *Create an account* (`accounts.createaccount`) | un compte est créé à la main, sans mot de passe conservé | à venir |
-| 2 | *Sign in and sign out* (`accounts.signin`) | rien n'est accessible sans se connecter ; l'utilisateur est affiché | à venir |
+| 0 | Terminer le travail en cours (reprendre un coup à la saisie, guide de mise en ligne) et publier les ADR 0046 et 0047 | une base propre | livrée |
+| 1 | *Create an account* (`accounts.createaccount`) | un compte est créé à la main, sans mot de passe conservé | livrée |
+| 2 | *Sign in and sign out* (`accounts.signin`) | rien n'est accessible sans se connecter ; l'utilisateur est affiché | prochaine |
 | 3 | Évolution de *Keep a game*, *Replay a kept game*, *Delete a kept game*, *Add a variation to a game*, *Comment a move*, *Judge a move* : chacun ses parties | personne ne voit ni ne change les parties d'un autre | à venir |
 | 4 | Évolution de *Sign in and sign out* : session expirée pendant une saisie | on se reconnecte sans perdre ses coups | à venir |
 | 5 | *Keep a game from its PGN* | ses parties existantes entrent dans son espace | à venir |
@@ -38,16 +39,27 @@ La slice 2 livre l'API protégée et l'écran ensemble ; les parties y restent c
 l'isolation **en une seule pull request**, avec la migration et le rattachement des parties déjà
 conservées : jamais d'isolation partielle sur `main`.
 
+**Slice 1, *Create an account* (livrée).** L'administrateur crée le compte d'une personne qu'il
+invite, par une commande du back-end (README, *Accounts*). Le mot de passe est tiré au hasard,
+affiché une fois, et seul son haché est conservé (`{bcrypt}`). L'identifiant est un pseudonyme fait
+de lettres sans accent, chiffres, « . », « _ » ou « - », sans égard aux majuscules, et unique.
+
+Couches : scénarios, cas d'usage, domaine, persistance (table `account`, migration V18) et commande.
+Ni REST, ni contrat, ni écran : la slice n'en a pas besoin.
+
+Pas livré, prévu par l'ADR 0047 : le **renouvellement du mot de passe** par la même commande. D'ici
+là, un mot de passe perdu ne se remplace pas. Il est à livrer avant d'inviter un testeur.
+
 **Exemples de la slice 3.**
 
 > **Étant donné** une partie conservée par Sébastien
-> **Quand** Xavier consulte ses parties
+> **Quand** un autre utilisateur consulte ses parties
 > **Alors** cette partie n'y figure pas
 >
-> **Quand** Xavier cherche à la revoir ou à y proposer une variante
+> **Quand** cet autre utilisateur cherche à la revoir ou à y proposer une variante
 > **Alors** elle est introuvable pour lui
 >
-> **Quand** Xavier cherche à la supprimer ou à la réécrire
+> **Quand** cet autre utilisateur cherche à la supprimer ou à la réécrire
 > **Alors** Sébastien la retrouve intacte
 >
 > **Quand** Sébastien se connecte à nouveau
@@ -59,7 +71,17 @@ les clubs et les compétitions dans l'application déployée, puis retirer le mo
 Questions ouvertes :
 
 - quelles fonctionnalités sont à consolider avant les bêta-testeurs ?
-- l'identifiant de connexion est-il un pseudonyme (proposé) ou un courriel ?
+- décidé pour l'instant : le nom d'utilisateur est un pseudonyme, qui refuse « @ » ; passer au
+  courriel changerait la règle, pas la base ;
+- le renouvellement du mot de passe : avec la slice 2 ou à part ?
+- décidé pour l'instant : deux comptes, celui du porteur du projet et celui d'un utilisateur, bêta-testeur.
+  Celui du porteur du projet est dit « admin », sans aucun droit de plus que l'autre. Le code
+  ne connaît aucun rôle (ADR 0047) : la mention n'est écrite que dans ce backlog ;
+- décidé pour un premier temps : le porteur du projet fixe le nom d'utilisateur et le mot de passe de
+  cet utilisateur, qui ne peut pas les changer ; aucune slice ne lui proposera de le faire. Le porteur
+  du projet doit pouvoir se connecter avec ce compte (slice 2) : il conserve pour cela le mot de passe
+  que la commande affiche une fois. Aujourd'hui ce mot de passe est tiré au hasard (ADR 0047) : le choisir
+  soi-même demanderait de modifier cette décision ;
 - toutes les parties conservées aujourd'hui sont-elles à rattacher au porteur du projet ?
 
 ## MVP des parties (livré)

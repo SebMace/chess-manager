@@ -73,6 +73,11 @@
             <artifactId>postgresql</artifactId>
             <scope>runtime</scope>
         </dependency>
+        <!-- Password hashing only (ADR 0047): the web security comes with the sign-in slice. -->
+        <dependency>
+            <groupId>org.springframework.security</groupId>
+            <artifactId>spring-security-crypto</artifactId>
+        </dependency>
         <dependency>
             <groupId>com.github.bhlangonijr</groupId>
             <artifactId>chesslib</artifactId>
@@ -207,6 +212,7 @@
                         <param>clubmanagement.*</param>
                         <param>competition.*</param>
                         <param>chessmoves.*</param>
+                        <param>accounts.*</param>
                     </targetClasses>
                     <excludedClasses>
                         <param>clubmanagement.*.rest.*</param>
@@ -215,6 +221,7 @@
                         <param>competition.*.rest.*</param>
                         <param>competition.persistence.*</param>
                         <param>chessmoves.*.rest.*</param>
+                        <param>accounts.persistence.*</param>
                     </excludedClasses>
                     <targetTests>
                         <param>*Tests</param>
@@ -231,6 +238,7 @@
                         <param>clubmanagement.persistence.*</param>
                         <param>clubmanagement.insee.*</param>
                         <param>competition.persistence.*</param>
+                        <param>accounts.persistence.*</param>
                     </excludedTestClasses>
                     <timestampedReports>false</timestampedReports>
                     <outputFormats>

@@ -67,6 +67,7 @@ linked to users, clubs and matches progressively, each link with its own use cas
 
 ### Current limits
 
+- An account can be created (see [Accounts](#bounded-context-accounts)), but nobody can sign in with it yet.
 - A kept game belongs to no user.
 - It is linked to no club, player record or match.
 - The application does not know who uses it: anyone who reaches it can see, add and change
@@ -77,7 +78,7 @@ This is acceptable for a local MVP, and temporarily for a first private beta who
 space holding only demonstration data and fictitious names (ADR
 [0042](docs/adr/0042-partager-temporairement-un-espace-entre-beta-testeurs.md)). Users must be
 identified before real data goes into the shared space or the application is opened to the public (ADR
-[0019](docs/adr/0019-authentification-differee.md)).
+[0047](docs/adr/0047-identifier-les-utilisateurs-et-donner-un-proprietaire-aux-parties.md)).
 
 Chess Decision, a personal chess-improvement tool that confronts the reasoning a player submits
 about a position with the concrete resources of that position, was the product direction from
@@ -96,6 +97,7 @@ The architecture decisions, why they were taken and what was rejected, are recor
 | Club Management | `clubmanagement` | implemented; six use cases have neither REST nor wiring yet | ADR 0002, 0014 |
 | Competition | `competition` | partly implemented | ADR 0027 |
 | ChessMoves | `chessmoves` | implemented | ADR 0029, 0032 |
+| Accounts | `accounts` | started: an account can be created, nobody signs in yet | ADR 0047 |
 | Craft Calendar | none | decided, not created | ADR 0016 |
 
 Chess Decision and authorization are ideas, not bounded contexts: no code and no accepted decision
@@ -174,6 +176,33 @@ again) with the screen `/games/enter`, `GET /api/games/{id}/variations` and
 on a consulted game, and `POST /api/games/replay` with the screen
 `/games/replay`, whose board is drawn by [cm-chessboard](https://github.com/shaack/cm-chessboard) (ADR 0033) with
 the Wikimedia Commons pieces (CC BY-SA 3.0). See `docs/slices.md`.
+
+## Bounded context: Accounts
+
+Accounts holds what a person signs in with (ADR 0047): a stable identifier, a username and the hash
+of a password. It knows no club, player or game, and no other context knows it.
+
+*Create an account* is its first use case, run by the administrator as a command of the back-end:
+there is no registration, screen or API for it. The command draws the password, shows it once and
+keeps only its hash, made by the `DelegatingPasswordEncoder` of Spring Security (`{bcrypt}` today).
+A username is a pseudonym made of unaccented letters, digits, `.`, `_` or `-`; capitals do not
+matter.
+
+On a development computer:
+
+```sh
+mvn spring-boot:run -Dspring-boot.run.arguments=--create-account=alice
+```
+
+On the server, beside the application that is running:
+
+```sh
+cd ~/chess-manager && sudo docker compose -f deploy/compose.yaml run --rm --no-deps backend --create-account=alice
+```
+
+The command starts no web server and leaves the demonstration data of the `dev` profile alone. It
+exits with status 1 if the username is taken or not valid. Nobody can sign in yet, and a lost
+password cannot be renewed yet (see `docs/slices.md`).
 
 ## Planned bounded context: Craft Calendar
 
@@ -885,6 +914,12 @@ competition/
   competitionsofseason/    CompetitionsOfSeason, rest/CompetitionsOfSeasonController
   engageteam/              EngageTeam
   persistence/             JdbcCompetitionRepository
+accounts/
+  domain/                  shared model: Account, AccountId, Username
+  ports/                   shared ports: Accounts, PasswordHasher, PasswordGenerator
+  createaccount/           CreateAccount, its refusal, cli/CreateAccountCommand
+  persistence/             JdbcAccounts
+  security/                DelegatingPasswordHasher, RandomPasswords
 chessmoves/
   domain/                  shared model: Game, Move, Position, ChessRules
   ports/                   shared ports: PgnReader, KeptGames
@@ -1036,12 +1071,12 @@ and [Java coverage documentation](https://docs.sonarsource.com/sonarqube-cloud/e
 
 PIT 1.25.9, with its JUnit 5 plugin 1.2.3, checks whether tests detect small
 changes to production bytecode. Source files are not rewritten. It mutates every
-class in `clubmanagement`, `competition` and `chessmoves` except the `rest` adapters,
-`clubmanagement.persistence`, `clubmanagement.insee` and `competition.persistence`. The `laposte`,
+class in `clubmanagement`, `competition`, `chessmoves` and `accounts` except the `rest` adapters,
+`clubmanagement.persistence`, `clubmanagement.insee`, `competition.persistence` and `accounts.persistence`. The `laposte`,
 `chesslib` and `chessmoves.persistence` adapters are therefore mutated. It runs every JUnit
 `*Tests` class against them, excluding `acceptance` (Cucumber repeats the use-case tests more
 slowly), `architecture` (ArchUnit checks dependencies, not behavior), `contract`, `endtoend` and the
-tests of the three excluded adapters. The tests of `chessmoves.persistence` are not excluded, although
+tests of the four excluded adapters. The tests of `chessmoves.persistence` are not excluded, although
 they start PostgreSQL.
 
 With Maven running on Java 26:
@@ -1080,19 +1115,20 @@ and the [JUnit 5 plugin](https://github.com/pitest/pitest-junit5-plugin).
 ## Architecture tests with ArchUnit
 
 ArchUnit 1.4.2 runs through JUnit Jupiter as a test-only dependency.
-`architecture.ArchitectureTests` holds rules over the production classes of the three bounded
-contexts (the `..` pattern includes subpackages). In each of `clubmanagement`, `competition` and
-`chessmoves`:
+`architecture.ArchitectureTests` holds rules over the production classes of the four bounded
+contexts (the `..` pattern includes subpackages). In each of `clubmanagement`, `competition`,
+`chessmoves` and `accounts`:
 
 - the domain depends on no other part of the context (slices, ports, adapters) nor on
   `infrastructure..`;
 - outside the adapters, no class depends on `org.springframework..`, on `infrastructure..` or on an
   adapter. The adapters are the `rest` subpackages and, depending on the context, `persistence`,
-  `insee`, `laposte` and `chesslib`; only `chessmoves.chesslib..` may depend on the chesslib library;
+  `insee`, `laposte`, `chesslib` and `security`; only `chessmoves.chesslib..` may depend on the chesslib library;
 - the slices do not depend on each other; they may all depend on the shared domain and ports.
 
-Four more rules keep the contexts apart: `clubmanagement`, `competition` and `chessmoves` do not
-depend on each other. For `competition` towards `clubmanagement`, this is stricter than ADR 0027: the
+More rules keep the contexts apart: `clubmanagement`, `competition` and `chessmoves` do not
+depend on each other, `accounts` and those three do not depend on each other, and only `accounts`
+and `infrastructure` may depend on Spring Security. For `competition` towards `clubmanagement`, this is stricter than ADR 0027: the
 rule will have to let the anticorruption adapter through when it is written.
 
 The rules import compiled production classes, excluding test classes, and check
