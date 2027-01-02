@@ -49,9 +49,11 @@ chmod 600 users
 docker compose -f compose.yaml build --pull
 docker compose -f compose.yaml pull --quiet postgres
 docker compose -f compose.yaml up --detach --wait
+# Nobody is signed in: 401 is the answer of an application that is ready.
 for attempt in $(seq 1 60); do
-    docker compose -f compose.yaml exec -T proxy wget --quiet --output-document /dev/null http://backend:8080/api/games 2>/dev/null &&
-        break
+    answer=$(docker compose -f compose.yaml exec -T proxy \
+        wget --server-response --output-document /dev/null http://backend:8080/api/session 2>&1) || true
+    grep -q 'HTTP/1.1 401' <<<"$answer" && break
     [ "$attempt" = 60 ] && fail "the application does not answer: docker compose -f deploy/compose.yaml logs"
     sleep 2
 done
@@ -66,3 +68,4 @@ else
 fi
 
 echo "Chess Manager is at https://$domain/ once the domain points to this server."
+echo "To sign in, each person needs an account: docker compose -f deploy/compose.yaml run --rm --no-deps backend --create-account=NAME"

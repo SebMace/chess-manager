@@ -3,6 +3,7 @@
 # away. "localhost" gets a certificate from Caddy's own authority. It needs ports 80 and 443 to be free.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+. deploy/sign-in.sh
 
 work=$(mktemp -d)
 project=chess-manager-install-test
@@ -48,14 +49,25 @@ tail -n 3 "$work/first" | grep -q '^Password of alice: ' || fail "the password i
 [ "$(as_root stat -c %a "$copy/deploy/.env")" = 600 ] || fail "others can read the secrets"
 [ "$(as_root stat -c %a "$copy/deploy/users")" = 600 ] || fail "others can read the accesses"
 
-api=https://localhost/chessmanager/api/games
+site=https://localhost/chessmanager
 status() { curl --silent --insecure --output /dev/null --write-out '%{http_code}' "$@"; }
 for attempt in $(seq 1 60); do
-    [ "$(status --user "alice:$password" "$api")" = 200 ] && break
+    [ "$(status --user "alice:$password" "$site/api/session")" = 401 ] && break
     [ "$attempt" = 60 ] && fail "the application does not answer over HTTPS"
     sleep 2
 done
-[ "$(status "$api")" = 401 ] || fail "the API is open without a password"
+[ "$(status "$site/api/games")" = 401 ] || fail "the API is open without a password"
+
+# Over HTTPS, the cookies of the session are only ever sent back over HTTPS.
+as_root env COMPOSE_PROJECT_NAME=$project docker compose --file "$copy/deploy/compose.yaml" \
+    run --rm --no-deps -T backend --create-account=alice >"$work/account" 2>"$work/account.log" ||
+    { tail -30 "$work/account.log" >&2; fail "an account cannot be created"; }
+account=$(sed -n 's/^Password of alice: //p' "$work/account")
+[ "$(sign_in "$site" "$work/cookies" alice "$account" --insecure --user "alice:$password" \
+    --dump-header "$work/headers")" = 204 ] || fail "the account cannot sign in over HTTPS"
+for cookie in JSESSIONID XSRF-TOKEN; do
+    grep -i "^set-cookie: $cookie=" "$work/headers" | grep -qi '; secure' || fail "the $cookie cookie is not Secure"
+done
 
 # Running it again keeps the secrets and the accesses, and schedules the backups once they are set up.
 secrets=$(as_root cat "$copy/deploy/.env" "$copy/deploy/users")
@@ -69,11 +81,11 @@ grep -q "root $copy/deploy/backup.sh" "$work/cron" || fail "the backups are not 
 as_root env COMPOSE_PROJECT_NAME=$project "$copy/deploy/add-user.sh" bruno >"$work/bruno" 2>&1 || fail "no access can be added"
 second=$(sed -n 's/^Password of bruno: //p' "$work/bruno")
 for attempt in $(seq 1 30); do
-    [ "$(status --user "bruno:$second" "$api")" = 200 ] && break
+    [ "$(status --user "bruno:$second" "$site/")" = 200 ] && break
     [ "$attempt" = 30 ] && fail "the added access does not open"
     sleep 1
 done
 ! as_root env COMPOSE_PROJECT_NAME=$project "$copy/deploy/add-user.sh" bruno >/dev/null 2>&1 ||
     fail "a name can be given two accesses"
 
-echo "OK: one command installs the application behind HTTPS and a password"
+echo "OK: one command installs the application behind HTTPS, a password and a sign-in"

@@ -4,6 +4,7 @@
 # With --keep, it then waits, so that the application can be tried in a browser on this machine.
 set -euo pipefail
 cd "$(dirname "$0")"
+. ./sign-in.sh
 
 # Older versions ignore "!override" in compose.check.yaml: the proxy would be published on every interface.
 needed=2.24.4
@@ -27,7 +28,14 @@ fail() {
     exit 1
 }
 status() { curl --silent --output /dev/null --write-out '%{http_code}' "$@"; }
-with_password() { curl --silent --fail --user "$user:$password" "$@"; }
+# Which password is asked for: "Basic ..." by the proxy, nothing by the application, which asks to sign in.
+asked_by() { curl --silent --output /dev/null --write-out '%header{www-authenticate}' "$@"; }
+jar="$work/cookies"
+# Behind both: the password of the proxy, then the session of the application.
+signed_in() {
+    curl --silent --fail --user "$user:$password" --cookie "$jar" --cookie-jar "$jar" \
+        --header "X-XSRF-TOKEN: $(token_of "$jar")" "$@"
+}
 
 trap 'compose down --volumes >/dev/null 2>&1 || true; rm -rf "$work"' EXIT
 hash=$(docker run --rm caddy:2 caddy hash-password --plaintext "$password")
@@ -35,37 +43,40 @@ echo "$user $hash" > "$USERS_FILE"
 compose up --detach --build || fail "the application does not start"
 
 for attempt in $(seq 1 60); do
-    with_password --output /dev/null "$site/api/games" && break
+    [ "$(status --user "$user:$password" "$site/api/session")" = 401 ] && break
     [ "$attempt" = 60 ] && fail "the application does not answer"
     sleep 2
 done
 
 [ "$(status "$site/")" = 401 ] || fail "the screens are open without a password"
-[ "$(status "$site/api/games")" = 401 ] || fail "the API is open without a password"
-[ "$(status --user "$user:wrong" "$site/api/games")" = 401 ] || fail "a wrong password is accepted"
+[[ "$(asked_by "$site/api/games")" == Basic* ]] || fail "the API is open without a password"
+[ "$(status --user "$user:wrong" "$site/")" = 401 ] || fail "a wrong password is accepted"
+[ "$(status --user "$user:$password" "$site/api/games")" = 401 ] || fail "the API is open without signing in"
+
+# The administrator creates an account on the server, beside the application that is serving (ADR 0047).
+created=$(compose run --rm --no-deps -T backend --create-account=visitor) || fail "an account cannot be created"
+account=$(sed -n 's/^Password of visitor: //p' <<<"$created")
+[ -n "$account" ] || fail "the password of the new account is not shown"
+[ "$(sign_in "$site" "$jar" visitor "$account" --user "$user:$password")" = 204 ] || fail "the account cannot sign in"
 
 root=http://127.0.0.1:18080
 [ "$(status --write-out '%{http_code} %header{location}' "$root/")" = "308 $BASE_PATH/" ] ||
     fail "the root of the site does not lead to the application"
 [ "$(status "$root/elsewhere")" = 404 ] || fail "another path of the site is served"
 
-[ "$(with_password "$site/api/games")" = "[]" ] || fail "a new database holds games"
-[ "$(with_password "$site/api/clubs?committee=45")" = "[]" ] || fail "demonstration clubs are there"
-with_password --header 'Content-Type: application/json' \
+[ "$(signed_in "$site/api/games")" = "[]" ] || fail "a new database holds games"
+[ "$(signed_in "$site/api/clubs?committee=45")" = "[]" ] || fail "demonstration clubs are there"
+signed_in --header 'Content-Type: application/json' \
     --data '{"moves":[],"from":"e2","to":"e4","promotion":"NONE"}' "$site/api/games/moves" |
     grep -q '"san":"e4"' || fail "a move cannot be entered"
 
-with_password "$site/" | grep -q "<base href=\"$BASE_PATH/\">" || fail "the screens are not built for the path"
-with_password "$site/games" | grep -q '<app-root>' || fail "reloading a screen loses the application"
-with_password "$site/chessboard/pieces/standard.svg" | grep -q '<svg' || fail "the pieces are missing"
+signed_in "$site/" | grep -q "<base href=\"$BASE_PATH/\">" || fail "the screens are not built for the path"
+signed_in "$site/games" | grep -q '<app-root>' || fail "reloading a screen loses the application"
+signed_in "$site/chessboard/pieces/standard.svg" | grep -q '<svg' || fail "the pieces are missing"
 
 # Each new password costs close to a second of one core: a flood must not take the whole server.
 [ "$(docker inspect --format '{{.HostConfig.NanoCpus}}' "$(compose ps -q proxy)")" = 1000000000 ] ||
     fail "the proxy is not limited to one core"
-
-# The administrator creates an account on the server, beside the application that is serving (ADR 0047).
-created=$(compose run --rm --no-deps -T backend --create-account=visitor) || fail "an account cannot be created"
-grep -q '^Password of visitor: ' <<<"$created" || fail "the password of the new account is not shown"
 
 for service in backend postgres; do
     docker ps --filter label=com.docker.compose.project=chess-manager-check \
@@ -73,9 +84,10 @@ for service in backend postgres; do
         grep -q -- '->' && fail "$service can be reached without the proxy"
 done
 
-echo "OK: the application is served under $BASE_PATH/ behind a password, from an empty database"
+echo "OK: the application is served under $BASE_PATH/ behind a password and a sign-in, from an empty database"
 
 if [ "${1:-}" = --keep ]; then
-    echo "Open $site/ with the name '$user' and the password '$password', then press Enter to stop."
+    echo "Open $site/ with the name '$user' and the password '$password',"
+    echo "sign in as 'visitor' with the password '$account', then press Enter to stop."
     read -r
 fi

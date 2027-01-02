@@ -3,6 +3,7 @@
 # It runs under its own Compose project and throws everything away. It needs age.
 set -euo pipefail
 cd "$(dirname "$0")"
+. ./sign-in.sh
 
 work=$(mktemp -d)
 export COMPOSE_PROJECT_NAME=chess-manager-backup-test
@@ -11,7 +12,13 @@ export BACKUP_SETTINGS="$work/settings" # never the settings of a real server
 password="$(openssl rand -hex 8)"
 compose() { docker compose -f compose.yaml -f compose.check.yaml "$@"; }
 api=http://127.0.0.1:18080$BASE_PATH/api
-game() { curl --silent --fail --user "visitor:$password" "$@"; }
+site=http://127.0.0.1:18080$BASE_PATH
+jar="$work/cookies"
+account=""
+game() {
+    curl --silent --fail --user "visitor:$password" --cookie "$jar" --cookie-jar "$jar" \
+        --header "X-XSRF-TOKEN: $(token_of "$jar")" "$@"
+}
 
 fail() {
     echo "FAIL: $1" >&2
@@ -28,10 +35,16 @@ trap cleanup EXIT
 start_application() {
     compose up --detach --build >"$work/build" 2>&1 || { tail -40 "$work/build" >&2; fail "the application does not start"; }
     for attempt in $(seq 1 60); do
-        game --output /dev/null "$api/games" && return
+        [ "$(curl --silent --output /dev/null --write-out '%{http_code}' --user "visitor:$password" "$api/session")" = 401 ] &&
+            break
+        [ "$attempt" = 60 ] && fail "the application does not answer"
         sleep 2
     done
-    fail "the application does not answer"
+    # The account is created once, and then restored with the rest of the database.
+    [ -n "$account" ] || account=$(compose run --rm --no-deps -T backend --create-account=visitor |
+        sed -n 's/^Password of visitor: //p')
+    rm -f "$jar"
+    [ "$(sign_in "$site" "$jar" visitor "$account" --user "visitor:$password")" = 204 ] || fail "nobody can sign in"
 }
 # Every line of every row, in a stable order: a PGN spans several lines. "\restrict" carries a random word.
 data() {
